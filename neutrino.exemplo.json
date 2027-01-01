@@ -1,0 +1,14 @@
+{
+  "Pessoa": "",
+  "Motores": [
+    {
+      "Nome": "RTX 30",
+      "Programa": "{pasta}/motor/neutrino2.exe",
+      "Argumentos": ["--serve", "--no-browser", "--port", "{porta}", "--weights", "{pasta}/modelo/neutrino-2-mac.weights", "--kv", "q4", "--ctx", "{contexto}", "--copy-draft", "--cache-dir", "{pasta}/leituras", "--cache-size", "2048"],
+      "Ambiente": {}
+    }
+  ],
+  "Componentes": [
+    { "Nome": "Modelo da Fermion", "Origem": "huggingface", "Projeto": "FermionResearch/Neutrino-2", "Arquivo": "neutrino-2-mac.weights", "Instalada": "" }
+  ]
+}

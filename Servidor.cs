@@ -1,0 +1,202 @@
+using System.Net;
+using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Logging;
+
+namespace NeutrinoDesktop;
+
+/// <summary>Entrega a tela, guarda as conversas e repassa os pedidos ao motor. Só atende este computador.</summary>
+public sealed partial class Servidor(Configuracao config, Motor motor, Atualizacoes atualizacoes)
+{
+    private static readonly string Conversas = Path.Combine(Configuracao.Pasta, "conversas");
+    private readonly HttpClient _http = new() { Timeout = Timeout.InfiniteTimeSpan };
+    private WebApplication? _app;
+
+    /// <summary>Outra abertura do programa pediu para mostrar a janela.</summary>
+    public event Action? MostrarPedido;
+
+    /// <summary>Lança IOException quando a porta já está em uso.</summary>
+    public async Task AbrirAsync()
+    {
+        Directory.CreateDirectory(Conversas);
+        var construtor = WebApplication.CreateSlimBuilder(new WebApplicationOptions { ContentRootPath = AppContext.BaseDirectory });
+        construtor.Logging.ClearProviders();
+        construtor.WebHost.ConfigureKestrel(k =>
+        {
+            k.Listen(IPAddress.Loopback, config.Porta);
+            k.Limits.MaxRequestBodySize = 64 * 1024 * 1024;
+        });
+        var app = construtor.Build();
+        app.Use((pedido, seguir) => Permitido(pedido.Request) ? seguir(pedido) : Recusar(pedido));
+        app.Use((pedido, seguir) =>
+        {
+            pedido.Response.Headers.CacheControl = "no-store";
+            return seguir(pedido);
+        });
+
+        app.MapGet("/", () => Results.Stream(typeof(Servidor).Assembly.GetManifestResourceStream("tela.html")!, "text/html; charset=utf-8"));
+        app.MapPost("/api/mostrar", () =>
+        {
+            MostrarPedido?.Invoke();
+            return Resposta("");
+        });
+
+        app.MapGet("/api/estado", motor.EstadoAsync);
+        app.MapPost("/api/ligar", async () => Resposta(await motor.LigarAsync()));
+        app.MapPost("/api/desligar", async () =>
+        {
+            await motor.DesligarAsync();
+            return Resposta("");
+        });
+        app.MapGet("/api/motores", () => new { pessoa = config.Pessoa, escolhido = config.Motor.Nome, nomes = config.Motores.Select(m => m.Nome) });
+        app.MapPost("/api/motores/{nome}", EscolherMotorAsync);
+
+        app.MapGet("/api/atualizacoes", atualizacoes.Situacao);
+        app.MapPost("/api/atualizacoes/verificar", async () =>
+        {
+            await atualizacoes.VerificarAsync();
+            return atualizacoes.Situacao();
+        });
+        app.MapPost("/api/atualizacoes/vistas", () =>
+        {
+            atualizacoes.MarcarVistas();
+            return atualizacoes.Situacao();
+        });
+
+        app.MapGet("/api/conversas", ListarAsync);
+        app.MapPost("/api/conversas/{id}", GravarAsync);
+        app.MapDelete("/api/conversas/{id}", Apagar);
+        app.MapPost("/v1/chat/completions", ConversarAsync);
+
+        await app.StartAsync();
+        _app = app;
+    }
+
+    public async Task FecharAsync()
+    {
+        if (_app is null)
+            return;
+        using var prazo = new CancellationTokenSource(TimeSpan.FromSeconds(2));
+        await _app.StopAsync(prazo.Token);
+    }
+
+    // Outro site aberto no navegador não pode ligar o modelo nem ler as conversas
+    private bool Permitido(HttpRequest pedido)
+    {
+        string[] enderecos = [$"127.0.0.1:{config.Porta}", $"localhost:{config.Porta}"];
+        string origem = pedido.Headers.Origin.ToString();
+        return enderecos.Contains(pedido.Host.Value) && (origem == "" || enderecos.Any(e => origem == "http://" + e));
+    }
+
+    private static Task Recusar(HttpContext pedido)
+    {
+        pedido.Response.StatusCode = StatusCodes.Status403Forbidden;
+        return pedido.Response.WriteAsJsonAsync(new { ok = false, motivo = "origem recusada" });
+    }
+
+    private static IResult Resposta(string motivo, int codigo = 200) => Results.Json(new { ok = motivo == "", motivo }, statusCode: codigo);
+
+    private async Task<IResult> EscolherMotorAsync(string nome)
+    {
+        if (!config.Motores.Exists(m => m.Nome == nome))
+            return Resposta("Motor desconhecido", 404);
+        if (nome == config.Motor.Nome)
+            return Resposta("");
+        bool estavaLigado = motor.Pronto;
+        await motor.DesligarAsync();
+        config.MotorEscolhido = nome;
+        config.Salvar();
+        return Resposta(estavaLigado ? await motor.LigarAsync() : "");
+    }
+
+    // ---------- conversas ----------
+
+    [GeneratedRegex("^[A-Za-z0-9_-]{1,80}$")]
+    private static partial Regex IdValido();
+
+    private static string? ArquivoDa(string id) => IdValido().IsMatch(id) ? Path.Combine(Conversas, id + ".json") : null;
+
+    private static async Task<object> ListarAsync()
+    {
+        var conversas = new List<(double Quando, JsonNode Conversa)>();
+        foreach (string arquivo in Directory.GetFiles(Conversas, "*.json"))
+        {
+            try
+            {
+                if (JsonNode.Parse(await File.ReadAllTextAsync(arquivo)) is JsonObject conversa)
+                {
+                    conversa["quando"] ??= new DateTimeOffset(File.GetLastWriteTimeUtc(arquivo)).ToUnixTimeMilliseconds();
+                    conversas.Add((double.Parse(conversa["quando"]!.ToString()), conversa));
+                }
+            }
+            catch (Exception e) when (e is IOException or FormatException or System.Text.Json.JsonException)
+            {
+                // uma conversa estragada não esconde as outras
+            }
+        }
+        return new { conversas = conversas.OrderByDescending(c => c.Quando).Select(c => c.Conversa) };
+    }
+
+    private static async Task<IResult> GravarAsync(string id, HttpRequest pedido)
+    {
+        if (ArquivoDa(id) is not { } arquivo)
+            return Resposta("nome inválido", 404);
+        string texto = await new StreamReader(pedido.Body).ReadToEndAsync();
+        try
+        {
+            JsonNode.Parse(texto);
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            return Resposta("conversa inválida", 400);
+        }
+        Configuracao.Gravar(arquivo, texto);
+        return Resposta("");
+    }
+
+    private static IResult Apagar(string id)
+    {
+        if (ArquivoDa(id) is not { } arquivo)
+            return Resposta("nome inválido", 404);
+        File.Delete(arquivo);
+        return Resposta("");
+    }
+
+    // ---------- pedidos ao modelo ----------
+
+    private async Task ConversarAsync(HttpContext contexto)
+    {
+        if (!motor.Pronto)
+        {
+            await Resposta("O Neutrino está desligado", 503).ExecuteAsync(contexto);
+            return;
+        }
+        var cancelado = contexto.RequestAborted;   // a pessoa clicou em Parar: o motor para de escrever
+        try
+        {
+            using var pedido = new HttpRequestMessage(HttpMethod.Post, $"http://127.0.0.1:{config.PortaDoMotor}/v1/chat/completions") { Content = new StreamContent(contexto.Request.Body) };
+            pedido.Content.Headers.ContentType = new("application/json");
+            using var resposta = await _http.SendAsync(pedido, HttpCompletionOption.ResponseHeadersRead, cancelado);
+            contexto.Response.StatusCode = (int)resposta.StatusCode;
+            contexto.Response.ContentType = resposta.Content.Headers.ContentType?.ToString();
+            await using var chegando = await resposta.Content.ReadAsStreamAsync(cancelado);
+            var pedaco = new byte[16 * 1024];
+            for (int lidos; (lidos = await chegando.ReadAsync(pedaco, cancelado)) > 0;)
+            {
+                await contexto.Response.Body.WriteAsync(pedaco.AsMemory(0, lidos), cancelado);
+                await contexto.Response.Body.FlushAsync(cancelado);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // parado pela pessoa
+        }
+        catch (Exception e) when (e is HttpRequestException or IOException && !contexto.Response.HasStarted)
+        {
+            await Resposta("O motor não respondeu", 502).ExecuteAsync(contexto);
+        }
+    }
+}

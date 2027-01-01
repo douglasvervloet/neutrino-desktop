@@ -1,0 +1,245 @@
+using System.Diagnostics;
+using System.Runtime.InteropServices;
+
+namespace NeutrinoDesktop;
+
+/// <summary>Liga e desliga o programa do modelo e diz em que pé ele está.</summary>
+public sealed class Motor(Configuracao config)
+{
+    private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(2) };
+    private readonly SemaphoreSlim _vez = new(1, 1);
+    private Process? _processo;
+    private bool _pronto;
+
+    public bool Pronto => _pronto && Vivo;
+    private bool Vivo => _processo is { HasExited: false };
+
+    public async Task<object> EstadoAsync()
+    {
+        var (usada, total) = await MemoriaDaPlacaAsync();
+        var (estado, motivo) = Pronto ? ("pronto", "")
+            : Vivo ? ("ligando", "")
+            : usada > config.PlacaLivreMb ? ("ocupado", "Outro programa está usando a placa")
+            : ("desligado", "");
+        return new { estado, motivo, usada_mb = usada, total_mb = total, motor = config.Motor.Nome };
+    }
+
+    /// <summary>Abre o motor escolhido. Devolve o motivo quando não dá; vazio quando começou a ligar ou já está ligado.</summary>
+    public async Task<string> LigarAsync()
+    {
+        await _vez.WaitAsync();
+        try
+        {
+            if (Vivo)
+                return "";
+            if ((await MemoriaDaPlacaAsync()).Usada > config.PlacaLivreMb)
+                return "Outro programa está usando a placa";
+            string programa = config.Preencher(config.Motor.Programa);
+            if (!File.Exists(programa))
+                return $"Motor não encontrado: {programa}";
+            _pronto = false;
+            _processo = Abrir(programa);
+            _ = EsperarAsync(_processo);
+            return "";
+        }
+        catch (Exception e) when (e is System.ComponentModel.Win32Exception or IOException)
+        {
+            return $"O motor não abriu: {e.Message}";
+        }
+        finally
+        {
+            _vez.Release();
+        }
+    }
+
+    public async Task DesligarAsync()
+    {
+        await _vez.WaitAsync();
+        try
+        {
+            if (_processo is not { } processo)
+                return;
+            _pronto = false;
+            // O motor grava no disco o que leu quando é avisado; se não fechar sozinho, é encerrado com os filhos dele
+            if (!processo.HasExited)
+            {
+                Avisar(processo);
+                if (!await TerminouAsync(processo, TimeSpan.FromSeconds(10)))
+                {
+                    processo.Kill(entireProcessTree: true);
+                    await TerminouAsync(processo, TimeSpan.FromSeconds(10));
+                }
+            }
+            SoltarConsole();
+            processo.Dispose();
+            _processo = null;
+        }
+        finally
+        {
+            _vez.Release();
+        }
+    }
+
+    private Process Abrir(string programa)
+    {
+        string temporario = Path.Combine(Configuracao.Pasta, "tmp");
+        Directory.CreateDirectory(temporario);
+        var inicio = new ProcessStartInfo(programa)
+        {
+            CreateNoWindow = true,
+            RedirectStandardInput = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            WorkingDirectory = Path.GetDirectoryName(programa)!,
+        };
+        foreach (string nome in (string[])["TEMP", "TMP", "TMPDIR"])
+            inicio.Environment[nome] = temporario;
+        foreach (var (nome, valor) in config.Motor.Ambiente)
+            inicio.Environment[nome] = config.Preencher(valor).Replace("{PATH}", Environment.GetEnvironmentVariable("PATH"));
+        config.Motor.Argumentos.ForEach(a => inicio.ArgumentList.Add(config.Preencher(a)));
+
+        var processo = Process.Start(inicio)!;
+        FecharJunto(processo);
+        processo.StandardInput.Close();
+        int fins = 0;
+        var registro = TextWriter.Synchronized(new StreamWriter(Path.Combine(Configuracao.Pasta, "motor.log")) { AutoFlush = true });
+        processo.OutputDataReceived += (_, l) => Anotar(l.Data);
+        processo.ErrorDataReceived += (_, l) => Anotar(l.Data);
+        processo.BeginOutputReadLine();
+        processo.BeginErrorReadLine();
+        return processo;
+
+        void Anotar(string? linha)
+        {
+            if (linha != null)
+                registro.WriteLine(linha);
+            else if (Interlocked.Increment(ref fins) == 2)   // as duas saídas acabaram
+                registro.Dispose();
+        }
+    }
+
+    private async Task EsperarAsync(Process processo)
+    {
+        for (var inicio = Stopwatch.StartNew(); inicio.Elapsed < TimeSpan.FromMinutes(3);)
+        {
+            try
+            {
+                if (_processo != processo || processo.HasExited)
+                    return;
+                using var resposta = await Http.GetAsync($"http://127.0.0.1:{config.PortaDoMotor}/health");
+                if (resposta.IsSuccessStatusCode)
+                {
+                    _pronto = _processo == processo;
+                    return;
+                }
+            }
+            catch (Exception e) when (e is HttpRequestException or TaskCanceledException)
+            {
+                // ainda carregando
+            }
+            catch (InvalidOperationException)
+            {
+                return;   // foi desligado enquanto carregava
+            }
+            await Task.Delay(500);
+        }
+        await DesligarAsync();
+    }
+
+    private static async Task<bool> TerminouAsync(Process processo, TimeSpan prazo)
+    {
+        using var limite = new CancellationTokenSource(prazo);
+        try
+        {
+            await processo.WaitForExitAsync(limite.Token);
+            return true;
+        }
+        catch (OperationCanceledException)
+        {
+            return processo.HasExited;
+        }
+    }
+
+    private static async Task<(int Usada, int Total)> MemoriaDaPlacaAsync()
+    {
+        try
+        {
+            using var consulta = Process.Start(new ProcessStartInfo("nvidia-smi", "--query-gpu=memory.used,memory.total --format=csv,noheader,nounits")
+            {
+                CreateNoWindow = true,
+                RedirectStandardOutput = true,
+            })!;
+            var valores = (await consulta.StandardOutput.ReadToEndAsync()).Split('\n')[0].Split(',');
+            return (int.Parse(valores[0]), int.Parse(valores[1]));
+        }
+        catch (Exception e) when (e is System.ComponentModel.Win32Exception or FormatException or IndexOutOfRangeException)
+        {
+            return (0, 0);
+        }
+    }
+
+    // ---------- avisar o motor para fechar ----------
+
+    // O Ctrl+Break chega a todos do console do motor, inclusive a este programa enquanto está ligado a ele: aqui ele é ignorado
+    private static readonly TratadorDoConsole Ignorar = _ => true;
+
+    private static void Avisar(Process processo)
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            kill(processo.Id, 15);   // SIGTERM
+            return;
+        }
+        FreeConsole();
+        if (AttachConsole(processo.Id) && SetConsoleCtrlHandler(Ignorar, true))
+            GenerateConsoleCtrlEvent(1, 0);   // Ctrl+Break
+    }
+
+    private static void SoltarConsole()
+    {
+        if (OperatingSystem.IsWindows())
+            FreeConsole();
+    }
+
+    // ---------- se este programa cair, o Windows fecha o motor ----------
+
+    private static nint _grupo;
+
+    private static void FecharJunto(Process processo)
+    {
+        if (!OperatingSystem.IsWindows())
+            return;
+        if (_grupo == 0)
+        {
+            _grupo = CreateJobObjectW(0, null);
+            var limites = new LimitesDoGrupo { Opcoes = 0x2000 };   // JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
+            SetInformationJobObject(_grupo, 9, ref limites, Marshal.SizeOf<LimitesDoGrupo>());
+        }
+        AssignProcessToJobObject(_grupo, processo.Handle);
+    }
+
+    /// <summary>JOBOBJECT_EXTENDED_LIMIT_INFORMATION; só as opções são usadas.</summary>
+    [StructLayout(LayoutKind.Sequential)]
+    private struct LimitesDoGrupo
+    {
+        public long TempoDoProcesso, TempoDoGrupo;
+        public uint Opcoes;
+        public nuint MenorMemoria, MaiorMemoria;
+        public uint Processos;
+        public nuint Afinidade;
+        public uint Prioridade, Agendamento;
+        public ulong Leituras, Gravacoes, Outras, BytesLidos, BytesGravados, BytesOutros;
+        public nuint MemoriaDoProcesso, MemoriaDoGrupo, PicoDoProcesso, PicoDoGrupo;
+    }
+
+    private delegate bool TratadorDoConsole(uint evento);
+
+    [DllImport("kernel32.dll")] private static extern bool AttachConsole(int processo);
+    [DllImport("kernel32.dll")] private static extern bool FreeConsole();
+    [DllImport("kernel32.dll")] private static extern bool SetConsoleCtrlHandler(TratadorDoConsole tratador, bool incluir);
+    [DllImport("kernel32.dll")] private static extern bool GenerateConsoleCtrlEvent(uint evento, uint grupo);
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] private static extern nint CreateJobObjectW(nint seguranca, string? nome);
+    [DllImport("kernel32.dll")] private static extern bool SetInformationJobObject(nint grupo, int classe, ref LimitesDoGrupo dados, int tamanho);
+    [DllImport("kernel32.dll")] private static extern bool AssignProcessToJobObject(nint grupo, nint processo);
+    [DllImport("libc")] private static extern int kill(int processo, int sinal);
+}
