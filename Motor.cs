@@ -14,15 +14,18 @@ public sealed class Motor(Configuracao config)
     public bool Pronto => _pronto && Vivo;
     private bool Vivo => _processo is { HasExited: false };
 
-    public async Task<object> EstadoAsync()
+    public async Task<(string Estado, string Motivo, int UsadaMb, int TotalMb)> EstadoAsync()
     {
         var (usada, total) = await MemoriaDaPlacaAsync();
         var (estado, motivo) = Pronto ? ("pronto", "")
             : Vivo ? ("ligando", "")
             : usada > config.PlacaLivreMb ? ("ocupado", "Outro programa está usando a placa")
-            : ("desligado", "");
-        return new { estado, motivo, usada_mb = usada, total_mb = total, motor = config.Motor.Nome };
+            : ("desligado", Falta());
+        return (estado, motivo, usada, total);
     }
+
+    private string Falta() => !File.Exists(config.Preencher(config.Motor.Programa)) ? "Falta baixar o motor"
+        : config.ModeloFaltando.Count > 0 ? "Falta baixar o modelo" : "";
 
     /// <summary>Abre o motor escolhido. Devolve o motivo quando não dá; vazio quando começou a ligar ou já está ligado.</summary>
     public async Task<string> LigarAsync()
@@ -34,11 +37,10 @@ public sealed class Motor(Configuracao config)
                 return "";
             if ((await MemoriaDaPlacaAsync()).Usada > config.PlacaLivreMb)
                 return "Outro programa está usando a placa";
-            string programa = config.Preencher(config.Motor.Programa);
-            if (!File.Exists(programa))
-                return $"Motor não encontrado: {programa}";
+            if (Falta() is not "" and var falta)
+                return falta;
             _pronto = false;
-            _processo = Abrir(programa);
+            _processo = Abrir(config.Preencher(config.Motor.Programa));
             _ = EsperarAsync(_processo);
             return "";
         }

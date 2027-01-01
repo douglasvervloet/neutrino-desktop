@@ -3,13 +3,26 @@ using System.Text.Json;
 
 namespace NeutrinoDesktop;
 
-/// <summary>Um motor que o aplicativo sabe abrir. Nos argumentos e no ambiente valem {pasta}, {porta} e {contexto}.</summary>
+/// <summary>Um motor que o aplicativo sabe abrir. Nos argumentos e no ambiente valem {pasta}, {modelo}, {porta} e {contexto}.</summary>
 public sealed class MotorConfigurado
 {
     public string Nome { get; set; } = "";
     public string Programa { get; set; } = "";
     public List<string> Argumentos { get; set; } = [];
     public Dictionary<string, string> Ambiente { get; set; } = [];
+
+    /// <summary>De onde o aplicativo baixa o motor: o projeto no GitHub e o nome do arquivo em cada sistema. Vazio: não baixa.</summary>
+    public string Projeto { get; set; } = "";
+    public string ArquivoWindows { get; set; } = "";
+    public string ArquivoLinux { get; set; } = "";
+}
+
+/// <summary>Os arquivos do modelo no Hugging Face e a pasta onde ficam.</summary>
+public sealed class ModeloConfigurado
+{
+    public string Projeto { get; set; } = "FermionResearch/Neutrino-2";
+    public string Pasta { get; set; } = Path.Combine("{pasta}", "modelo");
+    public List<string> Arquivos { get; set; } = [];
 }
 
 /// <summary>De onde vem um componente e qual versão está instalada. Origem: github (último commit), github-versoes, huggingface (arquivo) ou pypi.</summary>
@@ -33,6 +46,7 @@ public sealed class Configuracao
     public int PortaDoMotor { get; set; } = 8098;
     public int Contexto { get; set; } = 32768;
     public int PlacaLivreMb { get; set; } = 1000;
+    public ModeloConfigurado Modelo { get; set; } = new();
     public string MotorEscolhido { get; set; } = "";
     public List<MotorConfigurado> Motores { get; set; } = [];
     public List<Componente> Componentes { get; set; } = [];
@@ -46,18 +60,25 @@ public sealed class Configuracao
 
     public MotorConfigurado Motor => Motores.Find(m => m.Nome == MotorEscolhido) ?? Motores[0];
 
+    public string PastaDoModelo => Modelo.Pasta.Replace("{pasta}", Pasta);
+    public List<string> ModeloFaltando => Modelo.Arquivos.FindAll(a => !File.Exists(Path.Combine(PastaDoModelo, a)));
+
     public static Configuracao Ler()
     {
         var config = File.Exists(Arquivo) ? JsonSerializer.Deserialize<Configuracao>(File.ReadAllText(Arquivo), Opcoes)! : new Configuracao();
         if (config.Motores.Count == 0)
             config.Motores.Add(MotorPadrao());
+        if (config.Modelo.Arquivos.Count == 0)
+            config.Modelo.Arquivos = ["neutrino-2-mac.weights", "tokenizer.json"];
+        if (config.Componentes.Count == 0)
+            config.Componentes = ComponentesPadrao();
         return config;
     }
 
     public void Salvar() => Gravar(Arquivo, JsonSerializer.Serialize(this, Opcoes));
 
     /// <summary>Troca os {nomes} dos argumentos pelos valores.</summary>
-    public string Preencher(string texto) => texto.Replace("{pasta}", Pasta).Replace("{porta}", PortaDoMotor.ToString()).Replace("{contexto}", Contexto.ToString());
+    public string Preencher(string texto) => texto.Replace("{pasta}", Pasta).Replace("{modelo}", PastaDoModelo).Replace("{porta}", PortaDoMotor.ToString()).Replace("{contexto}", Contexto.ToString());
 
     /// <summary>Grava num arquivo ao lado e troca no fim: uma queda no meio não estraga o que havia.</summary>
     public static void Gravar(string arquivo, string texto)
@@ -72,8 +93,19 @@ public sealed class Configuracao
         Programa = Path.Combine("{pasta}", "motor", OperatingSystem.IsWindows() ? "neutrino2.exe" : "neutrino2"),
         Argumentos =
         [
-            "--serve", "--no-browser", "--port", "{porta}", "--weights", Path.Combine("{pasta}", "modelo", "neutrino-2-mac.weights"),
-            "--kv", "q4", "--ctx", "{contexto}", "--copy-draft", "--cache-dir", Path.Combine("{pasta}", "leituras"), "--cache-size", "2048",
+            "--serve", "--no-browser", "--port", "{porta}", "--weights", Path.Combine("{modelo}", "neutrino-2-mac.weights"),
+            "--tokenizer", Path.Combine("{modelo}", "tokenizer.json"), "--kv", "q4", "--ctx", "{contexto}", "--copy-draft", "--cache-dir", Path.Combine("{pasta}", "leituras"), "--cache-size", "2048",
         ],
+        Projeto = ProjetoDoMotor,
+        ArquivoWindows = "neutrino2-rtx30-windows.exe",
+        ArquivoLinux = "neutrino2-rtx30-linux",
     };
+
+    private const string ProjetoDoMotor = "douglasvervloet/neutrino2-rtx30";
+
+    private static List<Componente> ComponentesPadrao() =>
+    [
+        new() { Nome = "Motor", Origem = "github-versoes", Projeto = ProjetoDoMotor },
+        new() { Nome = "Modelo", Origem = "huggingface", Projeto = "FermionResearch/Neutrino-2", Arquivo = "neutrino-2-mac.weights", Instalada = "08112f22b4d24b6e71f2ea0b5f7dc01f086deab90045c36d524f78ea3a92e1e2" },
+    ];
 }

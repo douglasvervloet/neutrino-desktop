@@ -4,11 +4,46 @@
     {
       "Nome": "RTX 30",
       "Programa": "{pasta}/motor/neutrino2.exe",
-      "Argumentos": ["--serve", "--no-browser", "--port", "{porta}", "--weights", "{pasta}/modelo/neutrino-2-mac.weights", "--kv", "q4", "--ctx", "{contexto}", "--copy-draft", "--cache-dir", "{pasta}/leituras", "--cache-size", "2048"],
-      "Ambiente": {}
+      "Argumentos": [
+        "--serve",
+        "--no-browser",
+        "--port",
+        "{porta}",
+        "--weights",
+        "{modelo}/neutrino-2-mac.weights",
+        "--tokenizer",
+        "{modelo}/tokenizer.json",
+        "--kv",
+        "q4",
+        "--ctx",
+        "{contexto}",
+        "--copy-draft",
+        "--cache-dir",
+        "{pasta}/leituras",
+        "--cache-size",
+        "2048"
+      ],
+      "Ambiente": {},
+      "Projeto": "douglasvervloet/neutrino2-rtx30",
+      "ArquivoWindows": "neutrino2-rtx30-windows.exe",
+      "ArquivoLinux": "neutrino2-rtx30-linux"
     }
   ],
   "Componentes": [
-    { "Nome": "Modelo da Fermion", "Origem": "huggingface", "Projeto": "FermionResearch/Neutrino-2", "Arquivo": "neutrino-2-mac.weights", "Instalada": "" }
-  ]
+    {
+      "Nome": "Modelo da Fermion",
+      "Origem": "huggingface",
+      "Projeto": "FermionResearch/Neutrino-2",
+      "Arquivo": "neutrino-2-mac.weights",
+      "Instalada": ""
+    }
+  ],
+  "Modelo": {
+    "Projeto": "FermionResearch/Neutrino-2",
+    "Pasta": "{pasta}/modelo",
+    "Arquivos": [
+      "neutrino-2-mac.weights",
+      "tokenizer.json"
+    ]
+  }
 }

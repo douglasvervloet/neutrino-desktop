@@ -49,6 +49,10 @@ public sealed class Atualizacoes
         }),
     };
 
+    /// <summary>Saiu versão aprovada deste projeto, diferente da instalada?</summary>
+    public bool TemVersaoNova(string projeto) => _config.Componentes.Exists(c => c.Origem == "github-versoes" && c.Projeto == projeto
+        && _guardado.Publicadas.GetValueOrDefault(c.Nome) is { } publicada && publicada != c.Instalada);
+
     public void MarcarVistas()
     {
         _guardado.Vistas = new(_guardado.Publicadas);
@@ -100,8 +104,8 @@ public sealed class Atualizacoes
     private async Task<string?> PublicadaAsync(Componente c) => c.Origem switch
     {
         "github" => (string?)(await LerAsync($"https://api.github.com/repos/{c.Projeto}/commits/HEAD"))?["sha"],
-        // A versão mais nova, inclusive as de teste
-        "github-versoes" => (string?)(await LerAsync($"https://api.github.com/repos/{c.Projeto}/releases?per_page=1"))?.AsArray().FirstOrDefault()?["tag_name"],
+        // A última versão aprovada: as de teste ficam de fora
+        "github-versoes" => (string?)(await LerAsync($"https://api.github.com/repos/{c.Projeto}/releases/latest"))?["tag_name"],
         "pypi" => (string?)(await LerAsync($"https://pypi.org/pypi/{c.Projeto}/json"))?["info"]?["version"],
         // O SHA-256 do arquivo: muda só quando o próprio modelo muda, e não a cada acerto na página
         "huggingface" => (string?)(await LerAsync($"https://huggingface.co/api/models/{c.Projeto}/tree/main"))?.AsArray()

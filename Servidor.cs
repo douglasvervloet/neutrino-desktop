@@ -9,7 +9,7 @@ using Microsoft.Extensions.Logging;
 namespace NeutrinoDesktop;
 
 /// <summary>Entrega a tela, guarda as conversas e repassa os pedidos ao motor. Só atende este computador.</summary>
-public sealed partial class Servidor(Configuracao config, Motor motor, Atualizacoes atualizacoes)
+public sealed partial class Servidor(Configuracao config, Motor motor, Atualizacoes atualizacoes, Baixador baixador)
 {
     private static readonly string Conversas = Path.Combine(Configuracao.Pasta, "conversas");
     private readonly HttpClient _http = new() { Timeout = Timeout.InfiniteTimeSpan };
@@ -44,7 +44,11 @@ public sealed partial class Servidor(Configuracao config, Motor motor, Atualizac
             return Resposta("");
         });
 
-        app.MapGet("/api/estado", motor.EstadoAsync);
+        app.MapGet("/api/estado", async () =>
+        {
+            var (estado, motivo, usada, total) = await motor.EstadoAsync();
+            return new { estado, motivo, usada_mb = usada, total_mb = total, motor = config.Motor.Nome, baixando = baixador.Andamento, erro_do_download = baixador.Erro };
+        });
         app.MapPost("/api/ligar", async () => Resposta(await motor.LigarAsync()));
         app.MapPost("/api/desligar", async () =>
         {
@@ -53,6 +57,14 @@ public sealed partial class Servidor(Configuracao config, Motor motor, Atualizac
         });
         app.MapGet("/api/motores", () => new { pessoa = config.Pessoa, escolhido = config.Motor.Nome, nomes = config.Motores.Select(m => m.Nome) });
         app.MapPost("/api/motores/{nome}", EscolherMotorAsync);
+
+        app.MapGet("/api/downloads", () => new { andamento = baixador.Andamento, opcoes = baixador.Opcoes(atualizacoes) });
+        app.MapPost("/api/downloads/cancelar", () =>
+        {
+            baixador.Cancelar();
+            return Resposta("");
+        });
+        app.MapPost("/api/downloads/{id}", (string id) => Resposta(baixador.Comecar(id)));
 
         app.MapGet("/api/atualizacoes", atualizacoes.Situacao);
         app.MapPost("/api/atualizacoes/verificar", async () =>
@@ -177,7 +189,10 @@ public sealed partial class Servidor(Configuracao config, Motor motor, Atualizac
         var cancelado = contexto.RequestAborted;   // a pessoa clicou em Parar: o motor para de escrever
         try
         {
-            using var pedido = new HttpRequestMessage(HttpMethod.Post, $"http://127.0.0.1:{config.PortaDoMotor}/v1/chat/completions") { Content = new StreamContent(contexto.Request.Body) };
+            // Lido inteiro antes: o motor só aceita pedido com o tamanho declarado
+            using var corpo = new MemoryStream();
+            await contexto.Request.Body.CopyToAsync(corpo, cancelado);
+            using var pedido = new HttpRequestMessage(HttpMethod.Post, $"http://127.0.0.1:{config.PortaDoMotor}/v1/chat/completions") { Content = new ByteArrayContent(corpo.ToArray()) };
             pedido.Content.Headers.ContentType = new("application/json");
             using var resposta = await _http.SendAsync(pedido, HttpCompletionOption.ResponseHeadersRead, cancelado);
             contexto.Response.StatusCode = (int)resposta.StatusCode;

@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
@@ -17,9 +18,11 @@ public static class Programa
     {
         try
         {
+            if (FaltaONavegador())
+                Falha = "Falta o WebKitGTK, que mostra a tela. No Ubuntu:\n\nsudo apt install libwebkit2gtk-4.1-0";
             Config = Configuracao.Ler();
             Motor = new Motor(Config);
-            Servidor = new Servidor(Config, Motor, new Atualizacoes(Config));
+            Servidor = new Servidor(Config, Motor, new Atualizacoes(Config), new Baixador(Config, Motor));
             Task.Run(Servidor.AbrirAsync).GetAwaiter().GetResult();
         }
         catch (IOException) when (Config is not null)
@@ -33,6 +36,13 @@ public static class Programa
             Falha = $"O neutrino.json tem um erro: {e.Message}";
         }
         return AppBuilder.Configure<Aplicativo>().UsePlatformDetect().StartWithClassicDesktopLifetime(argumentos);
+    }
+
+    /// <summary>No Windows o WebView2 já vem com o sistema; no Linux o navegador embutido é instalado à parte.</summary>
+    private static bool FaltaONavegador()
+    {
+        string[] bibliotecas = ["libwebkit2gtk-4.1.so.0", "libWPEWebKit-2.0.so.1"];
+        return OperatingSystem.IsLinux() && !bibliotecas.Any(b => NativeLibrary.TryLoad(b, out _));
     }
 
     /// <summary>O programa já está aberto: pede que ele mostre a janela.</summary>
