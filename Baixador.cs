@@ -1,3 +1,5 @@
+using System.Diagnostics;
+using System.IO.Compression;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Security.Cryptography;
@@ -65,12 +67,13 @@ public sealed class Baixador
                 "motor" when _config.Motor.Projeto != "" => BaixarMotorAsync,
                 "modelo" => BaixarModeloAsync,
                 "fotos" => BaixarFotosAsync,
+                "aplicativo" when TrocaOAplicativo => BaixarAplicativoAsync,
                 _ => null,
             };
             if (trabalho is null)
                 return "Este motor não tem download";
             _cancelar = new CancellationTokenSource();
-            (_nome, _baixado, _total, Erro) = (id switch { "motor" => "Motor", "fotos" => "Leitor de fotos", _ => "Modelo" }, 0, 0, "");
+            (_nome, _baixado, _total, Erro) = (id switch { "motor" => "Motor", "fotos" => "Leitor de fotos", "aplicativo" => "Aplicativo", _ => "Modelo" }, 0, 0, "");
             _ = Task.Run(() => FazerAsync(trabalho, _cancelar.Token));
             return "";
         }
@@ -99,20 +102,73 @@ public sealed class Baixador
         }
     }
 
-    private async Task BaixarMotorAsync(CancellationToken cancelado)
+    // A última versão aprovada de um projeto do GitHub e o arquivo dela, com o SHA-256 que o próprio GitHub informa
+    private async Task<(Arquivo Arquivo, string Versao)> UltimaVersaoAsync(string projeto, string nome, CancellationToken cancelado)
     {
-        var motor = _config.Motor;
-        using var resposta = await _http.GetAsync($"https://api.github.com/repos/{motor.Projeto}/releases/latest", cancelado);
+        using var resposta = await _http.GetAsync($"https://api.github.com/repos/{projeto}/releases/latest", cancelado);
         if (resposta.StatusCode == HttpStatusCode.NotFound)
-            throw new InvalidDataException("O motor ainda não tem versão publicada");
+            throw new InvalidDataException("Ainda não há versão publicada");
         var versao = JsonNode.Parse(await resposta.EnsureSuccessStatusCode().Content.ReadAsStringAsync(cancelado))!;
-        string nome = OperatingSystem.IsWindows() ? motor.ArquivoWindows : motor.ArquivoLinux;
         var anexo = versao["assets"]!.AsArray().FirstOrDefault(a => (string?)a?["name"] == nome);
         if (((string?)anexo?["digest"])?.Split("sha256:") is not ["", var sha256])
             throw new InvalidDataException($"A versão publicada não traz o arquivo {nome}");
+        return (new((string)anexo!["browser_download_url"]!, sha256, (long)anexo["size"]!), (string)versao["tag_name"]!);
+    }
 
+    // ---------- o próprio aplicativo ----------
+
+    private static string PastaDoAplicativo => Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory);
+    private static string? AppImage => Environment.GetEnvironmentVariable("APPIMAGE");
+
+    /// <summary>O programa publicado sabe se trocar; rodando do código, não.</summary>
+    public static bool TrocaOAplicativo => OperatingSystem.IsWindows() ? typeof(Baixador).Assembly.Location == "" : AppImage is not null;
+
+    /// <summary>O aplicativo novo já está no lugar: falta fechar e abrir.</summary>
+    public bool Reiniciar { get; private set; }
+
+    /// <summary>Abre o aplicativo novo, que espera este fechar.</summary>
+    public static void AbrirONovo() => Process.Start(new ProcessStartInfo(AppImage ?? Path.Combine(PastaDoAplicativo, "Neutrino.exe"))
+    {
+        ArgumentList = { "--depois-de", Environment.ProcessId.ToString() },
+    });
+
+    // Um programa aberto não pode ser apagado, mas pode mudar de nome: o antigo fica como ".anterior"
+    private async Task BaixarAplicativoAsync(CancellationToken cancelado)
+    {
+        bool windows = OperatingSystem.IsWindows();
+        var (arquivo, versao) = await UltimaVersaoAsync(Atualizacoes.ProjetoDoAplicativo, windows ? "Neutrino-windows.zip" : "Neutrino-x86_64.AppImage", cancelado);
+        if (!windows)
+        {
+            string novo = await BaixarArquivoAsync(arquivo, AppImage! + "." + versao, cancelado);
+            File.SetUnixFileMode(novo, File.GetUnixFileMode(AppImage!));
+            File.Move(novo, AppImage!, overwrite: true);
+            Reiniciar = true;
+            return;
+        }
+        string pasta = Path.Combine(PastaDoAplicativo, "atualizacao");
+        string pacote = await BaixarArquivoAsync(arquivo, Path.Combine(pasta, versao), cancelado), aberto = Path.Combine(pasta, "novo");
+        if (Directory.Exists(aberto))
+            Directory.Delete(aberto, recursive: true);
+        ZipFile.ExtractToDirectory(pacote, aberto);
+        string raiz = Path.GetDirectoryName(Directory.EnumerateFiles(aberto, "Neutrino.exe", SearchOption.AllDirectories).First())!;
+        foreach (string vindo in Directory.EnumerateFiles(raiz, "*", SearchOption.AllDirectories))
+        {
+            string destino = Path.Combine(PastaDoAplicativo, Path.GetRelativePath(raiz, vindo));
+            Directory.CreateDirectory(Path.GetDirectoryName(destino)!);
+            if (File.Exists(destino))
+                File.Move(destino, destino + ".anterior", overwrite: true);
+            File.Move(vindo, destino);
+        }
+        Directory.Delete(pasta, recursive: true);
+        Reiniciar = true;
+    }
+
+    private async Task BaixarMotorAsync(CancellationToken cancelado)
+    {
+        var motor = _config.Motor;
+        var (arquivo, versao) = await UltimaVersaoAsync(motor.Projeto, OperatingSystem.IsWindows() ? motor.ArquivoWindows : motor.ArquivoLinux, cancelado);
         string destino = _config.Preencher(motor.Programa);
-        string novo = await BaixarArquivoAsync(new((string)anexo!["browser_download_url"]!, sha256, (long)anexo["size"]!), destino, cancelado);
+        string novo = await BaixarArquivoAsync(arquivo, destino, cancelado);
         await _motor.DesligarAsync();   // não dá para trocar um programa aberto
         if (File.Exists(destino))
             File.Move(destino, destino + ".anterior", overwrite: true);
@@ -120,7 +176,7 @@ public sealed class Baixador
         if (!OperatingSystem.IsWindows())
             File.SetUnixFileMode(destino, File.GetUnixFileMode(destino) | UnixFileMode.UserExecute | UnixFileMode.GroupExecute | UnixFileMode.OtherExecute);
         if (_config.Componentes.Find(c => c.Origem == "github-versoes" && c.Projeto == motor.Projeto) is { } componente)
-            componente.Instalada = (string)versao["tag_name"]!;
+            componente.Instalada = versao;
         _config.Salvar();
     }
 

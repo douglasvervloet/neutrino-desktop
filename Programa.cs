@@ -21,9 +21,10 @@ public static class Programa
         {
             if (FaltaONavegador())
                 Falha = "Falta o WebKitGTK, que mostra a tela. No Ubuntu:\n\nsudo apt install libwebkit2gtk-4.1-0";
+            EsperarOAnterior(argumentos);
             Config = Configuracao.Ler();
             Motor = new Motor(Config);
-            Servidor = new Servidor(Config, Motor, new Atualizacoes(Config), new Baixador(Config, Motor), new Projeto(Config));
+            Servidor = new Servidor(Config, Motor, new Atualizacoes(Config), new Baixador(Config, Motor), new Projeto(Config), new Internet());
             Task.Run(Servidor.AbrirAsync).GetAwaiter().GetResult();
         }
         catch (IOException) when (Config is not null)
@@ -37,6 +38,22 @@ public static class Programa
             Falha = $"O neutrino.json tem um erro: {e.Message}";
         }
         return AppBuilder.Configure<Aplicativo>().UsePlatformDetect().StartWithClassicDesktopLifetime(argumentos);
+    }
+
+    // Aberto por uma atualização: a porta só fica livre quando o aplicativo antigo fecha
+    private static void EsperarOAnterior(string[] argumentos)
+    {
+        if (argumentos is not ["--depois-de", var id])
+            return;
+        try
+        {
+            using var anterior = System.Diagnostics.Process.GetProcessById(int.Parse(id));
+            anterior.WaitForExit(TimeSpan.FromSeconds(30));
+        }
+        catch (ArgumentException)
+        {
+            // já fechou
+        }
     }
 
     /// <summary>No Windows o WebView2 já vem com o sistema; no Linux o navegador embutido é instalado à parte.</summary>

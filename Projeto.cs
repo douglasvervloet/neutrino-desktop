@@ -20,7 +20,11 @@ public sealed class PastaDeProjeto
 /// <summary>O que o modelo pediu: a pasta, o pedido da conversa a que pertence (para desfazer) e os dados da ferramenta.</summary>
 public sealed record AcaoNoProjeto(string Pasta, string Pedido, string Caminho = "", string Texto = "", string Antigo = "", int Linha = 1);
 
-public sealed record ResultadoDaAcao(bool Ok, string Texto);
+/// <summary>"Mudancas" só vem quando se pede para ver o que mudou.</summary>
+public sealed record ResultadoDaAcao(bool Ok, string Texto, IReadOnlyList<ArquivoMudado>? Mudancas = null);
+
+/// <summary>Um arquivo antes do pedido e agora; vazio quando não existe ou não é texto.</summary>
+public sealed record ArquivoMudado(string Caminho, bool Novo, string Antes, string Agora);
 
 /// <summary>
 /// As ferramentas do modelo para programar. Só mexe nas pastas que a pessoa escolheu, guarda uma cópia antes de mudar
@@ -28,7 +32,7 @@ public sealed record ResultadoDaAcao(bool Ok, string Texto);
 /// </summary>
 public sealed partial class Projeto(Configuracao config)
 {
-    private const int MaximoDeArquivos = 300, LinhasPorLeitura = 400, LetrasPorLeitura = 16000, LetrasDaSaida = 6000;
+    private const int MaximoDeArquivos = 5000, ArquivosPorNome = 120, AchadosPorBusca = 40, MaiorNaBusca = 1 << 20, LinhasPorLeitura = 400, LetrasPorLeitura = 16000, LetrasDaSaida = 6000;
     private static readonly TimeSpan PrazoDoComando = TimeSpan.FromMinutes(3);
     private static readonly string[] Ignoradas = [".git", ".vs", ".idea", ".venv", "venv", "node_modules", "bin", "obj", "__pycache__", "dist", "target"];
     private static readonly UTF8Encoding Utf8 = new(false, throwOnInvalidBytes: true);
@@ -90,12 +94,15 @@ public sealed partial class Projeto(Configuracao config)
         {
             return nome switch
             {
-                "listar" => Listar(pasta.Caminho),
+                "listar" => Listar(pasta.Caminho, acao.Caminho),
+                "buscar" => await Task.Run(() => Buscar(pasta.Caminho, acao.Caminho, acao.Texto, cancelado), cancelado),
                 "ler" => Ler(Resolver(pasta.Caminho, acao.Caminho), acao.Linha),
                 "escrever" => Escrever(pasta.Caminho, acao, acao.Texto),
                 "trocar" => Trocar(pasta.Caminho, acao),
                 "conferir" => await ConferirAsync(pasta, cancelado),
-                "desfazer" => Desfazer(pasta.Caminho, acao.Pedido),
+                "mudancas" => VerMudancas(pasta.Caminho, acao.Pedido),
+                "manter" => Manter(acao.Pedido, acao.Caminho),
+                "desfazer" => Desfazer(pasta.Caminho, acao.Pedido, acao.Caminho),
                 _ => new(false, "ferramenta desconhecida"),
             };
         }
@@ -109,27 +116,72 @@ public sealed partial class Projeto(Configuracao config)
         }
     }
 
-    private static ResultadoDaAcao Listar(string raiz)
+    /// <summary>Os arquivos da pasta e das de dentro, sem entrar nas ignoradas nem em atalhos.</summary>
+    private static IEnumerable<FileInfo> Arquivos(DirectoryInfo pasta)
     {
-        var achados = new List<string>();
-        Percorrer(raiz);
-        string lista = string.Join('\n', achados);
-        return new(true, achados.Count == 0 ? "(pasta vazia)" : achados.Count >= MaximoDeArquivos ? lista + "\n(há mais arquivos)" : lista);
-
-        void Percorrer(string pasta)
+        foreach (var arquivo in pasta.EnumerateFiles().OrderBy(a => a.Name))
+            yield return arquivo;
+        foreach (var dentro in pasta.EnumerateDirectories().OrderBy(d => d.Name))
         {
-            foreach (var arquivo in new DirectoryInfo(pasta).EnumerateFiles().OrderBy(a => a.Name))
+            if (dentro.LinkTarget is not null || Ignoradas.Contains(dentro.Name.ToLowerInvariant()))
+                continue;
+            foreach (var arquivo in Arquivos(dentro))
+                yield return arquivo;
+        }
+    }
+
+    // Projeto grande: em vez de milhares de nomes, as pastas e quantos arquivos há em cada uma
+    private static ResultadoDaAcao Listar(string raiz, string caminho)
+    {
+        string pasta = caminho is "" or "." ? raiz : Resolver(raiz, caminho);
+        if (!Directory.Exists(pasta))
+            return new(false, "a pasta não existe");
+        var achados = Arquivos(new DirectoryInfo(pasta)).Take(MaximoDeArquivos + 1).ToList();
+        if (achados.Count == 0)
+            return new(true, "(pasta vazia)");
+        if (achados.Count <= ArquivosPorNome)
+            return new(true, string.Join('\n', achados.Select(a => $"{Relativo(raiz, a.FullName)} ({a.Length} bytes)")));
+        var linhas = achados.GroupBy(a => a.DirectoryName!)
+            .Select(g => g.Key == pasta ? string.Join('\n', g.Take(ArquivosPorNome).Select(a => Relativo(raiz, a.FullName))) : $"{Relativo(raiz, g.Key)}/ ({g.Count()} arquivos)").Take(ArquivosPorNome);
+        return new(true, string.Join('\n', linhas) + "\n(projeto grande: use buscar, ou listar com o caminho de uma pasta)");
+    }
+
+    private static ResultadoDaAcao Buscar(string raiz, string caminho, string procura, CancellationToken cancelado)
+    {
+        procura = procura.Trim();
+        if (procura.Length < 2)
+            return new(false, "a busca precisa de 2 letras ou mais");
+        string pasta = caminho is "" or "." ? raiz : Resolver(raiz, caminho);
+        IEnumerable<FileInfo> arquivos = File.Exists(pasta) ? [new FileInfo(pasta)] : Directory.Exists(pasta) ? Arquivos(new DirectoryInfo(pasta)) : [];
+        var achados = new List<string>();
+        int total = 0;
+        foreach (var arquivo in arquivos.Where(a => a.Length is > 0 and < MaiorNaBusca).Take(MaximoDeArquivos))
+        {
+            cancelado.ThrowIfCancellationRequested();
+            byte[] dados;
+            try
             {
-                if (achados.Count >= MaximoDeArquivos)
-                    return;
-                achados.Add($"{Relativo(raiz, arquivo.FullName)} ({arquivo.Length} bytes)");
+                dados = File.ReadAllBytes(arquivo.FullName);
             }
-            foreach (var dentro in new DirectoryInfo(pasta).EnumerateDirectories().OrderBy(d => d.Name))
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
             {
-                if (dentro.LinkTarget is null && !Ignoradas.Contains(dentro.Name.ToLowerInvariant()))
-                    Percorrer(dentro.FullName);
+                continue;   // aberto por outro programa
+            }
+            if (dados.AsSpan(0, Math.Min(dados.Length, 4096)).Contains((byte)0))
+                continue;   // não é texto
+            string[] linhas = Encoding.UTF8.GetString(dados).Split('\n');
+            for (int i = 0; i < linhas.Length; i++)
+            {
+                int onde = linhas[i].IndexOf(procura, StringComparison.OrdinalIgnoreCase);
+                if (onde < 0 || ++total > AchadosPorBusca)
+                    continue;
+                int de = Math.Max(0, onde - 80);
+                achados.Add($"{Relativo(raiz, arquivo.FullName)}:{i + 1}: {linhas[i].Substring(de, Math.Min(200, linhas[i].Length - de)).Trim()}");
             }
         }
+        if (total == 0)
+            return new(true, "nada encontrado");
+        return new(true, string.Join('\n', achados) + (total > AchadosPorBusca ? $"\n(mais {total - AchadosPorBusca}; procure algo mais específico)" : ""));
     }
 
     private static ResultadoDaAcao Ler(string arquivo, int linha)
@@ -228,28 +280,59 @@ public sealed partial class Projeto(Configuracao config)
         Configuracao.Gravar(Path.Combine(copia, "mudancas.json"), JsonSerializer.Serialize(mudancas));
     }
 
-    // O que a pessoa mudou depois não é desfeito
-    private static ResultadoDaAcao Desfazer(string raiz, string pedido)
+    private static ResultadoDaAcao VerMudancas(string raiz, string pedido)
+    {
+        string copia = Path.Combine(Copias, pedido);
+        return new(true, "", [.. LerMudancas(copia).Select(m =>
+            new ArquivoMudado(m.Key, m.Value.Novo, TextoOuVazio(Path.Combine(copia, "antes", m.Key)), TextoOuVazio(Resolver(raiz, m.Key))))]);
+
+        static string TextoOuVazio(string arquivo) => File.Exists(arquivo) ? LerTexto(arquivo) : "";
+    }
+
+    // A mudança fica: não há mais o que desfazer nesse arquivo
+    private static ResultadoDaAcao Manter(string pedido, string caminho)
     {
         string copia = Path.Combine(Copias, pedido);
         var mudancas = LerMudancas(copia);
+        if (!mudancas.Remove(caminho))
+            return new(false, "Não há mudança nesse arquivo");
+        GravarMudancas(copia, mudancas);
+        return new(true, "");
+    }
+
+    private static void GravarMudancas(string copia, Dictionary<string, Mudanca> mudancas)
+    {
         if (mudancas.Count == 0)
+            Directory.Delete(copia, recursive: true);
+        else
+            Configuracao.Gravar(Path.Combine(copia, "mudancas.json"), JsonSerializer.Serialize(mudancas));
+    }
+
+    // Sem caminho, desfaz todos. O que a pessoa mudou depois não é desfeito
+    private static ResultadoDaAcao Desfazer(string raiz, string pedido, string caminho)
+    {
+        string copia = Path.Combine(Copias, pedido);
+        var mudancas = LerMudancas(copia);
+        var escolhidas = mudancas.Where(m => caminho == "" || m.Key == caminho).ToList();
+        if (escolhidas.Count == 0)
             return new(false, "Não há o que desfazer");
         var mantidos = new List<string>();
-        foreach (var (relativo, mudanca) in mudancas)
+        foreach (var (relativo, mudanca) in escolhidas)
         {
             string arquivo = Resolver(raiz, relativo);
             if (!File.Exists(arquivo) || Resumo(File.ReadAllBytes(arquivo)) != mudanca.Depois)
+            {
                 mantidos.Add(relativo);
-            else if (mudanca.Novo)
+                continue;
+            }
+            if (mudanca.Novo)
                 File.Delete(arquivo);
             else
                 File.Copy(Path.Combine(copia, "antes", relativo), arquivo, overwrite: true);
+            mudancas.Remove(relativo);
         }
-        if (mantidos.Count > 0)
-            return new(true, $"Mudou depois e ficou como está: {string.Join(", ", mantidos)}");
-        Directory.Delete(copia, recursive: true);
-        return new(true, "");
+        GravarMudancas(copia, mudancas);
+        return new(mantidos.Count < escolhidas.Count, mantidos.Count > 0 ? $"Mudou depois e ficou como está: {string.Join(", ", mantidos)}" : "");
     }
 
     // ---------- conferir ----------

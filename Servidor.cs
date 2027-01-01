@@ -9,7 +9,7 @@ using Microsoft.Extensions.Logging;
 namespace NeutrinoDesktop;
 
 /// <summary>Entrega a tela, guarda as conversas e repassa os pedidos ao motor. Só atende este computador.</summary>
-public sealed partial class Servidor(Configuracao config, Motor motor, Atualizacoes atualizacoes, Baixador baixador, Projeto projeto)
+public sealed partial class Servidor(Configuracao config, Motor motor, Atualizacoes atualizacoes, Baixador baixador, Projeto projeto, Internet internet)
 {
     private static readonly string Conversas = Path.Combine(Configuracao.Pasta, "conversas");
     private readonly HttpClient _http = new() { Timeout = Timeout.InfiniteTimeSpan };
@@ -21,6 +21,9 @@ public sealed partial class Servidor(Configuracao config, Motor motor, Atualizac
     /// <summary>As janelas do sistema, abertas pela janela do programa: escolher uma pasta e salvar um texto com o nome sugerido.</summary>
     public Func<Task<string?>> EscolherPasta { get; set; } = () => Task.FromResult<string?>(null);
     public Func<string, string, Task> SalvarTexto { get; set; } = (_, _) => Task.CompletedTask;
+
+    /// <summary>A versão nova já foi aberta e espera esta janela fechar.</summary>
+    public event Action? FecharPedido;
 
     private sealed record Texto(string Conteudo, string Nome = "");
 
@@ -53,7 +56,7 @@ public sealed partial class Servidor(Configuracao config, Motor motor, Atualizac
         app.MapGet("/api/estado", async () =>
         {
             var (estado, motivo, placa) = await motor.EstadoAsync();
-            return new { estado, motivo, usada_mb = placa.UsadaMb, total_mb = placa.TotalMb, uso = placa.Uso, graus = placa.Graus, motor = config.Motor.Nome, contexto = config.TokensPara(placa.TotalMb), fotos = config.LeFotos, baixando = baixador.Andamento, erro_do_download = baixador.Erro };
+            return new { estado, motivo, usada_mb = placa.UsadaMb, total_mb = placa.TotalMb, uso = placa.Uso, graus = placa.Graus, motor = config.Motor.Nome, contexto = config.TokensPara(placa.TotalMb), fotos = config.LeFotos, baixando = baixador.Andamento, erro_do_download = baixador.Erro, reiniciar = baixador.Reiniciar };
         });
         app.MapPost("/api/ligar", async () => Resposta(await motor.LigarAsync()));
         app.MapPost("/api/desligar", async () =>
@@ -101,6 +104,16 @@ public sealed partial class Servidor(Configuracao config, Motor motor, Atualizac
             await SalvarTexto(texto.Nome, texto.Conteudo);
             return Resposta("");
         });
+
+        app.MapPost("/api/reiniciar", () =>
+        {
+            if (!baixador.Reiniciar)
+                return Resposta("Não há versão nova instalada");
+            Baixador.AbrirONovo();
+            FecharPedido?.Invoke();
+            return Resposta("");
+        });
+        app.MapPost("/api/internet/{nome}", (string nome, Texto texto, CancellationToken cancelado) => internet.FazerAsync(nome, texto.Conteudo, cancelado));
 
         app.MapGet("/api/pastas", () => new { pastas = config.Pastas });
         app.MapPost("/api/pastas/escolher", async () => new { pasta = await EscolherPasta() is { } caminho ? projeto.Incluir(caminho) : null });

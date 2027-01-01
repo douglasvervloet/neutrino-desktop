@@ -41,6 +41,7 @@ public sealed class Janela : Window
         }
         Content = CriarNavegador();
         Programa.Servidor.MostrarPedido += () => Dispatcher.UIThread.Post(Mostrar);
+        Programa.Servidor.FecharPedido += () => Dispatcher.UIThread.Post(Close);
         Programa.Servidor.EscolherPasta = () => Dispatcher.UIThread.InvokeAsync(EscolherPastaAsync);
         Programa.Servidor.SalvarTexto = (nome, texto) => Dispatcher.UIThread.InvokeAsync(() => SalvarTextoAsync(nome, texto));
     }

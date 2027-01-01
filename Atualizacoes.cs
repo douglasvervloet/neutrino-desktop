@@ -7,9 +7,10 @@ namespace NeutrinoDesktop;
 public sealed class Atualizacoes
 {
     private static readonly TimeSpan Intervalo = TimeSpan.FromHours(12);
+    public const string ProjetoDoAplicativo = "douglasvervloet/neutrino-desktop";
     private static readonly Componente Aplicativo = new()
     {
-        Nome = "Neutrino Desktop", Origem = "github-versoes", Projeto = "douglasvervloet/neutrino-desktop",
+        Nome = "Neutrino Desktop", Origem = "github-versoes", Projeto = ProjetoDoAplicativo,
         Instalada = "v" + typeof(Atualizacoes).Assembly.GetName().Version!.ToString(3),
     };
     private readonly Configuracao _config;
@@ -56,12 +57,12 @@ public sealed class Atualizacoes
         {
             string? publicada = _guardado.Publicadas.GetValueOrDefault(c.Nome);
             bool nova = Nova(c, publicada);
-            return new { nome = c.Nome, link = Link(c), nova, vista = nova && _guardado.Vistas.GetValueOrDefault(c.Nome) == publicada, conferida = publicada != null };
+            return new { nome = c.Nome, aplicativo = c == Aplicativo && Baixador.TrocaOAplicativo, link = Link(c), nova, vista = nova && _guardado.Vistas.GetValueOrDefault(c.Nome) == publicada, conferida = publicada != null };
         }),
     };
 
     /// <summary>Saiu versão aprovada deste projeto, diferente da instalada?</summary>
-    public bool TemVersaoNova(string projeto) => _config.Componentes.Exists(c => c.Origem == "github-versoes" && c.Projeto == projeto
+    public bool TemVersaoNova(string projeto) => Todos.Any(c => c.Origem == "github-versoes" && c.Projeto == projeto
         && Nova(c, _guardado.Publicadas.GetValueOrDefault(c.Nome)));
 
     public void MarcarVistas()

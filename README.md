@@ -3,16 +3,18 @@
 Janela para conversar com o Neutrino-2 no próprio computador, no Windows e no Linux. Liga o modelo sozinha ao enviar a primeira mensagem e o desliga ao fechar.
 
 - **Motores**: clique no estado, no pé da barra lateral, para trocar. A lista fica no `neutrino.json`.
-- **Programar numa pasta**: escolha a pasta e peça. O modelo lê e grava os arquivos dela; ao terminar, o programa roda o comando da pasta (como `dotnet test`) e devolve o erro para ele corrigir, até 4 vezes. A conferência é opcional: um clique no comando liga ou desliga. **Desfazer** volta os arquivos ao que eram. O comando roda no seu computador com as suas permissões, sobre código escrito pelo modelo: use numa pasta sua e revise o resultado, inclusive os testes que ele escreve.
+- **Programar numa pasta**: escolha a pasta e peça. O modelo lê e grava os arquivos dela; ao terminar, o programa roda o comando da pasta (como `dotnet test`) e devolve o erro para ele corrigir, até 4 vezes. A conferência é opcional: um clique no comando liga ou desliga. **Ver mudanças** mostra o que saiu e o que entrou em cada arquivo, para manter ou desfazer um a um; **Desfazer** volta todos. Num projeto grande ele procura por palavra e lê só o trecho. O comando roda no seu computador com as suas permissões, sobre código escrito pelo modelo: use numa pasta sua e revise o resultado, inclusive os testes que ele escreve.
 - **Fotos**: anexe, arraste ou cole uma foto e pergunte sobre ela. Precisa do leitor de fotos (607 MB, parte do [Inkling-2-Mini](https://huggingface.co/thinkingmachines/Inkling-2-Mini), Apache-2.0): clique no estado e escolha **Baixar o leitor de fotos**. Não ocupa mais memória da placa. Ele erra detalhes: confira o que for importante.
+- **Internet**: o botão do globo deixa o modelo pesquisar naquela conversa (pelo DuckDuckGo) e ler as páginas achadas. Vem desligado: ligado, o que ele pesquisa sai do seu computador. Com uma pasta aberta, não liga.
+- **Conversa longa**: quando passa de 70% do que cabe, o começo vira um resumo e a conversa continua.
 - **Instruções**: um texto que vale para toda conversa.
 - **Uso e exportação**: a porcentagem ao lado do raciocínio mostra quanto da conversa já foi usado; no menu da conversa, **Exportar** a salva em Markdown.
 - **Monitor da placa**: uso, memória e temperatura embaixo à esquerda, com o gráfico dos últimos 3 minutos.
 - **Iniciar e Parar**: carregam o modelo na placa e liberam a memória dela.
 - **Notificação**: avisa quando a resposta fica pronta e a janela não está na frente.
 - **Download**: no mesmo menu, baixa o motor (GitHub) e o modelo (Hugging Face) quando faltam ou quando sai versão nova. Só com o seu clique; o arquivo é conferido antes de usar e um download interrompido continua de onde parou.
-- **Atualizações**: o sino mostra quando sai versão nova do modelo ou dos motores.
-- **Privacidade**: as conversas ficam na pasta `conversas`. A internet só é usada para ver as versões e para baixar o motor e o modelo (GitHub, PyPI e Hugging Face).
+- **Atualizações**: o sino atualiza o aplicativo com um clique e mostra quando sai versão nova do modelo ou dos motores.
+- **Privacidade**: as conversas ficam na pasta `conversas`. A internet só é usada na conversa em que você a liga, para ver as versões e para baixar o motor e o modelo (GitHub, PyPI e Hugging Face).
 
 ## Usar
 
@@ -55,7 +57,8 @@ Para usar: `sudo apt install libwebkit2gtk-4.1-0`.
 | `Janela.cs` | A janela com o navegador embutido (Avalonia) |
 | `Servidor.cs` | Entrega a tela, guarda as conversas e repassa os pedidos; só atende este computador |
 | `Motor.cs` | Liga e desliga o motor e mede a placa |
-| `Projeto.cs` | As ferramentas de programar: ler, gravar, conferir e desfazer, só nas pastas escolhidas |
+| `Internet.cs` | A pesquisa e a leitura de páginas, só de endereços públicos |
+| `Projeto.cs` | As ferramentas de programar: buscar, ler, gravar, conferir, mostrar o que mudou e desfazer, só nas pastas escolhidas |
 | `Notificacao.cs` | A notificação do sistema |
 | `Baixador.cs` | Baixa o motor e o modelo e confere o SHA-256 |
 | `Atualizacoes.cs` | Compara as versões instaladas com as publicadas |
