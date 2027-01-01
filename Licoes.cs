@@ -37,7 +37,7 @@ public static partial class Licoes
     // Erros de digitação e de arquivo que ainda faltava: a lição seria óbvia e tiraria o lugar de uma útil
     private static readonly string[] SemLicao = ["CS0103", "CS0246", "CS1001", "CS1002", "CS1003", "CS1022", "CS1026", "CS1031", "CS1513", "CS1519", "CS1525"];
 
-    [GeneratedRegex(@"error (?<codigo>[A-Z]+\d+): (?<texto>.+)")]
+    [GeneratedRegex(@"error ?\[?(?<codigo>[A-Z]+\d+)\]?: (?<texto>.+)")]
     private static partial Regex DoCompilador();
 
     [GeneratedRegex(@"^(Unhandled exception\. )?(?<tipo>[\w.]*(Exception|Error)): (?<texto>.+)$", RegexOptions.Multiline)]

@@ -5,15 +5,19 @@ using System.Runtime.InteropServices;
 namespace NeutrinoDesktop;
 
 /// <summary>A placa agora: memória, uso (%) e temperatura (°C). Total 0 quando não há leitura.</summary>
-public sealed record LeituraDaPlaca(int UsadaMb, int TotalMb, int? Uso, int? Graus);
+public sealed record LeituraDaPlaca(int UsadaMb, int TotalMb, int? Uso, int? Graus, string Modelo = "");
 
 /// <summary>Liga e desliga o programa do modelo e diz em que pé ele está.</summary>
 public sealed class Motor(Configuracao config)
 {
     private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(2) };
+    private static readonly TimeSpan PrazoDaLeitura = TimeSpan.FromSeconds(5), EntreLeituras = TimeSpan.FromSeconds(3);
     private readonly SemaphoreSlim _vez = new(1, 1);
     private Process? _processo;
     private bool _pronto;
+    private (LeituraDaPlaca Placa, long Quando)? _ultima;
+
+    public GuardaTermico Calor { get; } = new();
 
     public bool Pronto => _pronto && Vivo;
     private bool Vivo => _processo is { HasExited: false };
@@ -50,6 +54,7 @@ public sealed class Motor(Configuracao config)
             _pronto = false;
             _processo = Abrir(config.Preencher(config.Motor.Programa), AjusteDaPlaca.Para(placa.TotalMb));
             _ = EsperarAsync(_processo);
+            _ = VigiarOCalorAsync(_processo);
             return "";
         }
         catch (Exception e) when (e is System.ComponentModel.Win32Exception or IOException)
@@ -70,6 +75,7 @@ public sealed class Motor(Configuracao config)
             if (_processo is not { } processo)
                 return;
             _pronto = false;
+            Calor.Continuar();      // parado pelo calor, ele não ouviria o aviso para fechar
             // O motor grava no disco o que leu quando é avisado; se não fechar sozinho, é encerrado com os filhos dele
             if (!processo.HasExited)
             {
@@ -81,8 +87,8 @@ public sealed class Motor(Configuracao config)
                 }
             }
             SoltarConsole();
+            _processo = null;      // antes: a tela pergunta o estado enquanto isto acontece
             processo.Dispose();
-            _processo = null;
         }
         finally
         {
@@ -115,7 +121,7 @@ public sealed class Motor(Configuracao config)
         }
 
         var processo = Process.Start(inicio)!;
-        FecharJunto(processo);
+        Processos.FecharJunto(processo);
         processo.StandardInput.Close();
         int fins = 0;
         var registro = TextWriter.Synchronized(new StreamWriter(Path.Combine(Configuracao.Pasta, "motor.log")) { AutoFlush = true });
@@ -132,6 +138,22 @@ public sealed class Motor(Configuracao config)
             else if (Interlocked.Increment(ref fins) == 2)   // as duas saídas acabaram
                 registro.Dispose();
         }
+    }
+
+    // Aqui e não na tela: com a janela minimizada, o relógio da página atrasa
+    private async Task VigiarOCalorAsync(Process processo)
+    {
+        while (_processo == processo && Vivo)
+        {
+            await Task.Delay(EntreLeituras);
+            var placa = _ultima is { } u && Stopwatch.GetElapsedTime(u.Quando) < EntreLeituras ? u.Placa : await LerPlacaAsync();
+            if (!config.PausarNoCalor)
+                Calor.Continuar();
+            else if (_processo == processo && Pronto)
+                Calor.Avaliar(processo, placa.Graus);
+        }
+        if (_processo == processo)
+            Calor.Continuar();      // o motor caiu: quem esperava recebe o erro em vez de esperar para sempre
     }
 
     private async Task EsperarAsync(Process processo)
@@ -167,7 +189,7 @@ public sealed class Motor(Configuracao config)
     {
         var placa = await LerPlacaAsync();
         string versao = typeof(Motor).Assembly.GetName().Version!.ToString(3), registro = Path.Combine(Configuracao.Pasta, "motor.log");
-        var linhas = new List<string> { $"Neutrino Desktop {versao} · {RuntimeInformation.OSDescription} · motor {config.Motor.Nome}", $"Placa: {placa.UsadaMb} de {placa.TotalMb} MB, {placa.Uso}%, {placa.Graus} °C" };
+        var linhas = new List<string> { $"Neutrino Desktop {versao} · {RuntimeInformation.OSDescription} · motor {config.Motor.Nome}", $"Placa: {placa.Modelo}, {placa.UsadaMb} de {placa.TotalMb} MB, {placa.Uso}%, {placa.Graus} °C" };
         if (File.Exists(registro))
         {
             await using var aberto = new FileStream(registro, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
@@ -194,21 +216,49 @@ public sealed class Motor(Configuracao config)
         }
     }
 
-    private static async Task<LeituraDaPlaca> LerPlacaAsync()
+    private async Task<LeituraDaPlaca> LerPlacaAsync()
     {
+        var placa = await PerguntarDaPlacaAsync();
+        _ultima = (placa, Stopwatch.GetTimestamp());
+        return placa;
+    }
+
+    private static async Task<LeituraDaPlaca> PerguntarDaPlacaAsync()
+    {
+#if DEBUG
+        // Para provar o aquecimento sem esquentar a placa: "usada,total,uso,graus" num arquivo
+        if (Environment.GetEnvironmentVariable("NEUTRINO_PLACA") is { } falsa && File.Exists(falsa))
+            return (await File.ReadAllTextAsync(falsa)).Split(',') is [var usada, var total, var uso, var graus] ? new(int.Parse(usada), int.Parse(total), int.Parse(uso), int.Parse(graus), "Teste") : new(0, 0, null, null);
+#endif
         try
         {
-            using var consulta = Process.Start(new ProcessStartInfo("nvidia-smi", "--query-gpu=memory.used,memory.total,utilization.gpu,temperature.gpu --format=csv,noheader,nounits")
+            using var consulta = Process.Start(new ProcessStartInfo("nvidia-smi", "--query-gpu=memory.used,memory.total,utilization.gpu,temperature.gpu,name --format=csv,noheader,nounits")
             {
                 CreateNoWindow = true,
                 RedirectStandardOutput = true,
             })!;
-            var valores = (await consulta.StandardOutput.ReadToEndAsync()).Split('\n')[0].Split(',');
-            return new(int.Parse(valores[0]), int.Parse(valores[1]), Opcional(valores[2]), Opcional(valores[3]));
+            Processos.FecharJunto(consulta);
+            var valores = (await LerAsync(consulta)).Split('\n')[0].Split(',');
+            return new(int.Parse(valores[0]), int.Parse(valores[1]), Opcional(valores[2]), Opcional(valores[3]), valores[4].Replace("NVIDIA ", "").Replace("GeForce ", "").Replace(" GPU", "").Trim());
         }
         catch (Exception e) when (e is System.ComponentModel.Win32Exception or FormatException or IndexOutOfRangeException)
         {
             return new(0, 0, null, null);
+        }
+
+        // O driver pode travar, e a tela inteira esperaria por ele
+        static async Task<string> LerAsync(Process consulta)
+        {
+            using var prazo = new CancellationTokenSource(PrazoDaLeitura);
+            try
+            {
+                return await consulta.StandardOutput.ReadToEndAsync(prazo.Token);
+            }
+            catch (OperationCanceledException)
+            {
+                await Processos.EncerrarAsync(consulta);
+                return "";
+            }
         }
 
         // Há placas que não informam o uso ou a temperatura: vem "[N/A]"
@@ -238,45 +288,11 @@ public sealed class Motor(Configuracao config)
             FreeConsole();
     }
 
-    // ---------- se este programa cair, o Windows fecha o motor ----------
-
-    private static nint _grupo;
-
-    private static void FecharJunto(Process processo)
-    {
-        if (!OperatingSystem.IsWindows())
-            return;
-        if (_grupo == 0)
-        {
-            _grupo = CreateJobObjectW(0, null);
-            var limites = new LimitesDoGrupo { Opcoes = 0x2000 };   // JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
-            SetInformationJobObject(_grupo, 9, ref limites, Marshal.SizeOf<LimitesDoGrupo>());
-        }
-        AssignProcessToJobObject(_grupo, processo.Handle);
-    }
-
-    /// <summary>JOBOBJECT_EXTENDED_LIMIT_INFORMATION; só as opções são usadas.</summary>
-    [StructLayout(LayoutKind.Sequential)]
-    private struct LimitesDoGrupo
-    {
-        public long TempoDoProcesso, TempoDoGrupo;
-        public uint Opcoes;
-        public nuint MenorMemoria, MaiorMemoria;
-        public uint Processos;
-        public nuint Afinidade;
-        public uint Prioridade, Agendamento;
-        public ulong Leituras, Gravacoes, Outras, BytesLidos, BytesGravados, BytesOutros;
-        public nuint MemoriaDoProcesso, MemoriaDoGrupo, PicoDoProcesso, PicoDoGrupo;
-    }
-
     private delegate bool TratadorDoConsole(uint evento);
 
     [DllImport("kernel32.dll")] private static extern bool AttachConsole(int processo);
     [DllImport("kernel32.dll")] private static extern bool FreeConsole();
     [DllImport("kernel32.dll")] private static extern bool SetConsoleCtrlHandler(TratadorDoConsole tratador, bool incluir);
     [DllImport("kernel32.dll")] private static extern bool GenerateConsoleCtrlEvent(uint evento, uint grupo);
-    [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] private static extern nint CreateJobObjectW(nint seguranca, string? nome);
-    [DllImport("kernel32.dll")] private static extern bool SetInformationJobObject(nint grupo, int classe, ref LimitesDoGrupo dados, int tamanho);
-    [DllImport("kernel32.dll")] private static extern bool AssignProcessToJobObject(nint grupo, nint processo);
     [DllImport("libc")] private static extern int kill(int processo, int sinal);
 }

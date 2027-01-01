@@ -1,0 +1,478 @@
+// Posto pelo Neutrino numa cópia do projeto: segue um roteiro nas telas, como uma pessoa faria, e escreve o que aconteceu
+#nullable disable
+using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Runtime.InteropServices;
+using System.Text;
+using System.Threading;
+using System.Windows.Forms;
+
+namespace NeutrinoUsaAsTelas
+{
+    internal static class Roteiro
+    {
+        private static readonly string[] SimOuOk = { "ok", "sim", "yes" };
+        private static List<string> passos;
+        private static int atual;
+        private static bool terminou;
+        private static string observacao = "";
+        private static string resposta;     // o que responder ao aviso do passo atual, se o roteiro disser
+
+        [System.Runtime.CompilerServices.ModuleInitializer]
+        internal static void Comecar()
+        {
+            Console.OutputEncoding = new UTF8Encoding(false);
+            passos = File.ReadAllLines("passos.txt").Select(p => p.Trim()).Where(p => p != "").ToList();
+            Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
+            Application.ThreadException += (_, e) => Falhar("o programa deu erro: " + e.Exception);
+            // O programa que fecha no meio sai sem erro nenhum, e o roteiro pareceria ter passado
+            AppDomain.CurrentDomain.ProcessExit += (_, _) =>
+            {
+                if (terminou) return;
+                Console.WriteLine($"FALHOU no passo {atual + 1}, \"{passos[Math.Min(atual, passos.Count - 1)]}\": o programa fechou antes do fim do roteiro");
+                Environment.ExitCode = 1;
+            };
+            new Thread(Esconder) { IsBackground = true }.Start();
+            new Thread(Seguir) { IsBackground = true }.Start();
+        }
+
+        private static void Seguir()
+        {
+            try
+            {
+                for (int i = 0; i < 100 && !TemTela(); i++)
+                    Thread.Sleep(100);
+                if (!TemTela())
+                    Falhar("nenhuma tela abriu");
+                Thread.Sleep(400);
+                for (atual = 0; atual < passos.Count; atual++)
+                {
+                    int este = atual;
+                    if (atual + 1 < passos.Count && Separar(passos[atual + 1], out string proximo, out string alvo, out _) && proximo == "responder")
+                        resposta = alvo;
+                    observacao = "";
+                    string feito = Fazer(passos[este]) + observacao;
+                    Console.WriteLine($"{este + 1}. {passos[este]}: {feito}");
+                    if (resposta != null)
+                        Falhar($"não apareceu nenhum aviso para responder \"{resposta}\"");
+                }
+                Console.WriteLine("\nNo fim:\n" + NaTela(Descrever));
+                terminou = true;
+                Environment.Exit(0);
+            }
+            catch (Exception e)
+            {
+                Falhar(e is Engano ? e.Message : e.ToString());
+            }
+        }
+
+        private sealed class Engano : Exception { public Engano(string texto) : base(texto) { } }
+
+        private static void Falhar(string motivo)
+        {
+            terminou = true;
+            Console.WriteLine($"FALHOU no passo {atual + 1}{(passos != null && atual < passos.Count ? $", \"{passos[atual]}\"" : "")}: {motivo}");
+            try
+            {
+                string tela = "";
+                var ver = new Thread(() => { try { tela = NaTela(Descrever); } catch (Exception) { } }) { IsBackground = true };
+                ver.Start();
+                ver.Join(2000);
+                if (tela != "")
+                    Console.WriteLine("\nNa tela agora:\n" + tela);
+            }
+            finally
+            {
+                Environment.Exit(1);
+            }
+        }
+
+        // ---------- os passos ----------
+
+        // "escrever Nome = Sopa": o verbo, o alvo e o valor
+        private static bool Separar(string passo, out string verbo, out string alvo, out string valor)
+        {
+            string texto = passo.TrimStart('-', ' ');
+            string baixo = texto.ToLowerInvariant();
+            verbo = alvo = valor = "";
+            foreach (string v in new[] { "não ver", "nao ver", "clicar", "escrever", "escolher", "responder", "fechar", "ver" })
+            {
+                if (!baixo.StartsWith(v) || baixo.Length > v.Length && char.IsLetter(baixo[v.Length]))
+                    continue;
+                verbo = v.Replace("nao", "não");
+                string resto = texto.Substring(v.Length).Trim(' ', ':');
+                int igual = verbo == "escrever" || verbo == "escolher" ? resto.IndexOf('=') : -1;
+                alvo = (igual < 0 ? resto : resto.Substring(0, igual)).Trim(' ', '"', '\'');
+                valor = igual < 0 ? "" : resto.Substring(igual + 1).Trim(' ', '"', '\'').Replace("\\n", "\r\n");
+                return true;
+            }
+            return false;
+        }
+
+        private static string Fazer(string passo)
+        {
+            if (!Separar(passo, out string verbo, out string alvo, out string valor))
+                throw new Engano("não entendi. Use: clicar BOTÃO, escrever CAMPO = VALOR, escolher LISTA = VALOR, responder BOTÃO, fechar, ver TEXTO, não ver TEXTO");
+            switch (verbo)
+            {
+                case "responder":
+                    return "ok";       // já foi, junto com o passo de antes
+                case "fechar":
+                    // A tela que se fecha sozinha ao guardar já saiu: fechar a primeira encerraria o programa
+                    if (atual + 1 < passos.Count && NaTela(() => Application.OpenForms.Count) == 1)
+                        return "já estava fechada (só resta a primeira tela)";
+                    return Agir(() => DaFrente().Close());
+                case "ver":
+                case "não ver":
+                    bool tem = Limpo(NaTela(TudoEscrito)).Contains(Limpo(alvo));
+                    if (alvo != "" && tem != (verbo == "ver"))
+                        throw new Engano(tem ? $"\"{alvo}\" ainda está na tela" : $"\"{alvo}\" não está na tela");
+                    return "ok";
+                case "clicar":
+                    var botao = NaTela(() => Achar(alvo, c => c is ButtonBase || c is LinkLabel || c is TabPage, true));
+                    if (botao != null)
+                        return Agir(() => Clicar(botao));
+                    var item = NaTela(() => ItensDeMenu().FirstOrDefault(i => Limpo(i.Text) == Limpo(alvo)));
+                    if (item == null)
+                        throw new Engano($"não há botão \"{alvo}\"");
+                    return Agir(() => item.PerformClick());
+                default:
+                    var campo = NaTela(() => Achar(alvo, c => c is TextBoxBase || c is ComboBox || c is NumericUpDown || c is DateTimePicker || c is ListControl || c is ListView || c is DataGridView || c is CheckBox || c is RadioButton, false));
+                    if (campo == null)
+                        throw new Engano($"não há campo ou lista \"{alvo}\"");
+                    return Agir(() => Preencher(campo, valor));
+            }
+        }
+
+        private static void Clicar(Control c)
+        {
+            if (c is TabPage aba) ((TabControl)aba.Parent).SelectedTab = aba;
+            else if (c is IButtonControl b && c.CanSelect) { c.Select(); b.PerformClick(); }
+            else if (c is CheckBox caixa) caixa.Checked = !caixa.Checked;
+            else if (c is RadioButton opcao) opcao.Checked = true;
+            else Disparar(c, c is LinkLabel ? "OnLinkClicked" : "OnClick", c is LinkLabel ? new LinkLabelLinkClickedEventArgs(null) : EventArgs.Empty);
+        }
+
+        private static void Preencher(Control c, string valor)
+        {
+            c.Select();
+            switch (c)
+            {
+                case TextBoxBase texto:
+                    if (texto.ReadOnly) throw new Engano("o campo é só de leitura");
+                    texto.Text = valor;
+                    break;
+                case NumericUpDown numero:
+                    // "12.50" e "12,50" são o mesmo número, seja qual for o idioma do Windows
+                    if (!decimal.TryParse(valor.Contains(',') ? valor.Replace(".", "").Replace(',', '.') : valor, NumberStyles.Number, CultureInfo.InvariantCulture, out decimal n)) throw new Engano("o campo só aceita número");
+                    if (n < numero.Minimum || n > numero.Maximum) throw new Engano($"o campo só aceita de {numero.Minimum} a {numero.Maximum}");
+                    numero.Value = n;
+                    break;
+                case DateTimePicker data:
+                    data.Value = DateTime.TryParseExact(valor, new[] { "dd/MM/yyyy", "yyyy-MM-dd" }, CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime dia) ? dia
+                        : DateTime.TryParse(valor, out dia) ? dia : throw new Engano("o campo só aceita uma data, como 20/05/2026");
+                    break;
+                case CheckBox caixa:
+                    caixa.Checked = !new[] { "não", "nao", "false", "0" }.Contains(valor.ToLowerInvariant());
+                    break;
+                case RadioButton opcao:
+                    opcao.Checked = true;
+                    break;
+                case ComboBox lista:
+                    int i = Posicao(lista.Items.Cast<object>().Select(lista.GetItemText), valor);
+                    if (i < 0 && lista.DropDownStyle != ComboBoxStyle.DropDownList && lista.Items.Count == 0) lista.Text = valor;
+                    else if (i < 0) throw new Engano($"não há a opção \"{valor}\". Opções: {string.Join(", ", lista.Items.Cast<object>().Select(lista.GetItemText))}");
+                    else { lista.SelectedIndex = i; Disparar(lista, "OnSelectionChangeCommitted", EventArgs.Empty); }
+                    break;
+                case ListBox lista:
+                    int l = Posicao(lista.Items.Cast<object>().Select(lista.GetItemText), valor);
+                    if (l < 0) throw new Engano($"não há \"{valor}\" na lista");
+                    lista.SelectedIndex = l;
+                    Disparar(lista, "OnClick", EventArgs.Empty);
+                    break;
+                case ListView lista:
+                    int v = Posicao(lista.Items.Cast<ListViewItem>().Select(x => string.Join(" ", x.SubItems.Cast<ListViewItem.ListViewSubItem>().Select(s => s.Text))), valor);
+                    if (v < 0) throw new Engano($"não há \"{valor}\" na lista");
+                    lista.Items[v].Selected = lista.Items[v].Focused = true;
+                    Disparar(lista, "OnClick", EventArgs.Empty);
+                    break;
+                case DataGridView tabela:
+                    var linha = tabela.Rows.Cast<DataGridViewRow>().FirstOrDefault(x => !x.IsNewRow && Limpo(Escrito(x)).Contains(Limpo(valor)));
+                    if (linha == null) throw new Engano($"não há linha com \"{valor}\"");
+                    var celula = linha.Cells.Cast<DataGridViewCell>().First(x => x.Visible);
+                    tabela.ClearSelection();
+                    tabela.CurrentCell = celula;
+                    // Só o que o clique de uma pessoa escolheria: sem FullRowSelect, a célula, e não a linha
+                    if (tabela.SelectionMode == DataGridViewSelectionMode.FullRowSelect) linha.Selected = true;
+                    else
+                    {
+                        celula.Selected = true;
+                        observacao = $" (o clique escolhe só a célula, e SelectedRows fica vazio: SelectionMode é {tabela.SelectionMode}, não FullRowSelect)";
+                    }
+                    Disparar(tabela, "OnCellClick", new DataGridViewCellEventArgs(celula.ColumnIndex, celula.RowIndex));
+                    Disparar(tabela, "OnCellMouseClick", new DataGridViewCellMouseEventArgs(celula.ColumnIndex, celula.RowIndex, 3, 3, new MouseEventArgs(MouseButtons.Left, 1, 3, 3, 0)));
+                    Disparar(tabela, "OnClick", EventArgs.Empty);
+                    Disparar(tabela, "OnMouseClick", new MouseEventArgs(MouseButtons.Left, 1, 3, 3, 0));
+                    break;
+            }
+        }
+
+        private static int Posicao(IEnumerable<string> opcoes, string valor)
+        {
+            var limpas = opcoes.Select(Limpo).ToList();
+            int igual = limpas.IndexOf(Limpo(valor));
+            return igual >= 0 ? igual : limpas.FindIndex(o => o.Contains(Limpo(valor)));
+        }
+
+        // O clique de verdade precisaria da tela na frente da pessoa: aqui só o evento é disparado
+        private static void Disparar(Control c, string evento, EventArgs dados)
+        {
+            try
+            {
+                c.GetType().GetMethod(evento, BindingFlags.Instance | BindingFlags.NonPublic, null, new[] { dados.GetType() }, null)?.Invoke(c, new object[] { dados });
+            }
+            catch (TargetInvocationException e)
+            {
+                throw new Engano("o programa deu erro: " + e.InnerException);
+            }
+        }
+
+        // ---------- achar ----------
+
+        private static bool TemTela() { try { return Application.OpenForms.Cast<Form>().Any(f => f.Visible && f.IsHandleCreated); } catch (Exception) { return false; } }
+
+        // A da frente primeiro. Uma janela que bloqueia as outras deixa só ela valendo
+        private static List<Form> Telas() => Application.OpenForms.Cast<Form>().Where(f => f.Visible && IsWindowEnabled(f.Handle)).Reverse().ToList();
+        private static Form DaFrente() => Telas().First();
+
+        private static IEnumerable<Control> Todos(Control dono) => dono.Controls.Cast<Control>().Where(c => c.Visible).SelectMany(c => c is UpDownBase ? new[] { c } : new[] { c }.Concat(Todos(c)));
+
+        private static IEnumerable<ToolStripItem> ItensDeMenu() => Telas().SelectMany(Todos).OfType<ToolStrip>().SelectMany(t => t.Items.Cast<ToolStripItem>()).SelectMany(Dentro);
+        private static IEnumerable<ToolStripItem> Dentro(ToolStripItem i) => new[] { i }.Concat(i is ToolStripDropDownItem m ? m.DropDownItems.Cast<ToolStripItem>().SelectMany(Dentro) : Enumerable.Empty<ToolStripItem>());
+
+        private static Control Achar(string alvo, Func<Control, bool> serve, bool botao)
+        {
+            foreach (var tela in Telas())
+            {
+                var melhor = Abas(tela).Concat(Todos(tela)).Where(serve).Select(c => new { c, nota = Nota(tela, c, Limpo(alvo), botao) }).Where(x => x.nota > 0).OrderByDescending(x => x.nota).FirstOrDefault();
+                if (melhor == null)
+                    continue;
+                if (!(melhor.c is TabPage) && PorQueNaoDa(tela, melhor.c) is string motivo)
+                    throw new Engano($"\"{alvo}\" existe, mas a pessoa não consegue usar: {motivo}");
+                return melhor.c;
+            }
+            return null;
+        }
+
+        private static IEnumerable<Control> Abas(Form tela) => Todos(tela).OfType<TabControl>().SelectMany(t => t.TabPages.Cast<Control>());
+
+        private static int Nota(Form tela, Control c, string alvo, bool botao)
+        {
+            if (alvo == "")
+                return 0;
+            int nota = 0;
+            void Valer(string nome, int igual, int parte)
+            {
+                string limpo = Limpo(nome);
+                if (limpo.Length < 2) return;
+                nota = Math.Max(nota, limpo == alvo ? igual : limpo.Contains(alvo) || limpo.Length > 3 && alvo.Contains(limpo) ? parte : 0);
+            }
+            if (c is ButtonBase || c is LinkLabel || c is TabPage) Valer(c.Text, 100, botao ? 50 : 60);
+            if (botao) return nota;
+            Valer(Rotulo(tela, c), 100, 70);
+            if (c is TextBoxBase t && t.GetType().GetProperty("PlaceholderText") is PropertyInfo p) Valer(p.GetValue(t) as string, 95, 65);
+            Valer(c.AccessibleName, 90, 60);
+            Valer(NomeNoCodigo(tela, c), 80, 50);
+            if (c is DataGridView || c is ListBox || c is ListView) { Valer(c.Parent?.Text, 60, 40); if (alvo.StartsWith("lista") || alvo.StartsWith("tabela")) nota = Math.Max(nota, 10); }
+            if (nota == 0) Valer(c.GetType().Name, 1, 0);     // sem rótulo nem nome, é assim que ele aparece na descrição da tela
+            return nota;
+        }
+
+        // O rótulo à esquerda, na mesma linha, ou logo acima
+        private static string Rotulo(Form tela, Control c)
+        {
+            var area = Onde(c);
+            var rotulos = Todos(tela).OfType<Label>().Where(l => l.Text.Trim() != "").Select(l => new { l.Text, a = Onde(l) }).ToList();
+            var lado = rotulos.Where(r => r.a.Left < area.Left && r.a.Right <= area.Left + 20 && r.a.Top < area.Bottom && r.a.Bottom > area.Top && r.a.Top < area.Top + 20).OrderBy(r => area.Left - r.a.Right).FirstOrDefault();
+            // O rótulo que tem outro campo ao lado é dele, não do que está embaixo
+            var outros = Todos(tela).Where(o => o != c && (o is TextBoxBase || o is ListControl || o is UpDownBase || o is DateTimePicker)).Select(Onde).ToList();
+            var cima = rotulos.Where(r => !outros.Any(o => o.Left > r.a.Left + 10 && o.Left - r.a.Right < 150 && o.Top < r.a.Bottom && o.Bottom > r.a.Top) && r.a.Top < area.Top && area.Top - r.a.Bottom < 30 && r.a.Left < area.Right && r.a.Right > area.Left).OrderBy(r => area.Top - r.a.Bottom).FirstOrDefault();
+            return lado?.Text ?? cima?.Text ?? "";
+        }
+
+        private static Rectangle Onde(Control c) => c.Parent == null ? c.Bounds : c.Parent.RectangleToScreen(c.Bounds);
+
+        private static string NomeNoCodigo(Form tela, Control c)
+        {
+            if (c.Name != "")
+                return c.Name;
+            for (var tipo = tela.GetType(); tipo != null && tipo != typeof(Form); tipo = tipo.BaseType)
+                foreach (var campo in tipo.GetFields(BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.DeclaredOnly))
+                    if (ReferenceEquals(campo.GetValue(tela), c))
+                        return campo.Name;
+            return "";
+        }
+
+        private static string PorQueNaoDa(Form tela, Control c)
+        {
+            if (!c.Enabled)
+                return "está desligado (Enabled = false)";
+            var meio = new Point(Onde(c).Left + c.Width / 2, Onde(c).Top + c.Height / 2);
+            for (var este = c; este != tela && este.Parent != null; este = este.Parent)
+            {
+                if (!(este.Parent is ScrollableControl rola && rola.AutoScroll) && !este.Parent.RectangleToScreen(este.Parent.ClientRectangle).Contains(meio))
+                    return "está fora da área da tela";
+                foreach (Control irmao in este.Parent.Controls)
+                {
+                    if (irmao == este) break;      // os de antes na lista ficam por cima
+                    if (irmao.Visible && Onde(irmao).Contains(meio))
+                        return $"está coberto por {irmao.GetType().Name} \"{irmao.Text}\"";
+                }
+            }
+            return null;
+        }
+
+        private static string Limpo(string texto) =>
+            new string((texto ?? "").ToLowerInvariant().Normalize(NormalizationForm.FormD).Where(l => char.IsLetterOrDigit(l)).ToArray());
+
+        // ---------- contar o que há na tela ----------
+
+        private static string Escrito(DataGridViewRow linha) => string.Join(" | ", linha.Cells.Cast<DataGridViewCell>().Where(c => c.Visible).Select(c => Convert.ToString(c.FormattedValue)));
+
+        private static string Valor(Control c)
+        {
+            switch (c)
+            {
+                case CheckBox caixa: return caixa.Checked ? "marcado" : "desmarcado";
+                case RadioButton opcao: return opcao.Checked ? "marcado" : "desmarcado";
+                case NumericUpDown numero: return numero.Value.ToString();
+                case ListBox lista: return string.Join("; ", lista.Items.Cast<object>().Take(20).Select(lista.GetItemText));
+                case ListView lista: return string.Join("; ", lista.Items.Cast<ListViewItem>().Take(20).Select(x => string.Join(" | ", x.SubItems.Cast<ListViewItem.ListViewSubItem>().Select(s => s.Text))));
+                case DataGridView tabela: return $"{tabela.Rows.Count} linhas; colunas {string.Join(" | ", tabela.Columns.Cast<DataGridViewColumn>().Where(x => x.Visible).Select(x => x.HeaderText))}" + string.Concat(tabela.Rows.Cast<DataGridViewRow>().Take(20).Select(x => "\n    " + Escrito(x)));
+                default: return c.Text;
+            }
+        }
+
+        private static string Descrever()
+        {
+            var tela = DaFrente();
+            var linhas = new List<string> { $"Tela \"{tela.Text}\"" };
+            foreach (var c in Todos(tela))
+            {
+                if (c is ButtonBase && !(c is CheckBox) && !(c is RadioButton)) linhas.Add($"  botão \"{c.Text}\"{(c.Enabled ? "" : " (desligado)")}");
+                else if (c is TextBoxBase || c is ListControl || c is ListView || c is NumericUpDown || c is DateTimePicker || c is DataGridView || c is CheckBox || c is RadioButton)
+                    linhas.Add($"  {new[] { Rotulo(tela, c), NomeNoCodigo(tela, c), c.GetType().Name }.First(n => n != "")} = {Valor(c)}");
+            }
+            string texto = string.Join("\n", linhas);
+            return texto.Length > 3000 ? texto.Substring(0, 3000) : texto;
+        }
+
+        private static string TudoEscrito() => string.Join("\n", Telas().Take(1).SelectMany(t => new[] { t.Text }.Concat(Todos(t).Select(c => Valor(c)))));
+
+        // ---------- a linha das telas ----------
+
+        private static T NaTela<T>(Func<T> fazer)
+        {
+            var dona = Application.OpenForms.Cast<Form>().First(f => f.IsHandleCreated && !f.IsDisposed);
+            Exception erro = null;
+            T valor = default;
+            dona.Invoke(new Action(() => { try { valor = fazer(); } catch (Exception e) { erro = e; } }));
+            return erro == null ? valor : throw (erro is Engano ? erro : new Engano(erro.Message));
+        }
+
+        // Faz e espera acabar, respondendo aos avisos. Uma janela nova que bloqueia a de trás também encerra a espera
+        private static string Agir(Action fazer)
+        {
+            var dona = Application.OpenForms.Cast<Form>().First(f => f.IsHandleCreated && !f.IsDisposed);
+            int antes = NaTela(() => Application.OpenForms.Count);
+            Exception erro = null;
+            bool acabou = false;
+            dona.BeginInvoke(new Action(() =>
+            {
+                try { fazer(); }
+                catch (Engano e) { erro = e; }
+                finally { acabou = true; }
+            }));
+            string avisos = "";
+            int quieto = 0;
+            for (int i = 0; i < 150 && quieto < 3; i++)
+            {
+                Thread.Sleep(80);
+                string aviso = ResponderAviso();
+                avisos += aviso;
+                bool nova = false;
+                try { nova = !acabou && Application.OpenForms.Count > antes; } catch (Exception) { }
+                quieto = aviso == "" && (acabou || nova) ? quieto + 1 : 0;
+            }
+            if (erro != null)
+                throw erro;
+            if (quieto < 3)
+                throw new Engano("o programa não respondeu em 12 segundos");
+            return "ok" + avisos;
+        }
+
+        private static string ResponderAviso()
+        {
+            IntPtr aviso = Janelas().FirstOrDefault(j => Classe(j) == "#32770");
+            if (aviso == IntPtr.Zero)
+                return "";
+            var dentro = new List<IntPtr>();
+            EnumChildWindows(aviso, (f, _) => { dentro.Add(f); return true; }, IntPtr.Zero);
+            var botoes = dentro.Where(f => Classe(f) == "Button" && IsWindowVisible(f)).ToList();
+            string escrito = string.Join(" ", dentro.Where(f => Classe(f) == "Static").Select(Texto).Where(t => t != ""));
+            IntPtr botao = resposta != null ? botoes.FirstOrDefault(b => Limpo(Texto(b)) == Limpo(resposta)) : botoes.FirstOrDefault(b => SimOuOk.Contains(Limpo(Texto(b))));
+            if (resposta != null && botao == IntPtr.Zero)
+                throw new Engano($"o aviso \"{escrito}\" não tem o botão \"{resposta}\", e sim: {string.Join(", ", botoes.Select(Texto))}");
+            resposta = null;
+            string dito = $"\n   aviso \"{Texto(aviso)}\": {escrito} (respondi {(botao == IntPtr.Zero ? "fechando" : Texto(botao).Replace("&", ""))})";
+            if (botao != IntPtr.Zero) PostMessage(botao, 0xF5, IntPtr.Zero, IntPtr.Zero);
+            else PostMessage(aviso, 0x10, IntPtr.Zero, IntPtr.Zero);
+            for (int i = 0; i < 20 && IsWindow(aviso); i++)
+                Thread.Sleep(50);
+            return dito;
+        }
+
+        // Fora da vista, para não atrapalhar quem usa o PC
+        private static void Esconder()
+        {
+            for (; ; Thread.Sleep(20))
+                foreach (var j in Janelas())
+                    if (GetWindowRect(j, out var a) && a.Esquerda > -15000)
+                        SetWindowPos(j, IntPtr.Zero, -20000, 0, 0, 0, 0x4015);
+        }
+
+        private static List<IntPtr> Janelas()
+        {
+            var achadas = new List<IntPtr>();
+            EnumWindows((j, _) =>
+            {
+                GetWindowThreadProcessId(j, out uint id);
+                if (id == Environment.ProcessId && IsWindowVisible(j)) achadas.Add(j);
+                return true;
+            }, IntPtr.Zero);
+            return achadas;
+        }
+
+        private static string Classe(IntPtr j) { var n = new StringBuilder(256); GetClassName(j, n, 256); return n.ToString(); }
+        private static string Texto(IntPtr j) { var n = new StringBuilder(2000); GetWindowText(j, n, 2000); return n.ToString().Trim(); }
+
+        private delegate bool ParaCada(IntPtr j, IntPtr dado);
+        private struct Area { public int Esquerda, Cima, Direita, Baixo; }
+        [DllImport("user32.dll")] private static extern bool EnumWindows(ParaCada f, IntPtr d);
+        [DllImport("user32.dll")] private static extern bool EnumChildWindows(IntPtr j, ParaCada f, IntPtr d);
+        [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr j, out uint id);
+        [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr j);
+        [DllImport("user32.dll")] private static extern bool IsWindowEnabled(IntPtr j);
+        [DllImport("user32.dll")] private static extern bool IsWindow(IntPtr j);
+        [DllImport("user32.dll")] private static extern bool GetWindowRect(IntPtr j, out Area a);
+        [DllImport("user32.dll")] private static extern bool SetWindowPos(IntPtr j, IntPtr d, int x, int y, int l, int a, uint c);
+        [DllImport("user32.dll", EntryPoint = "PostMessageW")] private static extern bool PostMessage(IntPtr j, uint m, IntPtr w, IntPtr l);
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetWindowText(IntPtr j, StringBuilder t, int m);
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetClassName(IntPtr j, StringBuilder t, int m);
+    }
+}

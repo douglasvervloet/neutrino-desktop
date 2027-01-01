@@ -1,0 +1,153 @@
+### menu
+using System.Drawing;
+using System.Windows.Forms;
+
+public class TelaMenu : Form
+{
+    public TelaMenu()
+    {
+        Text = "Título do programa";
+        Font = new Font("Segoe UI", 11);
+        StartPosition = FormStartPosition.CenterScreen;
+        ClientSize = new Size(460, 340);
+
+        // Os botões ficam um embaixo do outro e esticam com a janela
+        var coluna = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, Padding = new Padding(40, 24, 40, 24) };
+        coluna.Controls.Add(new Label { Text = "Título do programa", AutoSize = true, Anchor = AnchorStyles.None, Font = new Font("Segoe UI", 20, FontStyle.Bold), Margin = new Padding(0, 0, 0, 16) });
+        coluna.Controls.Add(Botao("Primeira tela", () => new TelaMenu()));
+        coluna.Controls.Add(Botao("Segunda tela", () => new TelaMenu()));
+        Controls.Add(coluna);
+    }
+
+    // Cada botão recebe a tela que abre
+    private static Button Botao(string texto, Func<Form> criar)
+    {
+        var botao = new Button { Text = texto, Dock = DockStyle.Top, Height = 56, Margin = new Padding(0, 6, 0, 6) };
+        botao.Click += (_, _) => { using var tela = criar(); tela.ShowDialog(); };
+        return botao;
+    }
+}
+### cadastro
+using System.Drawing;
+using System.Windows.Forms;
+
+public class TelaCadastro : Form
+{
+    private readonly TextBox _nome = new();
+    private readonly NumericUpDown _quantidade = new() { Minimum = 1, Maximum = 9999 };
+    private readonly ComboBox _tipo = new() { DropDownStyle = ComboBoxStyle.DropDownList };
+    private readonly TextBox _texto = new() { Multiline = true, Height = 110, ScrollBars = ScrollBars.Vertical };
+
+    public TelaCadastro()
+    {
+        Text = "Cadastro";
+        Font = new Font("Segoe UI", 10);
+        StartPosition = FormStartPosition.CenterParent;
+        ClientSize = new Size(520, 420);
+        AutoScroll = true;
+        _tipo.Items.AddRange(new object[] { "Opção A", "Opção B" });
+        _tipo.SelectedIndex = 0;
+
+        // Rótulo à esquerda, campo à direita; as linhas crescem sozinhas
+        var campos = new TableLayoutPanel { Dock = DockStyle.Top, AutoSize = true, ColumnCount = 2, Padding = new Padding(12) };
+        campos.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        campos.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        Linha(campos, "Nome:", _nome);
+        Linha(campos, "Quantidade:", _quantidade);
+        Linha(campos, "Tipo:", _tipo);
+        Linha(campos, "Texto:", _texto);
+
+        // Um quadro com campos dentro: os campos vão no painel, e o painel vai no quadro
+        var dentro = new TableLayoutPanel { Dock = DockStyle.Top, AutoSize = true, ColumnCount = 2 };
+        dentro.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        dentro.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        Linha(dentro, "Item:", new TextBox());
+        var quadro = new GroupBox { Text = "Itens", Dock = DockStyle.Top, AutoSize = true, Padding = new Padding(12) };
+        quadro.Controls.Add(dentro);
+
+        var guardar = new Button { Text = "Guardar", AutoSize = true };
+        guardar.Click += (_, _) => Guardar();
+        var sair = new Button { Text = "Sair", AutoSize = true };
+        sair.Click += (_, _) => Close();
+        var botoes = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, Padding = new Padding(12) };
+        botoes.Controls.AddRange(new Control[] { guardar, sair });
+
+        // Com Dock = Top, o último adicionado fica em cima
+        Controls.Add(botoes);
+        Controls.Add(quadro);
+        Controls.Add(campos);
+    }
+
+    private static void Linha(TableLayoutPanel painel, string rotulo, Control campo)
+    {
+        campo.Dock = DockStyle.Top;
+        painel.Controls.Add(new Label { Text = rotulo, AutoSize = true, Anchor = AnchorStyles.Left, Margin = new Padding(3, 8, 12, 3) });
+        painel.Controls.Add(campo);
+    }
+
+    private void Guardar()
+    {
+        if (string.IsNullOrWhiteSpace(_nome.Text))
+        {
+            MessageBox.Show("Escreva o nome.");
+            return;
+        }
+        Close();
+    }
+}
+### lista
+using System.Drawing;
+using System.Windows.Forms;
+
+public class TelaLista : Form
+{
+    private readonly ComboBox _filtro = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 180 };
+    private readonly TextBox _valor = new() { Width = 180 };
+    private readonly DataGridView _lista = new() { Dock = DockStyle.Fill, ReadOnly = true, AllowUserToAddRows = false, RowHeadersVisible = false, MultiSelect = false, SelectionMode = DataGridViewSelectionMode.FullRowSelect, AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill };
+    private readonly Label _detalhes = new() { Dock = DockStyle.Fill, Padding = new Padding(8) };
+
+    public TelaLista()
+    {
+        Text = "Lista";
+        Font = new Font("Segoe UI", 10);
+        StartPosition = FormStartPosition.CenterParent;
+        ClientSize = new Size(860, 480);
+        _filtro.Items.AddRange(new object[] { "Todos", "Opção A" });
+        _filtro.SelectedIndex = 0;
+        // As colunas primeiro, com o título que a pessoa lê; depois as linhas
+        _lista.Columns.Add("Codigo", "Código");
+        _lista.Columns.Add("Nome", "Nome");
+
+        var pesquisar = new Button { Text = "Pesquisar", AutoSize = true };
+        pesquisar.Click += (_, _) => Carregar();
+        _lista.SelectionChanged += (_, _) => MostrarDetalhes();
+
+        var topo = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, Padding = new Padding(8) };
+        topo.Controls.AddRange(new Control[] { Rotulo("Campo:"), _filtro, Rotulo("Valor:"), _valor, pesquisar });
+
+        // A lista à esquerda e os detalhes à direita, sem conta de posição
+        var meio = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1 };
+        meio.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 60));
+        meio.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 40));
+        meio.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        var quadro = new GroupBox { Text = "Detalhes", Dock = DockStyle.Fill };
+        quadro.Controls.Add(_detalhes);
+        meio.Controls.Add(_lista, 0, 0);
+        meio.Controls.Add(quadro, 1, 0);
+
+        // O que ocupa o resto (Fill) entra primeiro
+        Controls.Add(meio);
+        Controls.Add(topo);
+        Carregar();
+    }
+
+    private static Label Rotulo(string texto) => new() { Text = texto, AutoSize = true, Margin = new Padding(3, 8, 3, 3) };
+
+    private void Carregar()
+    {
+        _lista.Rows.Clear();
+        _lista.Rows.Add(1, "Exemplo");
+    }
+
+    private void MostrarDetalhes() => _detalhes.Text = _lista.CurrentRow is null ? "" : $"Nome: {_lista.CurrentRow.Cells["Nome"].Value}";
+}

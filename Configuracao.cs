@@ -51,6 +51,38 @@ public sealed class Configuracao
     /// <summary>Vale para toda conversa: vai ao modelo antes da primeira pergunta.</summary>
     public string Instrucoes { get; set; } = "";
 
+    /// <summary>O tamanho da tela, em %: um dos de <see cref="ZoomDaTela.Tamanhos"/>.</summary>
+    public int Tamanho { get; set; } = 100;
+    /// <summary>O que a pessoa desligou nas Configurações, pelo nome que a tela dá (a lista RECURSOS). Guarda o desligado: um recurso novo já nasce ligado.</summary>
+    public List<string> Desligados { get; set; } = [];
+    /// <summary>Parar o motor enquanto a placa está quente demais (<see cref="GuardaTermico"/>).</summary>
+    public bool PausarNoCalor => !Desligados.Contains("calor");
+
+    /// <summary>O idioma da tela: "pt-BR", "en" ou "es"; vazio, o do sistema.</summary>
+    public string Idioma { get; set; } = "";
+
+    public static readonly string[] Idiomas = ["pt-BR", "en", "es"];
+
+    private string _idiomaDoSistema = "pt-BR";
+
+    public string IdiomaDaTela => Idioma != "" ? Idioma : _idiomaDoSistema;
+
+    /// <summary>O do sistema vem da janela ("pt-BR,pt;q=0.9,en"): o aplicativo é compilado sem os dados de idioma do .NET e não saberia.</summary>
+    public void UsarIdiomaDoSistema(string preferidos)
+    {
+        if (preferidos.Length >= 2)
+            _idiomaDoSistema = preferidos[..2].ToLowerInvariant() switch { "pt" => "pt-BR", "es" => "es", _ => "en" };
+    }
+
+    /// <summary>Um texto das janelas do sistema, que o idiomas.js não alcança.</summary>
+    public string NoIdioma(string portugues, string ingles, string espanhol) => IdiomaDaTela switch { "en" => ingles, "es" => espanhol, _ => portugues };
+
+    /// <summary>A IA de fora que ajuda quando o Neutrino trava (<see cref="OutrasIas"/>); vazio, nenhuma.</summary>
+    public string OutraIa { get; set; } = "";
+    public bool IaPorChave { get; set; }
+    public Dictionary<string, string> ModelosDasIas { get; set; } = [];
+    public Dictionary<string, string> ProgramasDasIas { get; set; } = [];
+
     /// <summary>As pastas em que o modelo pode programar.</summary>
     public List<PastaDeProjeto> Pastas { get; set; } = [];
     public List<Licao> Licoes { get; set; } = [];
@@ -97,7 +129,12 @@ public sealed class Configuracao
         return config;
     }
 
-    public void Salvar() => Gravar(Arquivo, JsonSerializer.Serialize(this, Opcoes));
+    /// <summary>Quem muda uma lista da configuração também usa lock (config), para ela não mudar no meio da gravação.</summary>
+    public void Salvar()
+    {
+        lock (this)
+            Gravar(Arquivo, JsonSerializer.Serialize(this, Opcoes));
+    }
 
     /// <summary>Troca os {nomes} dos argumentos pelos valores.</summary>
     public string Preencher(string texto) => texto.Replace("{pasta}", Pasta).Replace("{modelo}", PastaDoModelo).Replace("{porta}", PortaDoMotor.ToString());
@@ -105,8 +142,12 @@ public sealed class Configuracao
     /// <summary>Grava num arquivo ao lado e troca no fim: uma queda no meio não estraga o que havia.</summary>
     public static void Gravar(string arquivo, string texto)
     {
-        File.WriteAllText(arquivo + ".tmp", texto);
-        File.Move(arquivo + ".tmp", arquivo, overwrite: true);
+        // Duas gravações ao mesmo tempo usariam o mesmo arquivo ao lado
+        lock (VezDeGravar)
+        {
+            File.WriteAllText(arquivo + ".tmp", texto);
+            File.Move(arquivo + ".tmp", arquivo, overwrite: true);
+        }
     }
 
     private static MotorConfigurado MotorPadrao() => new()
@@ -123,6 +164,7 @@ public sealed class Configuracao
         ArquivoLinux = "neutrino2-rtx30-linux",
     };
 
+    private static readonly Lock VezDeGravar = new();
     public const string ProjetoDoMotor = "douglasvervloet/neutrino2-rtx30";
 
     private static List<Componente> ComponentesPadrao() =>

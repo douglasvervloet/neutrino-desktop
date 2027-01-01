@@ -8,9 +8,9 @@ public static partial class MapaDoProjeto
 {
     private const int LetrasDoMapa = 7000, LetrasPorLinha = 160;
 
-    private static readonly HashSet<string> DeCodigo = [".cs", ".py", ".js", ".ts", ".tsx", ".jsx", ".mjs", ".java", ".kt", ".go", ".rs", ".php", ".rb", ".sql"];
+    private static readonly HashSet<string> DeCodigo = [".cs", ".py", ".js", ".ts", ".tsx", ".jsx", ".mjs", ".java", ".kt", ".go", ".rs", ".php", ".rb", ".sql", ".c", ".h", ".cpp", ".hpp", ".cc", ".swift", ".dart", ".fs", ".vb"];
 
-    [GeneratedRegex(@"^\s*(?:(?:public|internal|protected)\s.*|(?:abstract |sealed |static |partial )*(?:class|record|struct|interface|enum)\s+\w.*|(?:async )?def\s+\w.*|(?:export\s.*|(?:async )?function\s+\w.*)|(?:pub )?fn\s+\w.*|func\s.*|.*\bCREATE TABLE\b.*)\s*$", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"^\s*(?:(?:public|internal|protected)\s.*|(?:abstract |sealed |static |partial )*(?:class|record|struct|interface|enum)\s+\w.*|(?:async )?def\s+\w.*|(?:export\s.*|(?:async )?function\s+\w.*)|(?:pub )?(?:async )?fn\s+\w.*|(?:pub )?(?:trait|impl)\b.*|(?:override |suspend |private )*(?:fun|func)\s.*|type\s+\w+\s+(?:struct|interface)\b.*|(?:data |final |open )(?:class|interface)\s.*|.*\bCREATE TABLE\b.*)\s*$", RegexOptions.IgnoreCase)]
     private static partial Regex Declara();
 
     public static bool EhCodigo(string nome) => DeCodigo.Contains(Path.GetExtension(nome).ToLowerInvariant());

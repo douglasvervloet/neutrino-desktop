@@ -26,6 +26,11 @@ public sealed partial class Servidor(Configuracao config, Motor motor, Atualizac
     /// <summary>A versão nova já foi aberta e espera esta janela fechar.</summary>
     public event Action? FecharPedido;
 
+    public Action<int> MudarTamanho { get; set; } = _ => { };
+
+    private sealed record MudancaDaIa(string? Escolhida, bool? PorChave, string? Chave, string? Modelo, string? Programa);
+    private sealed record PedidoAoGitHub(string Pasta, string Projeto = "", string Ramo = "", string Topo = "");
+    private sealed record Ajustes(int? Tamanho, List<string>? Desligados, string? Idioma);
     private sealed record Texto(string Conteudo, string Nome = "");
 
     /// <summary>Lança IOException quando a porta já está em uso.</summary>
@@ -44,10 +49,22 @@ public sealed partial class Servidor(Configuracao config, Motor motor, Atualizac
         app.Use((pedido, seguir) =>
         {
             pedido.Response.Headers.CacheControl = "no-store";
+            // Outra página não pode mostrar o aplicativo dentro dela e enganar o clique da pessoa
+            pedido.Response.Headers.XFrameOptions = "DENY";
+            pedido.Response.Headers.ContentSecurityPolicy = "frame-ancestors 'none'";
             return seguir(pedido);
         });
 
-        app.MapGet("/", () => Results.Stream(typeof(Servidor).Assembly.GetManifestResourceStream("tela.html")!, "text/html; charset=utf-8"));
+        // Já abre no idioma escolhido, sem mostrar o português antes
+        app.MapGet("/", (HttpRequest pedido) =>
+        {
+            config.UsarIdiomaDoSistema(pedido.Headers.AcceptLanguage.ToString());
+            using var tela = new StreamReader(typeof(Servidor).Assembly.GetManifestResourceStream("tela.html")!);
+            return Results.Text(tela.ReadToEnd().Replace("<html lang=\"pt-BR\">", $"<html lang=\"{config.IdiomaDaTela}\">"), "text/html; charset=utf-8");
+        });
+        app.MapGet("/idiomas.js", () => Results.Stream(typeof(Servidor).Assembly.GetManifestResourceStream("idiomas.js")!, "text/javascript; charset=utf-8"));
+        app.MapGet("/pessoa.js", () => Results.Stream(typeof(Servidor).Assembly.GetManifestResourceStream("pessoa.js")!, "text/javascript; charset=utf-8"));
+        app.MapGet("/fontes/{nome}", (string nome) => nome.EndsWith(".woff2") && typeof(Servidor).Assembly.GetManifestResourceStream(nome) is { } fonte ? Results.Stream(fonte, "font/woff2") : Results.NotFound());
         app.MapPost("/api/mostrar", () =>
         {
             MostrarPedido?.Invoke();
@@ -57,9 +74,14 @@ public sealed partial class Servidor(Configuracao config, Motor motor, Atualizac
         app.MapGet("/api/estado", async () =>
         {
             var (estado, motivo, placa) = await motor.EstadoAsync();
-            return new { estado, motivo, usada_mb = placa.UsadaMb, total_mb = placa.TotalMb, uso = placa.Uso, graus = placa.Graus, motor = config.Motor.Nome, contexto = config.TokensPara(placa.TotalMb), fotos = config.LeFotos, baixando = baixador.Andamento, erro_do_download = baixador.Erro, reiniciar = baixador.Reiniciar };
+            return new { estado, motivo, usada_mb = placa.UsadaMb, total_mb = placa.TotalMb, uso = placa.Uso, graus = placa.Graus, placa = placa.Modelo, motor = config.Motor.Nome, contexto = config.TokensPara(placa.TotalMb), fotos = config.LeFotos, resfriando = motor.Calor.Resfriando, baixando = baixador.Andamento, erro_do_download = baixador.Erro, reiniciar = baixador.Reiniciar };
         });
         app.MapPost("/api/ligar", async () => Resposta(await motor.LigarAsync()));
+        app.MapPost("/api/continuar", () =>
+        {
+            motor.Calor.Continuar();
+            return Resposta("");
+        });
         app.MapPost("/api/desligar", async () =>
         {
             await motor.DesligarAsync();
@@ -102,11 +124,31 @@ public sealed partial class Servidor(Configuracao config, Motor motor, Atualizac
             config.Salvar();
             return Resposta("");
         });
-        // O caderno muda por dois caminhos (a pessoa e o fim de um pedido): um de cada vez
+        var ias = new OutrasIas(config);
+        app.MapGet("/api/ias", ias.Situacao);
+        app.MapPost("/api/ias", (MudancaDaIa m) => Resposta(ias.Mudar(m.Escolhida, m.PorChave, m.Chave, m.Modelo, m.Programa)));
+        app.MapPost("/api/ias/perguntar", (Texto texto, CancellationToken cancelado) => ias.PerguntarAsync(texto.Conteudo, cancelado));
+        app.MapGet("/api/ajustes", () => new { tamanho = config.Tamanho, tamanhos = ZoomDaTela.Tamanhos, desligados = config.Desligados, idioma = config.Idioma, idiomaDaTela = config.IdiomaDaTela });
+        app.MapPost("/api/ajustes", (Ajustes novos) =>
+        {
+            if (novos.Tamanho is { } pedido && !ZoomDaTela.Tamanhos.Contains(pedido))
+                return Resposta("Tamanho desconhecido");
+            if (novos.Idioma is { Length: > 0 } idioma && !Configuracao.Idiomas.Contains(idioma))
+                return Resposta("Idioma desconhecido");
+            config.Idioma = novos.Idioma ?? config.Idioma;
+            config.Tamanho = novos.Tamanho ?? config.Tamanho;
+            config.Desligados = novos.Desligados ?? config.Desligados;
+            config.Salvar();
+            if (!config.PausarNoCalor)
+                motor.Calor.Continuar();
+            MudarTamanho(config.Tamanho);
+            return Resposta("");
+        });
+        // O caderno muda por dois caminhos (a pessoa e o fim de um pedido): um de cada vez, e nunca durante uma gravação
         app.MapGet("/api/licoes", () => new { texto = Licoes.Mostrar(config.Licoes) });
         app.MapPost("/api/licoes", (Texto texto) =>
         {
-            lock (config.Licoes)
+            lock (config)
             {
                 var (caderno, errada) = Licoes.Ler(config.Licoes, texto.Conteudo);
                 if (errada != "")
@@ -117,20 +159,20 @@ public sealed partial class Servidor(Configuracao config, Motor motor, Atualizac
                 return Resposta("");
             }
         });
-        app.MapGet("/api/licoes/{tipo}", (string tipo) => { lock (config.Licoes) return new { texto = Licoes.ParaOModelo(config.Licoes, tipo) }; });
+        app.MapGet("/api/licoes/{tipo}", (string tipo) => { lock (config) return new { texto = Licoes.ParaOModelo(config.Licoes, tipo) }; });
         app.MapPost("/api/licoes/{tipo}/aconteceu", (string tipo, Texto texto) =>
         {
-            lock (config.Licoes)
+            lock (config)
             {
                 var novos = Licoes.Aconteceu(config.Licoes, tipo, texto.Conteudo);
                 config.Salvar();
                 return new { novos };
             }
         });
-        app.MapPost("/api/licoes/{tipo}/do-erro", (string tipo, Texto texto) => { lock (config.Licoes) return new { licoes = Licoes.DosErros(config.Licoes, tipo, texto.Conteudo) }; });
+        app.MapPost("/api/licoes/{tipo}/do-erro", (string tipo, Texto texto) => { lock (config) return new { licoes = Licoes.DosErros(config.Licoes, tipo, texto.Conteudo) }; });
         app.MapPost("/api/licoes/{tipo}/nota", (string tipo, NotaDasLicoes nota) =>
         {
-            lock (config.Licoes)
+            lock (config)
             {
                 Licoes.DarNota(config.Licoes, tipo, nota);
                 config.Salvar();
@@ -139,7 +181,7 @@ public sealed partial class Servidor(Configuracao config, Motor motor, Atualizac
         });
         app.MapPost("/api/licoes/{tipo}/anotar", (string tipo, Licao nova) =>
         {
-            lock (config.Licoes)
+            lock (config)
             {
                 nova.Tipo = tipo;
                 bool anotou = Licoes.Anotar(config.Licoes, nova);
@@ -184,6 +226,13 @@ public sealed partial class Servidor(Configuracao config, Motor motor, Atualizac
         app.MapGet("/api/pastas", () => new { pastas = config.Pastas });
         app.MapPost("/api/pastas/escolher", async () => new { pasta = await EscolherPasta() is { } caminho ? projeto.Incluir(caminho) : null });
         app.MapPost("/api/pastas/conferencia", (PastaDeProjeto pasta) => Resposta(projeto.MudarConferencia(pasta) ? "" : "Pasta desconhecida"));
+        app.MapPost("/api/github/baixar", async (Texto texto, CancellationToken cancelado) =>
+        {
+            var (motivo, pasta) = await projeto.BaixarDoGitHubAsync(texto.Conteudo, PastaParaBaixar, cancelado);
+            return new { ok = motivo == "", motivo, pasta };
+        });
+        app.MapPost("/api/github/ver", (PedidoAoGitHub p, CancellationToken cancelado) => projeto.VerEnvioAsync(p.Pasta, p.Projeto, cancelado));
+        app.MapPost("/api/github/enviar", (PedidoAoGitHub p, CancellationToken cancelado) => projeto.EnviarAoGitHubAsync(p.Pasta, p.Projeto, p.Ramo, p.Topo, cancelado));
         app.MapPost("/api/projeto/{nome}", (string nome, AcaoNoProjeto acao, CancellationToken cancelado) => projeto.FazerAsync(nome, acao, cancelado));
 
         await app.StartAsync();
@@ -203,6 +252,9 @@ public sealed partial class Servidor(Configuracao config, Motor motor, Atualizac
     {
         string[] enderecos = [$"127.0.0.1:{config.Porta}", $"localhost:{config.Porta}"];
         string origem = pedido.Headers.Origin.ToString();
+        // O navegador diz de onde veio o pedido mesmo quando não manda a origem, como numa imagem ou num link
+        if (pedido.Headers["Sec-Fetch-Site"].ToString() is not ("" or "same-origin" or "none"))
+            return false;
         return enderecos.Contains(pedido.Host.Value) && (origem == "" || enderecos.Any(e => origem == "http://" + e));
     }
 
@@ -210,6 +262,15 @@ public sealed partial class Servidor(Configuracao config, Motor motor, Atualizac
     {
         pedido.Response.StatusCode = StatusCodes.Status403Forbidden;
         return pedido.Response.WriteAsJsonAsync(new { ok = false, motivo = "origem recusada" });
+    }
+
+    private Task<string?> PastaParaBaixar()
+    {
+#if DEBUG
+        if (Environment.GetEnvironmentVariable("NEUTRINO_GITHUB_FALSO") is { } falsa)
+            return Task.FromResult<string?>(falsa);
+#endif
+        return EscolherPasta();
     }
 
     private static IResult Resposta(string motivo, int codigo = 200) => Results.Json(new { ok = motivo == "", motivo }, statusCode: codigo);
@@ -321,6 +382,7 @@ public sealed partial class Servidor(Configuracao config, Motor motor, Atualizac
     {
         for (int vez = 1; ; vez++)
         {
+            await motor.Calor.EsperarAsync(cancelado);
             using var pedido = new HttpRequestMessage(HttpMethod.Post, $"http://127.0.0.1:{config.PortaDoMotor}/v1/chat/completions") { Content = new ByteArrayContent(corpo) };
             pedido.Content.Headers.ContentType = new("application/json");
             try

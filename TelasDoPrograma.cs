@@ -26,6 +26,8 @@ public sealed class TelasDoPrograma(Process programa)
          "exit", "quit", "close", "cancel", "remove", "delete", "clear", "send", "print", "pay", "buy", "publish"];
 
     private readonly List<string> _problemas = [], _fotos = [];
+    private readonly List<IReadOnlyList<ControleNaFoto>> _controles = [];
+    private readonly Dictionary<string, string> _telas = [];       // botão → o que a tela dele tem escrito
 
     /// <summary>O último botão apertado: se o programa cair, foi nele.</summary>
     public string Apertado { get; private set; } = "";
@@ -34,6 +36,9 @@ public sealed class TelasDoPrograma(Process programa)
 
     /// <summary>As telas, para o modelo ver o que a medida não pega (um título sem sentido, por exemplo).</summary>
     public IReadOnlyList<string> Fotos => _fotos;
+
+    /// <summary>O que há em cada foto: a tela e os controles dela.</summary>
+    public IReadOnlyList<IReadOnlyList<ControleNaFoto>> Controles => _controles;
 
     public async Task OlharAsync(CancellationToken cancelado)
     {
@@ -54,12 +59,17 @@ public sealed class TelasDoPrograma(Process programa)
                 continue;
             await Task.Delay(300, cancelado);
             Olhar(nova);
+            _telas[Apertado] = string.Join('|', Filhos(nova).Select(Texto).Prepend(Texto(nova)));
             PostMessage(nova, Fechar, 0, 0);
             await Task.Delay(300, cancelado);
             if (Janelas().Except(antes).Any())
                 return;     // perguntou alguma coisa antes de fechar: não responder pela pessoa
         }
         Apertado = "";
+        // Só quando todos dão na mesma: dois botões podem abrir a mesma tela de propósito
+        if (_telas.Count > 1 && _telas.Values.Distinct().Count() == 1)
+            _problemas.Add($"Os botões {string.Join(", ", _telas.Keys.Select(b => $"\"{b}\""))} abrem todos a mesma tela, \"{_telas.Values.First().Split('|')[0]}\". Cada um deve abrir a sua. "
+                + "Se os botões são criados num for, a variável do for usada dentro do Click já tem o valor final quando a pessoa clica: copie para outra variável dentro do for.");
     }
 
     private async Task<nint> EsperarAsync(List<nint> antes, TimeSpan prazo, CancellationToken cancelado)
@@ -78,11 +88,37 @@ public sealed class TelasDoPrograma(Process programa)
         {
             Medir(janela);
             if (_fotos.Count < MaximoDeFotos && Fotografar(janela) is { } foto)
+            {
                 _fotos.Add(foto);
+                _controles.Add(OndeEstao(janela));
+            }
         }
         finally
         {
             SetThreadDpiAwarenessContext(escala);
+        }
+    }
+
+    // Um campo não tem nome escrito nele: vale o texto logo à esquerda ou acima
+    private static List<ControleNaFoto> OndeEstao(nint janela)
+    {
+        var canto = new Ponto();
+        ClientToScreen(janela, ref canto);
+        GetClientRect(janela, out var area);
+        var vistos = new List<(string Tipo, string Texto, Area Onde)>();
+        foreach (nint filho in Filhos(janela))
+            if (Tipo(filho) is { } tipo && Tipo(GetParent(filho)) != "lista de opções" && GetWindowRect(filho, out var r))
+                vistos.Add((tipo, Texto(filho), r));
+        var achados = vistos.Select(v => new ControleNaFoto(Nome(v), v.Onde.Esquerda - canto.X, v.Onde.Cima - canto.Y, v.Onde.Direita - v.Onde.Esquerda, v.Onde.Baixo - v.Onde.Cima));
+        return [new($"tela \"{Texto(janela)}\"", 0, 0, area.Direita, area.Baixo), .. achados];
+
+        string Nome((string Tipo, string Texto, Area Onde) v)
+        {
+            if (v.Tipo is "botão" or "texto" or "quadro")
+                return v.Texto == "" ? v.Tipo : $"{v.Tipo} \"{v.Texto}\"";
+            var perto = vistos.Where(t => t.Tipo == "texto" && t.Texto != "" && t.Onde.Esquerda <= v.Onde.Direita && t.Onde.Cima < v.Onde.Baixo && (t.Onde.Direita <= v.Onde.Esquerda + Folga || t.Onde.Baixo <= v.Onde.Cima + Folga))
+                .OrderBy(t => t.Onde.Baixo <= v.Onde.Cima + Folga).ThenBy(t => Math.Max(0, v.Onde.Esquerda - t.Onde.Direita) + Math.Max(0, v.Onde.Cima - t.Onde.Baixo)).FirstOrDefault();
+            return perto.Texto is null ? v.Tipo : $"{v.Tipo} de \"{perto.Texto.TrimEnd(':', ' ')}\"";
         }
     }
 
@@ -130,7 +166,8 @@ public sealed class TelasDoPrograma(Process programa)
             if ((GetWindowLong(grupo.Key, -16) & ComRolagem) != 0)
                 continue;       // com barra de rolagem, o que está fora se alcança
             GetWindowRect(grupo.Key, out var dono);
-            List<string> fora = [], cortados = [];
+            List<string> fora = [], cortados = [], cobertos = [], atras = [];
+            List<Area> porCima = [];        // o Windows lista primeiro o que está na frente
             foreach (var filho in grupo)
             {
                 GetWindowRect(filho, out var r);
@@ -143,6 +180,11 @@ public sealed class TelasDoPrograma(Process programa)
                     fora.Add(nome);
                 else if (tipo != "texto" && (vistaX < largura * .8 || vistaY < altura * .8))
                     cortados.Add(nome);
+                else if (porCima.Any(c => Math.Min(r.Direita, c.Direita) - Math.Max(r.Esquerda, c.Esquerda) >= largura * .8 && Math.Min(r.Baixo, c.Baixo) - Math.Max(r.Cima, c.Cima) >= altura * .8))
+                    cobertos.Add(nome);
+                else if (tipo is "quadro" or "lista" && porCima.Any(c => TapaUmaBorda(c, r)))
+                    atras.Add(nome);
+                porCima.Add(r);
             }
             string onde = grupo.Key == janela ? tela : $"{tela}, dentro do quadro \"{Texto(grupo.Key)}\" ({dono.Direita - dono.Esquerda}x{dono.Baixo - dono.Cima})";
             string dica = grupo.Key == janela ? "" : " A posição (Location) de um controle conta do canto do quadro onde ele está, não da janela.";
@@ -150,7 +192,20 @@ public sealed class TelasDoPrograma(Process programa)
                 _problemas.Add($"{onde}: não aparece, porque ficou fora da área: {Juntar(fora)}.{dica}");
             if (cortados.Count > 0)
                 _problemas.Add($"{onde}: aparece cortado: {Juntar(cortados)}.{dica}");
+            if (cobertos.Count > 0)
+                _problemas.Add($"{onde}: existe, mas ninguém vê, porque outro controle está por cima: {Juntar(cobertos)}. O que fica dentro de um quadro deve ser adicionado ao quadro (quadro.Controls.Add), com a posição contada do canto dele, e não à janela.");
+            if (atras.Count > 0)
+                _problemas.Add($"{onde}: uma parte fica escondida atrás de outro controle: {Juntar(atras)}. Com Dock, o controle de DockStyle.Fill deve ser o primeiro no Controls.Add, antes dos de Top, Left, Right e Bottom.");
         }
+    }
+
+    // Uma barra por cima de um lado inteiro: o engano comum de DockStyle.Fill junto com Top, Left ou Bottom
+    private static bool TapaUmaBorda(Area cima, Area baixo)
+    {
+        int x = Math.Min(cima.Direita, baixo.Direita) - Math.Max(cima.Esquerda, baixo.Esquerda), y = Math.Min(cima.Baixo, baixo.Baixo) - Math.Max(cima.Cima, baixo.Cima);
+        bool deitada = x >= (baixo.Direita - baixo.Esquerda) * .7 && y > Folga && (cima.Cima <= baixo.Cima || cima.Baixo >= baixo.Baixo);
+        bool emPe = y >= (baixo.Baixo - baixo.Cima) * .7 && x > Folga && (cima.Esquerda <= baixo.Esquerda || cima.Direita >= baixo.Direita);
+        return deitada || emPe;
     }
 
     private static string Juntar(List<string> nomes) => string.Join(", ", nomes.GroupBy(n => n).Select(g => g.Count() == 1 ? g.Key : $"{g.Key} ({g.Count()} vezes)"));
@@ -210,11 +265,13 @@ public sealed class TelasDoPrograma(Process programa)
 
     private delegate bool ParaCada(nint janela, nint dado);
 
+    private struct Ponto { public int X, Y; }
     private struct Area { public int Esquerda, Cima, Direita, Baixo; }
 
     // O BITMAPINFOHEADER do Windows
     private struct Formato { public int Tamanho, Largura, Altura; public short Planos, Bits; public int Compressao, Bytes, PorMetroX, PorMetroY, Cores, Importantes; }
 
+    [DllImport("user32.dll")] private static extern bool ClientToScreen(nint janela, ref Ponto ponto);
     [DllImport("user32.dll")] private static extern bool GetClientRect(nint janela, out Area area);
     [DllImport("user32.dll")] private static extern bool PrintWindow(nint janela, nint tela, uint como);
     [DllImport("user32.dll")] private static extern nint GetWindowDpiAwarenessContext(nint janela);

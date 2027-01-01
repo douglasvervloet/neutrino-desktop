@@ -1,0 +1,136 @@
+### menu
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Título do site</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.5 system-ui, sans-serif; color: #1c2430; background: #f5f6f8; }
+  main { max-width: 900px; margin: 0 auto; padding: 24px 16px; }
+  /* Os cartões ficam lado a lado quando cabem e um embaixo do outro no celular, sem medida fixa */
+  .opcoes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 16px; }
+  .opcoes a { display: block; padding: 24px; border-radius: 12px; background: #fff; color: inherit; text-decoration: none; border: 1px solid #d8dde5; }
+  .opcoes a:hover, .opcoes a:focus-visible { border-color: #2f6fed; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Título do site</h1>
+  <nav class="opcoes">
+    <a href="primeira.html"><strong>Primeira página</strong></a>
+    <a href="segunda.html"><strong>Segunda página</strong></a>
+  </nav>
+</main>
+</body>
+</html>
+### cadastro
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cadastro</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.5 system-ui, sans-serif; color: #1c2430; background: #f5f6f8; }
+  main { max-width: 720px; margin: 0 auto; padding: 24px 16px; }
+  /* Cada rótulo contém o seu campo; os campos dividem a linha quando cabem */
+  form { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 16px; }
+  label { display: grid; gap: 4px; }
+  input, select, textarea, button { font: inherit; width: 100%; padding: 10px; border: 1px solid #b8c0cc; border-radius: 8px; }
+  .toda { grid-column: 1 / -1; }
+  .botoes { display: flex; flex-wrap: wrap; gap: 8px; }
+  .botoes button { width: auto; cursor: pointer; }
+  #recado { min-height: 1.5em; margin: 0; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Cadastro</h1>
+  <form id="cadastro">
+    <label>Nome <input name="nome" required maxlength="80"></label>
+    <label>Quantidade <input name="quantidade" type="number" min="1" value="1" required></label>
+    <label>Tipo <select name="tipo"><option>Opção A</option><option>Opção B</option></select></label>
+    <label class="toda">Texto <textarea name="texto" rows="4"></textarea></label>
+    <p id="recado" class="toda" role="status"></p>
+    <div class="botoes toda"><button>Guardar</button><button type="reset">Limpar</button></div>
+  </form>
+</main>
+<script>
+  const CHAVE = 'itens';
+  const ler = () => JSON.parse(localStorage.getItem(CHAVE) || '[]');
+  document.getElementById('cadastro').addEventListener('submit', evento => {
+    evento.preventDefault();
+    const dados = Object.fromEntries(new FormData(evento.target));
+    dados.nome = dados.nome.trim();
+    const recado = document.getElementById('recado');
+    if (!dados.nome) { recado.textContent = 'Escreva o nome.'; return; }
+    localStorage.setItem(CHAVE, JSON.stringify([...ler(), { id: crypto.randomUUID(), ...dados }]));
+    evento.target.reset();
+    recado.textContent = 'Guardado.';
+  });
+</script>
+</body>
+</html>
+### lista
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lista</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.5 system-ui, sans-serif; color: #1c2430; background: #f5f6f8; }
+  main { max-width: 900px; margin: 0 auto; padding: 24px 16px; }
+  .filtros { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; }
+  .filtros label { display: grid; gap: 4px; flex: 1 1 180px; }
+  input, select, button { font: inherit; padding: 8px 10px; border: 1px solid #b8c0cc; border-radius: 8px; }
+  /* Uma tabela larga rola dentro do quadro dela, e não a página inteira */
+  .tabela { overflow-x: auto; background: #fff; border: 1px solid #d8dde5; border-radius: 12px; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { padding: 10px; text-align: left; border-bottom: 1px solid #e6e9ee; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Lista</h1>
+  <div class="filtros">
+    <label>Procurar <input id="procurar" type="search"></label>
+    <label>Tipo <select id="tipo"><option value="">Todos</option><option>Opção A</option><option>Opção B</option></select></label>
+  </div>
+  <div class="tabela"><table>
+    <thead><tr><th>Nome</th><th>Quantidade</th><th>Tipo</th><th>Ações</th></tr></thead>
+    <tbody id="linhas"></tbody>
+  </table></div>
+  <p id="vazio">Nada para mostrar.</p>
+</main>
+<script>
+  const CHAVE = 'itens', $ = id => document.getElementById(id);
+  const ler = () => JSON.parse(localStorage.getItem(CHAVE) || '[]');
+  function mostrar() {
+    const procura = $('procurar').value.trim().toLowerCase(), tipo = $('tipo').value;
+    const itens = ler().filter(i => i.nome.toLowerCase().includes(procura) && (!tipo || i.tipo === tipo));
+    // textContent, e não innerHTML: o que a pessoa escreveu nunca vira código
+    $('linhas').replaceChildren(...itens.map(item => {
+      const linha = document.createElement('tr');
+      for (const valor of [item.nome, item.quantidade, item.tipo]) linha.insertCell().textContent = valor;
+      const eliminar = document.createElement('button');
+      eliminar.textContent = 'Eliminar';
+      eliminar.onclick = () => {
+        if (!confirm(`Eliminar ${item.nome}?`)) return;
+        localStorage.setItem(CHAVE, JSON.stringify(ler().filter(i => i.id !== item.id)));
+        mostrar();
+      };
+      linha.insertCell().append(eliminar);
+      return linha;
+    }));
+    $('vazio').hidden = itens.length > 0;
+  }
+  $('procurar').oninput = $('tipo').onchange = mostrar;
+  mostrar();
+</script>
+</body>
+</html>

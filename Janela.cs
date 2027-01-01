@@ -48,7 +48,7 @@ public sealed class Janela : Window
 
     private async Task<string?> EscolherPastaAsync()
     {
-        var pastas = await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = "Pasta do projeto" });
+        var pastas = await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = Programa.Config.NoIdioma("Pasta do projeto", "Project folder", "Carpeta del proyecto") });
         return pastas.Count == 0 ? null : pastas[0].TryGetLocalPath();
     }
 
@@ -56,7 +56,7 @@ public sealed class Janela : Window
     {
         foreach (char invalido in Path.GetInvalidFileNameChars())
             nome = nome.Replace(invalido, ' ');
-        var arquivo = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions { Title = "Exportar a conversa", SuggestedFileName = nome, DefaultExtension = "md" });
+        var arquivo = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions { Title = Programa.Config.NoIdioma("Exportar a conversa", "Export the chat", "Exportar el chat"), SuggestedFileName = nome, DefaultExtension = "md" });
         if (arquivo?.TryGetLocalPath() is { } caminho)
             await File.WriteAllTextAsync(caminho, texto);
     }
@@ -83,6 +83,9 @@ public sealed class Janela : Window
             if (e.Request is { Scheme: "http" or "https" } link)
                 Process.Start(new ProcessStartInfo(link.AbsoluteUri) { UseShellExecute = true });
         };
+        // A página nova volta ao tamanho de fábrica
+        navegador.NavigationCompleted += (_, _) => ZoomDaTela.Aplicar(navegador, Programa.Config.Tamanho);
+        Programa.Servidor.MudarTamanho = tamanho => Dispatcher.UIThread.Post(() => ZoomDaTela.Aplicar(navegador, tamanho));
         navegador.WebMessageReceived += (_, e) => Receber(e.Body ?? "");
         navegador.Source = inicio;
         return navegador;

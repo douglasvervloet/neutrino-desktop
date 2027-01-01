@@ -70,7 +70,7 @@ public static partial class NomesDasBibliotecas
                 var linhas = Assinaturas(tipos, t, filtro).Distinct().ToList();
                 string texto = string.Join('\n', linhas);
                 if (texto.Length > LetrasDoTipo)
-                    texto = texto[..texto.LastIndexOf('\n', LetrasDoTipo)] + "\n(há mais: use o filtro)";
+                    texto = texto[..(texto.LastIndexOf('\n', LetrasDoTipo) is > 0 and var fim ? fim : LetrasDoTipo)] + "\n(há mais: use o filtro)";
                 return $"{t.Completo}{(acima is "" or "System.Object" ? "" : $", herda de {acima}")}\n{(texto == "" ? "(nada com esse filtro)" : texto)}";
             });
             return string.Join("\n\n", partes);

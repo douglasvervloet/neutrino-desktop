@@ -4,7 +4,7 @@
     <TargetFramework>net10.0</TargetFramework>
     <AssemblyName>Neutrino</AssemblyName>
     <RootNamespace>NeutrinoDesktop</RootNamespace>
-    <Version>1.7.0</Version>
+    <Version>1.8.0</Version>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>neutrino.ico</ApplicationIcon>
     <Nullable>enable</Nullable>
@@ -15,6 +15,13 @@
   </PropertyGroup>
   <ItemGroup>
     <EmbeddedResource Include="tela.html" LogicalName="tela.html" />
+    <EmbeddedResource Include="pessoa.js" LogicalName="pessoa.js" />
+    <EmbeddedResource Include="idiomas.js" LogicalName="idiomas.js" />
+    <EmbeddedResource Include="fontes/*.woff2" LogicalName="%(Filename)%(Extension)" />
+    <EmbeddedResource Include="modelos/Telas.txt" LogicalName="Telas.txt" />
+    <EmbeddedResource Include="modelos/Paginas.txt" LogicalName="Paginas.txt" />
+    <EmbeddedResource Include="modelos/Pagina.js" LogicalName="Pagina.js" />
+    <EmbeddedResource Include="modelos/UsarTelas.txt" LogicalName="UsarTelas.cs" />
     <EmbeddedResource Include="neutrino.ico" LogicalName="neutrino.ico" />
   </ItemGroup>
   <ItemGroup>

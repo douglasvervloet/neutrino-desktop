@@ -67,8 +67,11 @@ public sealed class Atualizacoes
 
     public void MarcarVistas()
     {
-        _guardado.Vistas = new(_guardado.Publicadas);
-        Salvar();
+        lock (_guardado)
+        {
+            _guardado.Vistas = new(_guardado.Publicadas);
+            Salvar();
+        }
     }
 
     public async Task VerificarAsync()
@@ -83,7 +86,8 @@ public sealed class Atualizacoes
                 {
                     if (await PublicadaAsync(componente) is not { } versao)
                         continue;
-                    _guardado.Publicadas[componente.Nome] = versao;
+                    lock (_guardado)
+                        _guardado.Publicadas[componente.Nome] = versao;
                     alguma = true;
                 }
                 catch (Exception e) when (e is HttpRequestException or TaskCanceledException or JsonException or InvalidOperationException)
@@ -93,8 +97,11 @@ public sealed class Atualizacoes
             }
             if (alguma)
             {
-                _guardado.Quando = DateTime.UtcNow;
-                Salvar();
+                lock (_guardado)
+                {
+                    _guardado.Quando = DateTime.UtcNow;
+                    Salvar();
+                }
             }
         }
         finally
