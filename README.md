@@ -78,6 +78,26 @@ Com 10 GB ou mais de memória na placa, a conversa passa de 32 mil para 64 mil t
 
 Uma versão nova sai sozinha: basta mudar o `<Version>` do `NeutrinoDesktop.csproj` no `main`.
 
+## Usar o Neutrino em outros programas
+
+Com o motor ligado (**Iniciar**), qualquer programa deste computador que aceite um servidor no formato da OpenAI pode usar o modelo:
+
+| Campo | Valor |
+|---|---|
+| Endereço | `http://127.0.0.1:8098/v1` |
+| Modelo | `neutrino-2` |
+| Chave | Qualquer texto; não é conferida |
+
+Para testar:
+
+```bash
+curl http://127.0.0.1:8098/v1/chat/completions -H "Content-Type: application/json" -d '{"messages":[{"role":"user","content":"17*3?"}]}'
+```
+
+- Só atende o próprio computador. A porta se muda em `PortaDoMotor`, no `neutrino.json`.
+- O outro programa fala direto com o modelo: etapas, conferência, pastas e pesquisa são do aplicativo e não vão junto.
+- Programas que só falam o formato da Anthropic, como o Claude Code, não ligam.
+
 ## Gerar
 
 Precisa do .NET 10.
