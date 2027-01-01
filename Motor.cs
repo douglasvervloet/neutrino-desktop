@@ -108,6 +108,11 @@ public sealed class Motor(Configuracao config)
             inicio.Environment[nome] = config.Preencher(valor).Replace("{PATH}", Environment.GetEnvironmentVariable("PATH"));
         int tokens = config.Contexto > 0 ? config.Contexto : ajuste.Contexto;
         config.Motor.Argumentos.ForEach(a => inicio.ArgumentList.Add(config.Preencher(a).Replace("{contexto}", tokens.ToString()).Replace("{kv}", ajuste.Kv)));
+        if (config.LeFotos)
+        {
+            inicio.ArgumentList.Add("--vision");
+            inicio.ArgumentList.Add(config.LeitorDeFotos);
+        }
 
         var processo = Process.Start(inicio)!;
         FecharJunto(processo);

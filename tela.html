@@ -98,6 +98,8 @@
   .msg:hover .acoes, .msg:focus-within .acoes, .msg.assistant:last-child .acoes { opacity: 1; }
   .msg.escrevendo .acoes { visibility: hidden; }
   .msg .acoes .medida { margin-left: 8px; }
+  .arquivo.foto { padding-left: 5px; } .arquivo.foto img { width: 40px; height: 40px; flex: none; object-fit: cover; border-radius: 6px; }
+  .msg .arquivo.foto img { width: 120px; height: 90px; }
   .arquivos { display: flex; flex-wrap: wrap; gap: 8px; }
   .msg .arquivos { justify-content: flex-end; margin-bottom: 8px; }
   .arquivo { display: flex; align-items: center; gap: 8px; max-width: 260px; border: 1px solid var(--borda); background: var(--caixa); border-radius: 10px; padding: 7px 10px; font-size: 13px; }
@@ -253,7 +255,7 @@
         <div class="arquivos" id="anexos"></div>
         <textarea id="input" rows="1" placeholder="Como posso ajudar?" aria-label="Mensagem"></textarea>
         <div class="botoes">
-          <button class="so" id="btnAnexar" title="Anexar arquivo" aria-label="Anexar arquivo" data-i="clipe"></button>
+          <button class="so" id="btnAnexar" title="Anexar arquivo ou foto" aria-label="Anexar arquivo" data-i="clipe"></button>
           <button class="so" id="btnPasta" title="Programar numa pasta" aria-label="Programar numa pasta" aria-haspopup="menu" data-i="pasta"></button>
           <span class="uso" id="uso"></span>
           <div class="escolha"><button id="btnEsforco" title="Raciocínio" aria-haspopup="menu"><span></span></button></div>
@@ -428,7 +430,7 @@ function markdown(texto) {
 
 // ---------- mensagens ----------
 
-const fichaDoArquivo = (a, tirar) => `<div class="arquivo">${icone('folha')}<span class="corta" title="${esc(a.name)}">${esc(a.name)}</span><small>${esc(a.size)}</small>${tirar || ''}</div>`;
+const fichaDoArquivo = (a, tirar) => `<div class="arquivo${a.image ? ' foto' : ''}">${a.image ? `<img src="${esc(a.image)}" alt="">` : icone('folha')}<span class="corta" title="${esc(a.name)}">${esc(a.name)}</span><small>${esc(a.size)}</small>${tirar || ''}</div>`;
 const botao = (classe, desenho, dica) => `<button class="so ${classe}" title="${dica}" aria-label="${dica}">${icone(desenho)}</button>`;
 
 function criarMensagem(m) {
@@ -641,19 +643,43 @@ document.addEventListener('mousedown', e => { if (!e.target.closest('.menu')) fe
 
 // ---------- anexos ----------
 
-const letras = m => m.content.length + (m.attachments || []).reduce((s, a) => s + a.content.length, 0);
+const doAnexo = a => a.image ? a.tokens * 1.8 : a.content.length;      // quanto ocupa, em letras
+const letras = m => m.content.length + (m.attachments || []).reduce((s, a) => s + doAnexo(a), 0);
 const limite = () => L.contexto * 1.8;       // letras na conversa inteira: o que cabe na memória do modelo
 const tamanho = n => n < 1024 ? n + ' B' : n < 1048576 ? (n / 1024).toFixed(1).replace('.', ',') + ' KB' : (n / 1048576).toFixed(1).replace('.', ',') + ' MB';
 
+async function lerTexto(f) {
+  if (f.size > limite() * 4) throw new Error('grande demais.');
+  let texto;
+  try { texto = new TextDecoder('utf-8', { fatal: true }).decode(await f.arrayBuffer()); } catch (e) { texto = '\0'; }
+  if (texto.includes('\0')) throw new Error('só fotos e arquivos de texto.');
+  return { name: f.name, size: tamanho(f.size), content: texto };
+}
+
+// A foto vai reduzida: cada quadrado de 40 pontos ocupa um token, e o motor reduz o que passa de 1024
+const LADO_DA_FOTO = 1280;
+async function lerFoto(f) {
+  if (!L.fotos) throw new Error('falta o leitor de fotos. Baixe no botão do motor.');
+  let imagem;
+  try { imagem = await createImageBitmap(f); } catch (e) { throw new Error('a foto não abriu.'); }
+  const escala = Math.min(1, LADO_DA_FOTO / Math.max(imagem.width, imagem.height)), tela = document.createElement('canvas');
+  tela.width = Math.max(1, Math.round(imagem.width * escala));
+  tela.height = Math.max(1, Math.round(imagem.height * escala));
+  const desenho = tela.getContext('2d');
+  desenho.fillStyle = '#fff';       // o JPEG não tem transparência
+  desenho.fillRect(0, 0, tela.width, tela.height);
+  desenho.drawImage(imagem, 0, 0, tela.width, tela.height);
+  return { name: f.name, size: `${imagem.width} x ${imagem.height}`, content: '', image: tela.toDataURL('image/jpeg', .9), tokens: Math.min(1024, Math.ceil(tela.width / 40) * Math.ceil(tela.height / 40)) };
+}
+
 async function anexar(arquivos) {
   for (const f of arquivos) {
-    if (f.size > limite() * 4) { recado(`${f.name}: grande demais.`, true); continue; }
-    let texto;
-    try { texto = new TextDecoder('utf-8', { fatal: true }).decode(await f.arrayBuffer()); } catch (e) { texto = '\0'; }
-    if (texto.includes('\0')) { recado(`${f.name}: só arquivos de texto.`, true); continue; }
-    const usadas = (L.atual ? L.atual.mensagens : []).reduce((s, m) => s + letras(m), 0) + L.anexos.reduce((s, a) => s + a.content.length, 0);
-    if (usadas + texto.length > limite()) { recado(`${f.name}: não cabe na conversa.`, true); continue; }
-    L.anexos.push({ name: f.name, size: tamanho(f.size), content: texto });
+    let anexo;
+    try { anexo = f.type.startsWith('image/') && f.type !== 'image/svg+xml' ? await lerFoto(f) : await lerTexto(f); }
+    catch (e) { recado(`${f.name}: ${e.message}`, true); continue; }
+    const usadas = (L.atual ? L.atual.mensagens : []).reduce((s, m) => s + letras(m), 0) + L.anexos.reduce((s, a) => s + doAnexo(a), 0);
+    if (usadas + doAnexo(anexo) > limite()) { recado(`${f.name}: não cabe na conversa.`, true); continue; }
+    L.anexos.push(anexo);
     recado('');
   }
   renderAnexos();
@@ -678,8 +704,10 @@ function paraOModelo(m) {
     const mudados = [...new Set((m.passos || []).filter(mudou).map(p => p.oque))];
     return { role: m.role, content: m.content + (mudados.length ? `\n\n(${m.desfeito ? 'Mudanças desfeitas pela pessoa' : 'Arquivos mudados'}: ${mudados.join(', ')})` : '') };
   }
-  const arquivos = (m.attachments || []).map(a => `[Arquivo: ${a.name} (${a.size})]\n${a.content}`);
-  return { role: 'user', content: [m.content, ...arquivos].filter(Boolean).join('\n\n') };
+  const anexos = m.attachments || [], fotos = anexos.filter(a => a.image);
+  const texto = [m.content, ...anexos.filter(a => !a.image).map(a => `[Arquivo: ${a.name} (${a.size})]\n${a.content}`)].filter(Boolean).join('\n\n');
+  if (!fotos.length) return { role: 'user', content: texto };
+  return { role: 'user', content: [...fotos.map(a => ({ type: 'image_url', image_url: { url: a.image } })), { type: 'text', text: texto || 'Descreva a imagem.' }] };
 }
 
 function enviar() {
@@ -988,6 +1016,7 @@ async function lerEstado() {
     L.estado = j.estado;
     L.motivo = j.motivo || '';
     L.motor = j.motor;
+    L.fotos = j.fotos;
     if (j.contexto !== L.contexto) { L.contexto = j.contexto; mostrarUso(); }
     if (j.erro_do_download && j.erro_do_download !== L.erroDoDownload) recado(j.erro_do_download, true);
     L.erroDoDownload = j.erro_do_download;

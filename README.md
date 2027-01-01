@@ -4,6 +4,7 @@ Janela para conversar com o Neutrino-2 no próprio computador, no Windows e no L
 
 - **Motores**: clique no estado, no pé da barra lateral, para trocar. A lista fica no `neutrino.json`.
 - **Programar numa pasta**: escolha a pasta e peça. O modelo lê e grava os arquivos dela; ao terminar, o programa roda o comando da pasta (como `dotnet test`) e devolve o erro para ele corrigir, até 4 vezes. A conferência é opcional: um clique no comando liga ou desliga. **Desfazer** volta os arquivos ao que eram. O comando roda no seu computador com as suas permissões, sobre código escrito pelo modelo: use numa pasta sua e revise o resultado, inclusive os testes que ele escreve.
+- **Fotos**: anexe, arraste ou cole uma foto e pergunte sobre ela. Precisa do leitor de fotos (607 MB, parte do [Inkling-2-Mini](https://huggingface.co/thinkingmachines/Inkling-2-Mini), Apache-2.0): clique no estado e escolha **Baixar o leitor de fotos**. Não ocupa mais memória da placa. Ele erra detalhes: confira o que for importante.
 - **Instruções**: um texto que vale para toda conversa.
 - **Uso e exportação**: a porcentagem ao lado do raciocínio mostra quanto da conversa já foi usado; no menu da conversa, **Exportar** a salva em Markdown.
 - **Monitor da placa**: uso, memória e temperatura embaixo à esquerda, com o gráfico dos últimos 3 minutos.

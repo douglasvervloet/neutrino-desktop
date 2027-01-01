@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
@@ -25,7 +26,12 @@ public sealed class Baixador
         _http.DefaultRequestHeaders.UserAgent.ParseAdd("neutrino-desktop");
     }
 
-    private sealed record Arquivo(string Link, string Sha256, long Tamanho);
+    // Um pedaço de um arquivo maior: "Cabeca" é o que se escreve antes dele e "Inicio", onde ele começa no site
+    private sealed record Arquivo(string Link, string Sha256, long Tamanho, byte[]? Cabeca = null, long Inicio = 0);
+
+    // O leitor de fotos é um pedaço do Inkling-2-Mini (Apache-2.0), de uma versão fixa; o SHA-256 é o do arquivo montado aqui
+    private const string LinkDasFotos = "https://huggingface.co/thinkingmachines/Inkling-2-Mini/resolve/5703cc202c340ac1bfcaa761345d5fd4cfc1d21c/model-00001-of-00001.safetensors";
+    private const string Sha256DasFotos = "2d43e37dcc86ed0a3bcde1ec79d6d8bfd54ca3aab54defb50aafc1b80eee41c7";
 
     /// <summary>"Modelo: 43%" durante um download; vazio quando não há nenhum.</summary>
     public string Andamento => _cancelar is null ? "" : _total == 0 ? $"{_nome}: começando" : $"{_nome}: {100 * _baixado / _total}%";
@@ -43,6 +49,8 @@ public sealed class Baixador
             yield return new { id = "motor", nome = "Atualizar o motor" };
         if (_config.ModeloFaltando.Count > 0)
             yield return new { id = "modelo", nome = "Baixar o modelo" };
+        if (motor.Projeto == Configuracao.ProjetoDoMotor && !_config.LeFotos)
+            yield return new { id = "fotos", nome = "Baixar o leitor de fotos" };
     }
 
     /// <summary>Começa a baixar e volta na hora. Devolve o motivo quando não dá.</summary>
@@ -56,12 +64,13 @@ public sealed class Baixador
             {
                 "motor" when _config.Motor.Projeto != "" => BaixarMotorAsync,
                 "modelo" => BaixarModeloAsync,
+                "fotos" => BaixarFotosAsync,
                 _ => null,
             };
             if (trabalho is null)
                 return "Este motor não tem download";
             _cancelar = new CancellationTokenSource();
-            (_nome, _baixado, _total, Erro) = (id == "motor" ? "Motor" : "Modelo", 0, 0, "");
+            (_nome, _baixado, _total, Erro) = (id switch { "motor" => "Motor", "fotos" => "Leitor de fotos", _ => "Modelo" }, 0, 0, "");
             _ = Task.Run(() => FazerAsync(trabalho, _cancelar.Token));
             return "";
         }
@@ -128,6 +137,34 @@ public sealed class Baixador
         }
     }
 
+    // Mesma conta do tools/fetch_vision.py do motor: lê o índice do modelo, baixa só as partes "model.visual." e monta um arquivo com elas
+    private async Task BaixarFotosAsync(CancellationToken cancelado)
+    {
+        long indiceEm = 8 + BitConverter.ToInt64(await LerPedacoAsync(0, 8, cancelado));
+        var partes = JsonNode.Parse(await LerPedacoAsync(8, indiceEm, cancelado))!.AsObject()
+            .Where(p => p.Key.StartsWith("model.visual.", StringComparison.Ordinal))
+            .Select(p => (Nome: p.Key, Dados: p.Value!, De: (long)p.Value!["data_offsets"]![0]!, Ate: (long)p.Value!["data_offsets"]![1]!))
+            .OrderBy(p => p.De).ToList();
+        long inicio = partes[0].De, tamanho = partes[^1].Ate - inicio;
+        string indice = "{" + string.Join(',', partes.Select(p =>
+            $"\"{p.Nome}\":{{\"dtype\":{p.Dados["dtype"]!.ToJsonString()},\"shape\":{p.Dados["shape"]!.ToJsonString()},\"data_offsets\":[{p.De - inicio},{p.Ate - inicio}]}}")) + "}";
+        indice = indice.PadRight((indice.Length + 7) / 8 * 8);
+        byte[] cabeca = [.. BitConverter.GetBytes((long)indice.Length), .. Encoding.ASCII.GetBytes(indice)];
+        string novo = await BaixarArquivoAsync(new(LinkDasFotos, Sha256DasFotos, cabeca.Length + tamanho, cabeca, indiceEm + inicio), _config.LeitorDeFotos, cancelado);
+        File.Move(novo, _config.LeitorDeFotos, overwrite: true);
+        await _motor.DesligarAsync();   // na próxima vez ele abre já com o leitor
+    }
+
+    private async Task<byte[]> LerPedacoAsync(long de, long ate, CancellationToken cancelado)
+    {
+        using var pedido = new HttpRequestMessage(HttpMethod.Get, LinkDasFotos);
+        pedido.Headers.Range = new RangeHeaderValue(de, ate - 1);
+        using var resposta = await _http.SendAsync(pedido, HttpCompletionOption.ResponseHeadersRead, cancelado);
+        if (resposta.StatusCode != HttpStatusCode.PartialContent)
+            throw new InvalidDataException("O site não entregou o leitor de fotos");
+        return await resposta.Content.ReadAsByteArrayAsync(cancelado);
+    }
+
     /// <summary>Baixa para um arquivo .parte ao lado do destino, continuando de onde parou, e confere. Devolve o caminho dele.</summary>
     private async Task<string> BaixarArquivoAsync(Arquivo arquivo, string destino, CancellationToken cancelado)
     {
@@ -137,13 +174,21 @@ public sealed class Baixador
         if (new DriveInfo(Path.GetFullPath(pasta)).AvailableFreeSpace < arquivo.Tamanho - jaTem + Folga)
             throw new InvalidDataException("Falta espaço no disco");
         _total = arquivo.Tamanho;
+        if (arquivo.Cabeca is { } cabeca && jaTem < cabeca.Length)
+        {
+            await File.WriteAllBytesAsync(parte, cabeca, cancelado);
+            jaTem = cabeca.Length;
+        }
         if (jaTem < arquivo.Tamanho)
         {
+            long de = arquivo.Inicio + jaTem - (arquivo.Cabeca?.Length ?? 0);
             using var pedido = new HttpRequestMessage(HttpMethod.Get, arquivo.Link);
-            pedido.Headers.Range = new RangeHeaderValue(jaTem, null);
+            pedido.Headers.Range = new RangeHeaderValue(de, arquivo.Cabeca is null ? null : de + arquivo.Tamanho - jaTem - 1);
             using var resposta = await _http.SendAsync(pedido, HttpCompletionOption.ResponseHeadersRead, cancelado);
             resposta.EnsureSuccessStatusCode();
             bool continua = resposta.StatusCode == HttpStatusCode.PartialContent;   // se o site não souber continuar, vem tudo de novo
+            if (!continua && arquivo.Cabeca is not null)
+                throw new InvalidDataException("O site não entregou o leitor de fotos");
             await using var saida = new FileStream(parte, continua ? FileMode.Append : FileMode.Create);
             _baixado = saida.Length;
             await using var chegando = await resposta.Content.ReadAsStreamAsync(cancelado);

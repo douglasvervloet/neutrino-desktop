@@ -78,6 +78,10 @@ public sealed class Configuracao
     public string PastaDoModelo => Modelo.Pasta.Replace("{pasta}", Pasta);
     public List<string> ModeloFaltando => Modelo.Arquivos.FindAll(a => !File.Exists(Path.Combine(PastaDoModelo, a)));
 
+    /// <summary>O leitor de fotos, opcional. Só o nosso motor é aberto com ele.</summary>
+    public string LeitorDeFotos => Path.Combine(PastaDoModelo, "inkling-2-mini-vision.safetensors");
+    public bool LeFotos => Motor.Projeto == ProjetoDoMotor && File.Exists(LeitorDeFotos);
+
     public static Configuracao Ler()
     {
         var config = File.Exists(Arquivo) ? JsonSerializer.Deserialize<Configuracao>(File.ReadAllText(Arquivo), Opcoes)! : new Configuracao();
@@ -116,7 +120,7 @@ public sealed class Configuracao
         ArquivoLinux = "neutrino2-rtx30-linux",
     };
 
-    private const string ProjetoDoMotor = "douglasvervloet/neutrino2-rtx30";
+    public const string ProjetoDoMotor = "douglasvervloet/neutrino2-rtx30";
 
     private static List<Componente> ComponentesPadrao() =>
     [
