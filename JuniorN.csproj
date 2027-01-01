@@ -2,11 +2,13 @@
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0</TargetFramework>
-    <AssemblyName>Neutrino</AssemblyName>
-    <RootNamespace>NeutrinoDesktop</RootNamespace>
-    <Version>1.9.0</Version>
+    <AssemblyName>JuniorN</AssemblyName>
+    <RootNamespace>JuniorN</RootNamespace>
+    <Version>1.10.0</Version>
+    <Product>Junior N</Product>
+    <AssemblyTitle>Junior N</AssemblyTitle>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <ApplicationIcon>neutrino.ico</ApplicationIcon>
+    <ApplicationIcon>junior.ico</ApplicationIcon>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
@@ -22,7 +24,7 @@
     <EmbeddedResource Include="modelos/Paginas.txt" LogicalName="Paginas.txt" />
     <EmbeddedResource Include="modelos/Pagina.js" LogicalName="Pagina.js" />
     <EmbeddedResource Include="modelos/UsarTelas.txt" LogicalName="UsarTelas.cs" />
-    <EmbeddedResource Include="neutrino.ico" LogicalName="neutrino.ico" />
+    <EmbeddedResource Include="junior.ico" LogicalName="junior.ico" />
   </ItemGroup>
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />

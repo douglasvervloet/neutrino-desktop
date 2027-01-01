@@ -6,7 +6,7 @@ using Avalonia;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 
-namespace NeutrinoDesktop;
+namespace JuniorN;
 
 /// <summary>
 /// Olha as telas de um programa aberto, como uma pessoa olharia: entra em cada uma pelos botões da primeira janela e diz o que não aparece.

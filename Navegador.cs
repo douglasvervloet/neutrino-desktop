@@ -5,7 +5,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
-namespace NeutrinoDesktop;
+namespace JuniorN;
 
 /// <summary>Um navegador escondido (Edge ou Chrome, o que houver), com um perfil novo e vazio, para abrir a página do projeto. Nada do navegador da pessoa entra aqui.</summary>
 public sealed class Navegador : IAsyncDisposable

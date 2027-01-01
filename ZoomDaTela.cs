@@ -2,7 +2,7 @@ using System.Runtime.InteropServices;
 using Avalonia.Controls;
 using Avalonia.Platform;
 
-namespace NeutrinoDesktop;
+namespace JuniorN;
 
 /// <summary>O tamanho da tela (letras, ícones e espaços), em %. O componente do navegador não oferece isso: o pedido vai direto ao WebView2 ou ao WebKit.</summary>
 public static class ZoomDaTela

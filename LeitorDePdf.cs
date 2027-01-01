@@ -2,7 +2,7 @@ using System.Text;
 using UglyToad.PdfPig;
 using UglyToad.PdfPig.DocumentLayoutAnalysis.TextExtractor;
 
-namespace NeutrinoDesktop;
+namespace JuniorN;
 
 /// <summary>Tira o texto de um PDF. As páginas que são só imagem (digitalizadas) não têm texto para tirar.</summary>
 public static class LeitorDePdf

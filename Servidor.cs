@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
 
-namespace NeutrinoDesktop;
+namespace JuniorN;
 
 /// <summary>Entrega a tela, guarda as conversas e repassa os pedidos ao motor. Só atende este computador.</summary>
 public sealed partial class Servidor(Configuracao config, Motor motor, Atualizacoes atualizacoes, Baixador baixador, Projeto projeto, Internet internet)
@@ -356,7 +356,7 @@ public sealed partial class Servidor(Configuracao config, Motor motor, Atualizac
     {
         if (!motor.Pronto)
         {
-            await Resposta("O Neutrino está desligado", 503).ExecuteAsync(contexto);
+            await Resposta("O Junior está desligado", 503).ExecuteAsync(contexto);
             return;
         }
         var cancelado = contexto.RequestAborted;   // a pessoa clicou em Parar: o motor para de escrever

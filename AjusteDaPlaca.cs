@@ -1,4 +1,4 @@
-namespace NeutrinoDesktop;
+namespace JuniorN;
 
 /// <summary>
 /// Quanto o motor usa da placa: tamanho da conversa, precisão da memória dela, memória que precisa estar livre para ligar,

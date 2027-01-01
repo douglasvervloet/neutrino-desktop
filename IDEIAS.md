@@ -78,6 +78,9 @@ Cada linha guarda o estado atual. Antes de propor algo, procure aqui.
 | Motor: sorteio na placa com ferramentas (Gemini, conferido e medido) | **Feito (motor 1.1.0).** Pedido com ferramentas sorteava cada palavra no processador. Agora só dentro da chamada: 3% a 5% mais rápido, mesma resposta com a mesma semente |
 | Tokens por segundo no monitor da placa (usuário, 2027-01-01) | **Feito (1.9.0).** O motor conta os tokens escritos em `/health`; vale também para outros programas ligados nele |
 | Perguntar ao abrir se quer atualizar (usuário, 2027-01-01) | **Feito (1.9.0).** Aplicativo e motor; uma vez por versão, e se desliga nas Configurações. Provado trocando o motor 1.0.0 pelo 1.1.0 |
+| Nome próprio (usuário, 2027-01-01) | **Feito (1.10.0).** Junior N, com ícone do robozinho; "Neutrino" é marca da Fermion. Quem tem a 1.9.0 recebe a troca pelos nomes de arquivo antigos, que saem junto |
+| Falso vermelho no teste (prova real, 2027-01-01) | **Feito (1.10.0).** O SQLite segurava o banco que o teste apagava no fim. O que passa fica verde |
+| Motor preso no modo simples depois de falhar uma vez ao abrir | **Feito (1.10.0).** A próxima abertura tenta de novo a memória toda |
 | Motor: outras ideias do Gemini sobre os motores do Inkling-2-Mini | Não conferidas: conversas inteiras guardadas na memória do computador, leitura densa em FP16 nos núcleos de tensores (muda as respostas), cópia adaptativa, tirar a placa do estado P2, avisos de progresso da leitura |
 | Mostrar ao modelo os erros, não os avisos | **Feito na 1.7.0.** Um `dotnet build` de 90 mil letras virou 6 mil: erros sem repetir, agrupados por mensagem. Falta medir se o modelo conserta melhor |
 | Medir o trecho do erro na conferência | Entrou na 1.6.0 sem medida na prova |

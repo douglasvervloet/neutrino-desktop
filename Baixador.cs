@@ -7,7 +7,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
-namespace NeutrinoDesktop;
+namespace JuniorN;
 
 /// <summary>Baixa o motor e o modelo, um por vez e só quando a pessoa pede. Nada é usado antes de o SHA-256 conferir.</summary>
 public sealed class Baixador
@@ -25,7 +25,7 @@ public sealed class Baixador
     {
         _config = config;
         _motor = motor;
-        _http.DefaultRequestHeaders.UserAgent.ParseAdd("neutrino-desktop");
+        _http.DefaultRequestHeaders.UserAgent.ParseAdd("junior-n");
     }
 
     // Um pedaço de um arquivo maior: "Cabeca" é o que se escreve antes dele e "Inicio", onde ele começa no site
@@ -121,6 +121,8 @@ public sealed class Baixador
     // ---------- o próprio aplicativo ----------
 
     private static string PastaDoAplicativo => Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory);
+    // Quem vem do Neutrino Desktop continua com o nome de arquivo antigo, e os atalhos dele seguem valendo
+    private static string Programa => Environment.ProcessPath!;
     private static string? AppImage => Environment.GetEnvironmentVariable("APPIMAGE");
 
     /// <summary>O programa publicado sabe se trocar; rodando do código, não.</summary>
@@ -130,7 +132,7 @@ public sealed class Baixador
     public bool Reiniciar { get; private set; }
 
     /// <summary>Abre o aplicativo novo, que espera este fechar.</summary>
-    public static void AbrirONovo() => Process.Start(new ProcessStartInfo(AppImage ?? Path.Combine(PastaDoAplicativo, "Neutrino.exe"))
+    public static void AbrirONovo() => Process.Start(new ProcessStartInfo(AppImage ?? Programa)
     {
         ArgumentList = { "--depois-de", Environment.ProcessId.ToString() },
     });
@@ -157,7 +159,7 @@ public sealed class Baixador
     private async Task BaixarAplicativoAsync(CancellationToken cancelado)
     {
         bool windows = OperatingSystem.IsWindows();
-        var (arquivo, versao) = await UltimaVersaoAsync(Atualizacoes.ProjetoDoAplicativo, windows ? "Neutrino-windows.zip" : "Neutrino-x86_64.AppImage", cancelado);
+        var (arquivo, versao) = await UltimaVersaoAsync(Atualizacoes.ProjetoDoAplicativo, windows ? "JuniorN-windows.zip" : "JuniorN-x86_64.AppImage", cancelado);
         if (!windows)
         {
             string novo = await BaixarArquivoAsync(arquivo, AppImage! + "." + versao, cancelado);
@@ -171,10 +173,10 @@ public sealed class Baixador
         if (Directory.Exists(aberto))
             Directory.Delete(aberto, recursive: true);
         ZipFile.ExtractToDirectory(pacote, aberto);
-        string raiz = Path.GetDirectoryName(Directory.EnumerateFiles(aberto, "Neutrino.exe", SearchOption.AllDirectories).First())!;
+        string raiz = Path.GetDirectoryName(Directory.EnumerateFiles(aberto, "JuniorN.exe", SearchOption.AllDirectories).First())!;
         foreach (string vindo in Directory.EnumerateFiles(raiz, "*", SearchOption.AllDirectories))
         {
-            string destino = Path.Combine(PastaDoAplicativo, Path.GetRelativePath(raiz, vindo));
+            string nome = Path.GetRelativePath(raiz, vindo), destino = nome == "JuniorN.exe" ? Programa : Path.Combine(PastaDoAplicativo, nome);
             Directory.CreateDirectory(Path.GetDirectoryName(destino)!);
             if (File.Exists(destino))
                 File.Move(destino, destino + ".anterior", overwrite: true);

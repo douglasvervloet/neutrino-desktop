@@ -3,7 +3,7 @@ using System.Net.Http.Headers;
 using System.Text;
 using System.Text.RegularExpressions;
 
-namespace NeutrinoDesktop;
+namespace JuniorN;
 
 /// <summary>O que vai sair do computador, para a pessoa ver antes. "Topo" é a gravação mostrada: só ela e as de antes são enviadas.</summary>
 public sealed record EnvioAoGitHub(bool Ok, string Motivo, string Projeto = "", bool Publico = false, string Base = "", string Ramo = "", string Topo = "",
@@ -152,7 +152,7 @@ public sealed partial class Projeto
         try
         {
             using var pedido = new HttpRequestMessage(HttpMethod.Head, $"https://api.github.com/repos/{nome}");
-            pedido.Headers.UserAgent.Add(new ProductInfoHeaderValue("neutrino-desktop", "1"));
+            pedido.Headers.UserAgent.Add(new ProductInfoHeaderValue("junior-n", "1"));
             using var resposta = await Api.SendAsync(pedido, cancelado);
             return resposta.IsSuccessStatusCode;
         }

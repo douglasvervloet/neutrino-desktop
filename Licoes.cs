@@ -1,6 +1,6 @@
 using System.Text.RegularExpressions;
 
-namespace NeutrinoDesktop;
+namespace JuniorN;
 
 /// <summary>
 /// Uma regra curta tirada de um erro que foi consertado. O peso sobe quando o erro volta e quando a lição ajudou a consertá-lo;

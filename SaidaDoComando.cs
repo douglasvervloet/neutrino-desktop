@@ -1,7 +1,7 @@
 using System.Text;
 using System.Text.RegularExpressions;
 
-namespace NeutrinoDesktop;
+namespace JuniorN;
 
 /// <summary>O que interessa na saída de um comando que falhou: os erros, sem os avisos e sem repetir o mesmo erro em cada linha.</summary>
 public static partial class SaidaDoComando

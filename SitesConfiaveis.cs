@@ -1,4 +1,4 @@
-namespace NeutrinoDesktop;
+namespace JuniorN;
 
 /// <summary>Os sites em que o aplicativo pode pesquisar um erro com uma pasta aberta. A lista é da pessoa; cada um vale também para os endereços dentro dele.</summary>
 public static class SitesConfiaveis

@@ -117,7 +117,7 @@ async function mudarRegras() {
 
 async function gravarNoGit(c, m, titulo, sinal) {
   if (!c.pasta.git) return;
-  const texto = titulo.replace(/\s+/g, ' ').trim().slice(0, 72) || 'Mudanças do Neutrino';
+  const texto = titulo.replace(/\s+/g, ' ').trim().slice(0, 72) || 'Mudanças do Junior';
   const r = await mandar('/api/projeto/git_gravar', { pasta: c.pasta.caminho, pedido: m.pedido, texto }, sinal);
   if (r.ok && r.texto === 'nada') return;
   m.passos.push({ nome: 'git', oque: texto, ok: r.ok, saida: r.ok ? '' : r.texto });
@@ -169,7 +169,7 @@ async function enviarAoGitHub() {
   const d = $('envio'), vazio = !r.base, titulo = conversa ? conversa.titulo : r.gravacoes[0];
   $('envioProjeto').textContent = r.projeto;
   $('envioPublico').hidden = !r.publico;
-  $('envioRamo').value = r.ramo || 'neutrino/' + (simples(titulo).replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40).replace(/-+$/, '') || 'trabalho');
+  $('envioRamo').value = r.ramo || 'junior/' + (simples(titulo).replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40).replace(/-+$/, '') || 'trabalho');
   $('envioRamo').disabled = vazio;
   $('envioPedido').hidden = vazio;
   $('envioLista').textContent = `${t('Gravações')}: ${r.gravacoes.length}\n${r.gravacoes.map(g => '  ' + g).join('\n')}\n\n${t('Arquivos')}: ${r.arquivos.length}\n${r.arquivos.map(a => '  ' + a).join('\n')}`;

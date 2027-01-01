@@ -1,7 +1,7 @@
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
 
-namespace NeutrinoDesktop;
+namespace JuniorN;
 
 /// <summary>Monta, fora da pasta da pessoa, um programa que usa o código do projeto e roda o teste que o modelo escreveu.</summary>
 public static partial class TesteDeUso
@@ -15,11 +15,28 @@ public static partial class TesteDeUso
     // Não valem para o teste: o ícone e o nome são do programa, e um aviso não pode impedir de testar
     private static readonly string[] NaoCopiar = ["ApplicationIcon", "ApplicationManifest", "StartupObject", "AssemblyName", "TreatWarningsAsErrors", "GenerateDocumentationFile"];
 
+    [GeneratedRegex(@"\b(System\.IO\.)?File\.Delete\s*\(")]
+    private static partial Regex ApagarArquivo();
+
+    // O SQLite guarda o arquivo aberto depois de a conexão fechar, e o teste que apaga o próprio banco no fim pareceria falhar
+    private const string ApagarNoTeste = """
+        internal static class ApagarNoTeste
+        {
+            public static void Arquivo(string caminho)
+            {
+                foreach (string conexao in new[] { "Microsoft.Data.Sqlite.SqliteConnection, Microsoft.Data.Sqlite", "System.Data.SQLite.SQLiteConnection, System.Data.SQLite" })
+                    System.Type.GetType(conexao)?.GetMethod("ClearAllPools")?.Invoke(null, null);
+                System.IO.File.Delete(caminho);
+            }
+        }
+        """;
+
     /// <summary>Cria o projeto do teste na pasta dada: o mesmo .csproj, com os arquivos do projeto menos o que tem a entrada do programa.</summary>
     public static void Montar(string pasta, string csproj, IEnumerable<string> fontes, string codigo)
     {
-        CriarProjeto(pasta, csproj, fontes.Where(f => !TemEntrada(f)).Append("Teste.cs"));
-        File.WriteAllText(Path.Combine(pasta, "Teste.cs"), SemUsingInventado(codigo, csproj, fontes));
+        CriarProjeto(pasta, csproj, fontes.Where(f => !TemEntrada(f)).Append("Teste.cs").Append("ApagarNoTeste.cs"));
+        File.WriteAllText(Path.Combine(pasta, "Teste.cs"), ApagarArquivo().Replace(SemUsingInventado(codigo, csproj, fontes), "ApagarNoTeste.Arquivo("));
+        File.WriteAllText(Path.Combine(pasta, "ApagarNoTeste.cs"), ApagarNoTeste);
     }
 
     /// <summary>O programa inteiro, como ele é.</summary>

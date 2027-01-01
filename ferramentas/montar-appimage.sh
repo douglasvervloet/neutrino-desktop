@@ -7,21 +7,21 @@ pasta="$(readlink -f "$1")"; saida="$(readlink -f "$2")"; ferramenta="$(readlink
 raiz="$(dirname "$(dirname "$(readlink -f "$0")")")"
 # No disco do Linux: o /mnt/<letra> do WSL não guarda o bit de execução
 trabalho="$(mktemp -d)"; trap 'rm -rf "$trabalho"' EXIT
-appdir="$trabalho/Neutrino.AppDir"
+appdir="$trabalho/JuniorN.AppDir"
 mkdir -p "$appdir/usr/bin"
-cp "$pasta"/{Neutrino,*.so} "$appdir/usr/bin/"
-chmod +x "$appdir/usr/bin/Neutrino"
-cp "$raiz/neutrino.png" "$appdir/neutrino.png"
-ln -s neutrino.png "$appdir/.DirIcon"
-ln -s usr/bin/Neutrino "$appdir/AppRun"
-cat > "$appdir/neutrino.desktop" <<'FIM'
+cp "$pasta"/{JuniorN,*.so} "$appdir/usr/bin/"
+chmod +x "$appdir/usr/bin/JuniorN"
+cp "$raiz/junior.png" "$appdir/junior.png"
+ln -s junior.png "$appdir/.DirIcon"
+ln -s usr/bin/JuniorN "$appdir/AppRun"
+cat > "$appdir/junior.desktop" <<'FIM'
 [Desktop Entry]
 Type=Application
-Name=Neutrino
-Comment=Converse com o Neutrino-2 no próprio computador
-Exec=Neutrino
-Icon=neutrino
-StartupWMClass=Neutrino
+Name=Junior N
+Comment=Converse e programe com o Neutrino-2 no próprio computador
+Exec=JuniorN
+Icon=junior
+StartupWMClass=JuniorN
 Categories=Utility;
 Terminal=false
 FIM

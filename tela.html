@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Neutrino</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23d97757' stroke-width='1.8'><ellipse cx='12' cy='12' rx='10' ry='4'/><ellipse cx='12' cy='12' rx='10' ry='4' transform='rotate(60 12 12)'/><ellipse cx='12' cy='12' rx='10' ry='4' transform='rotate(120 12 12)'/></svg>">
+<title>Junior N</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'><rect width='256' height='256' rx='56' fill='%2323475e'/><rect x='30' y='42' width='196' height='172' rx='48' fill='%23f4f0e6'/><circle cx='202' cy='54' r='34' fill='%2323475e'/><circle cx='202' cy='54' r='21' fill='%23f5b83d'/><path d='M94.9 80.9L70.9 104.9A10 10 0 0 0 70.9 119.1L94.9 143.1A10 10 0 0 0 109.1 128.9L92.1 112L109.1 95.1A10 10 0 0 0 94.9 80.9Z' fill='%2323475e'/><path d='M161.1 80.9L185.1 104.9A10 10 0 0 1 185.1 119.1L161.1 143.1A10 10 0 0 1 146.9 128.9L163.9 112L146.9 95.1A10 10 0 0 1 161.1 80.9Z' fill='%2323475e'/><path d='M104 164A34 34 0 0 0 152 164A9 9 0 0 1 164.8 176.8A52 52 0 0 1 91.2 176.8A9 9 0 0 1 104 164Z' fill='%2323475e'/></svg>">
 <style>
   :root {
     --fundo: #faf9f5; --lateral: #f3f1e9; --caixa: #ffffff; --balao: #ece9df; --realce: #e6e2d6;
@@ -90,7 +90,7 @@
   .coluna { width: 100%; max-width: 768px; margin: 0 auto; padding: 0 24px; }
   #msgs .coluna { padding-top: 12px; padding-bottom: 28px; }
   .saudacao { display: none; text-align: center; font: 400 36px/1.2 var(--serifa); margin: 0 24px 28px; }
-  .saudacao svg { width: 32px; height: 32px; color: var(--marca); vertical-align: -5px; margin-right: 12px; }
+  .saudacao svg { width: 36px; height: 36px; vertical-align: -5px; margin-right: 12px; }
   .vazia .conversa { justify-content: center; }
   .vazia .topo { position: absolute; top: 0; left: 0; right: 0; }
   .vazia .msgs { display: none; }
@@ -185,7 +185,8 @@
   .passos { margin-bottom: 12px; font-size: 13.5px; color: var(--apagado); }
   .passo { display: flex; align-items: center; gap: 8px; min-height: 26px; }
   .passo svg { width: 15px; height: 15px; }
-  .passo.falhou { color: var(--erro); }
+  .passo.falhou { color: var(--erro); } .passo.passou { color: var(--escreve); }
+  .credito { margin-right: auto; align-self: center; color: var(--apagado); }
   .passos pre { margin: 2px 0 8px 23px; padding: 8px 12px; max-height: 220px; overflow: auto; border: 1px solid var(--borda); border-radius: 8px; background: var(--codigo); font-size: 12.5px; white-space: pre-wrap; }
   .passos .ligado { margin-left: -8px; }
   .mudancas { margin: 4px 0 8px; }
@@ -279,7 +280,7 @@
 <body>
 <div class="app vazia" id="app">
   <aside class="lateral">
-    <div class="cabeca"><span class="marca">Neutrino</span><button class="so" id="btnRecolher" title="Recolher" aria-label="Recolher a barra lateral" data-i="lateral"></button></div>
+    <div class="cabeca"><span class="marca" translate="no">Junior N</span><button class="so" id="btnRecolher" title="Recolher" aria-label="Recolher a barra lateral" data-i="lateral"></button></div>
     <button class="acao" id="btnNova" title="Ctrl+Shift+O" data-i="mais"><span>Nova conversa</span></button>
     <label class="busca" data-i="lupa"><input id="busca" placeholder="Buscar" aria-label="Buscar conversas" title="Ctrl+K"></label>
     <nav class="lista" id="lista" aria-label="Conversas"></nav>
@@ -364,7 +365,7 @@
     <label class="ia-chave" title="Fica só neste computador, fora do neutrino.json">Chave<input type="password" id="iaChave" autocomplete="off" spellcheck="false"></label>
     <label class="ia-chave" title="O nome do modelo na API. Vazio volta ao de costume">Modelo<input id="iaModelo" autocomplete="off" spellcheck="false"></label>
     <label title="Envia uma frase curta para ver se responde"><span class="corta" id="iaTeste"></span><button type="button" id="btnIaTestar" data-i="tocar">Testar</button></label></section>
-  <div><button value="nao" data-i="nao">Fechar</button></div></form></dialog>
+  <div><small class="credito" translate="no">Powered by Neutrino, Fermion Research</small><button value="nao" data-i="nao">Fechar</button></div></form></dialog>
 <dialog id="envio"><form method="dialog"><b>Enviar ao GitHub</b>
   <label><span class="corta" id="envioProjeto"></span><span id="envioPublico">público</span></label>
   <label title="O nome do ramo no GitHub; o principal não muda">Ramo<input id="envioRamo" autocomplete="off" spellcheck="false"></label>
@@ -441,7 +442,7 @@ const DESENHOS = {
   lua: 'M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z'
 };
 const icone = nome => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${DESENHOS[nome]}"/></svg>`;
-const MARCA = '<svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="12" rx="10" ry="4"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(120 12 12)"/></svg>';
+const MARCA = '<svg viewBox="0 0 256 256" aria-hidden="true"><g stroke="none"><rect width="256" height="256" rx="56" fill="#23475e"/><rect x="30" y="42" width="196" height="172" rx="48" fill="#f4f0e6"/><circle cx="202" cy="54" r="34" fill="#23475e"/><circle cx="202" cy="54" r="21" fill="#f5b83d"/><path d="M94.9 80.9L70.9 104.9A10 10 0 0 0 70.9 119.1L94.9 143.1A10 10 0 0 0 109.1 128.9L92.1 112L109.1 95.1A10 10 0 0 0 94.9 80.9Z" fill="#23475e"/><path d="M161.1 80.9L185.1 104.9A10 10 0 0 1 185.1 119.1L161.1 143.1A10 10 0 0 1 146.9 128.9L163.9 112L146.9 95.1A10 10 0 0 1 161.1 80.9Z" fill="#23475e"/><path d="M104 164A34 34 0 0 0 152 164A9 9 0 0 1 164.8 176.8A52 52 0 0 1 91.2 176.8A9 9 0 0 1 104 164Z" fill="#23475e"/></g></svg>';
 document.querySelectorAll('[data-i]').forEach(e => e.insertAdjacentHTML('afterbegin', icone(e.dataset.i)));
 
 function recado(texto, erro) {
@@ -591,7 +592,7 @@ function atualizarResposta(m) {
   m.el.classList.toggle('escrevendo', agora);
   pensou.hidden = !agora && !m.reasoning;
   pensou.classList.toggle('agora', !m.content);
-  pensou.querySelector('span').textContent = agora && !m.content ? (L.resfriando ? 'Resfriando a placa…' : m.resumindo ? 'Resumindo a conversa…' : L.estado === 'pronto' ? 'Pensando…' : 'Ligando o Neutrino…')
+  pensou.querySelector('span').textContent = agora && !m.content ? (L.resfriando ? 'Resfriando a placa…' : m.resumindo ? 'Resumindo a conversa…' : L.estado === 'pronto' ? 'Pensando…' : 'Ligando o Junior…')
     : m.pensou ? `Pensou por ${m.pensou} s` : 'Raciocínio';
   pensou.querySelector('.corpo').textContent = m.reasoning || '';
   m.el.querySelector('.md').innerHTML = markdown(m.content);
@@ -612,7 +613,8 @@ function mostrarPassos(m, agora) {
   if (agora && passos.length && mudou(passos.at(-1))) recarregarArquivo();
   el.innerHTML = passos.map(p => {
     const [desenho, nome] = PASSOS[p.nome] || ['nao', p.nome];
-    return `<div class="passo${p.ok ? '' : ' falhou'}">${icone(p.ok ? desenho : 'nao')}<span class="corta"><span>${nome}</span> <span translate="no">${esc(p.oque)}</span><span>${p.ok ? p.nome === 'conferir' ? ': passou' : '' : p.nome === 'conferir' ? ': falhou' : ': ' + esc(p.saida)}</span></span></div>`
+    const provou = p.ok && ['conferir', 'testar', 'rodar', 'usar_telas'].includes(p.nome);
+    return `<div class="passo${provou ? ' passou' : p.ok ? '' : ' falhou'}">${icone(provou ? 'sim' : p.ok ? desenho : 'nao')}<span class="corta"><span>${nome}</span> <span translate="no">${esc(p.oque)}</span><span>${p.ok ? provou ? ': passou' : '' : p.nome === 'conferir' ? ': falhou' : ': ' + esc(p.saida)}</span></span></div>`
       + (p.nome === 'conferir' && !p.ok ? `<pre>${esc(p.saida)}</pre>` : '');
   }).join('') + (!agora && mudados.length ? `<button class="ligado mudancas-ver"${desfeito ? ' disabled' : ''}>${icone('folha')}Ver mudanças</button> <button class="ligado desfazer"${desfeito ? ' disabled' : ''}>${icone('voltar')}${desfeito ? 'Desfeito' : 'Desfazer'}</button><div class="mudancas"></div>` : '') + relatorio(m, agora);
 }
@@ -678,7 +680,7 @@ function mostrarConversa() {
   const c = L.atual;
   $('app').classList.toggle('vazia', !c);
   $('titulo').textContent = c ? c.titulo : '';
-  document.title = c ? c.titulo + ' - Neutrino' : 'Neutrino';
+  document.title = c ? c.titulo + ' - Junior N' : 'Junior N';
   $('coluna').replaceChildren(...(c ? c.mensagens.map(criarMensagem) : []));
   marcarResumo();
   mostrarEspera();
@@ -697,7 +699,7 @@ function saudar() {
 
 async function mandar(url, dados, sinal) {
   const r = await fetch(url, { method: 'POST', signal: sinal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(dados || {}) });
-  if (!r.ok) throw new Error('O Neutrino não respondeu.');
+  if (!r.ok) throw new Error('O Junior não respondeu.');
   return r.json();
 }
 
@@ -766,7 +768,7 @@ function renomear(c) {
     if (gravar && novo && novo !== c.titulo) {
       c.titulo = novo;
       salvar(c);
-      if (c === L.atual) { $('titulo').textContent = novo; document.title = novo + ' - Neutrino'; }
+      if (c === L.atual) { $('titulo').textContent = novo; document.title = novo + ' - Junior N'; }
     }
     renderLista();
   };
@@ -780,7 +782,7 @@ function renomear(c) {
 
 function exportar(c) {
   const partes = c.mensagens.filter(m => m.content || (m.attachments || []).length).map(m => m.role === 'user'
-    ? `## ${L.pessoa || t('Você')}\n\n${[m.content, ...(m.attachments || []).map(a => `*${t('Arquivo')}: ${a.name}*`)].filter(Boolean).join('\n\n')}` : `## Neutrino\n\n${m.content}`);
+    ? `## ${L.pessoa || t('Você')}\n\n${[m.content, ...(m.attachments || []).map(a => `*${t('Arquivo')}: ${a.name}*`)].filter(Boolean).join('\n\n')}` : `## Junior N\n\n${m.content}`);
   mandar('/api/exportar', { nome: c.titulo, conteudo: `# ${c.titulo}\n\n${partes.join('\n\n')}\n` }).catch(() => recado('Não foi possível exportar.', true));
 }
 
@@ -985,10 +987,10 @@ async function esperarPronto(sinal) {
     sinal.throwIfAborted();
     if (L.estado === 'ocupado') throw new Error(L.motivo);
     if (L.estado === 'desligado') {
-      if (pediu) throw new Error('O Neutrino não ligou.');
+      if (pediu) throw new Error('O Junior não ligou.');
       pediu = true;
       const j = await (await fetch('/api/ligar', { method: 'POST' })).json();
-      if (!j.ok) throw new Error(j.motivo || 'O Neutrino não ligou.');
+      if (!j.ok) throw new Error(j.motivo || 'O Junior não ligou.');
     }
     await new Promise(r => setTimeout(r, 700));
     await lerEstado();
@@ -1966,7 +1968,7 @@ async function lerEstado() {
     if (L.resfriando) $('memoria').textContent = 'Volta aos 78 °C';
   } catch (e) {
     L.estado = 'fechado';
-    $('memoria').textContent = 'Abra o Neutrino de novo';
+    $('memoria').textContent = 'Abra o Junior de novo';
   }
   $('memoria').title = $('memoria').textContent;
   const resfriando = L.resfriando && L.estado === 'pronto';
@@ -2011,7 +2013,7 @@ async function pedirDownload(id) {
   try {
     const j = await (await fetch('/api/downloads/' + id, { method: 'POST' })).json();
     if (!j.ok) recado(j.motivo, true);
-  } catch (e) { recado('Sem conexão com o Neutrino.', true); }
+  } catch (e) { recado('Sem conexão com o Junior.', true); }
   lerEstado();
 }
 
@@ -2022,7 +2024,7 @@ async function trocarMotor(nome, atual) {
   try {
     const j = await (await fetch('/api/motores/' + encodeURIComponent(nome), { method: 'POST' })).json();
     if (!j.ok) recado(j.motivo, true);
-  } catch (e) { recado('Sem conexão com o Neutrino.', true); }
+  } catch (e) { recado('Sem conexão com o Junior.', true); }
   lerEstado();
 }
 
@@ -2253,7 +2255,7 @@ async function mudarEnergia(acao) {
   try {
     const j = await (await fetch('/api/' + acao, { method: 'POST' })).json();
     if (!j.ok) recado(j.motivo, true);
-  } catch (e) { recado('Sem conexão com o Neutrino.', true); }
+  } catch (e) { recado('Sem conexão com o Junior.', true); }
   lerEstado();
 }
 $('btnIniciar').onclick = () => mudarEnergia(L.resfriando ? 'continuar' : 'ligar');

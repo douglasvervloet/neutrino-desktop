@@ -5,7 +5,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
-namespace NeutrinoDesktop;
+namespace JuniorN;
 
 /// <summary>Uma IA de fora: o programa dela, se instalado, e o modelo que a chave usa.</summary>
 public sealed record OutraIa(string Id, string Nome, string Programa, string Modelo);

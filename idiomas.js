@@ -11,7 +11,7 @@ const TEXTOS = {
   'Placa de vídeo': ['Graphics card', 'Tarjeta gráfica'], 'Iniciar': ['Start', 'Iniciar'], 'Carregar na placa': ['Load on the card', 'Cargar en la tarjeta'], 'Parar': ['Stop', 'Detener'], 'Liberar a placa': ['Free the card', 'Liberar la tarjeta'],
   'Continuar': ['Continue', 'Continuar'], 'Continuar sem esperar': ['Continue without waiting', 'Continuar sin esperar'], 'Motor': ['Engine', 'Motor'],
   'Desligado': ['Off', 'Apagado'], 'Ligando…': ['Starting…', 'Iniciando…'], 'Pronto': ['Ready', 'Listo'], 'Placa ocupada': ['Card busy', 'Tarjeta ocupada'], 'Sem conexão': ['Disconnected', 'Sin conexión'], 'Resfriando': ['Cooling down', 'Enfriando'],
-  'Volta aos 78 °C': ['Resumes at 78 °C', 'Vuelve a los 78 °C'], 'Abra o Neutrino de novo': ['Open Neutrino again', 'Abre Neutrino de nuevo'],
+  'Volta aos 78 °C': ['Resumes at 78 °C', 'Vuelve a los 78 °C'], 'Abra o Junior de novo': ['Open Junior again', 'Abre Junior de nuevo'],
   'Atualizações': ['Updates', 'Actualizaciones'], 'atualizar agora': ['update now', 'actualizar ahora'], 'versão nova': ['new version', 'versión nueva'], 'em dia': ['up to date', 'al día'], 'não conferido': ['not checked', 'sin comprobar'], 'Verificar agora': ['Check now', 'Comprobar ahora'],
   'Instruções': ['Instructions', 'Instrucciones'], 'Instruções para toda conversa': ['Instructions for every chat', 'Instrucciones para todos los chats'],
   'Copiar diagnóstico': ['Copy diagnostics', 'Copiar diagnóstico'], 'Cancelar o download': ['Cancel the download', 'Cancelar la descarga'],
@@ -43,7 +43,7 @@ const TEXTOS = {
   'Ver o plano antes': ['See the plan first', 'Ver el plan antes'], 'Gravar no Git': ['Commit to Git', 'Guardar en Git'], 'Plano': ['Plan', 'Plan'], 'Começar': ['Start', 'Empezar'], 'Veja o plano': ['See the plan', 'Mira el plan'],
 
   // resposta
-  'Copiar': ['Copy', 'Copiar'], 'Editar': ['Edit', 'Editar'], 'Refazer': ['Redo', 'Rehacer'], 'texto': ['text', 'texto'], 'Pensando…': ['Thinking…', 'Pensando…'], 'Ligando o Neutrino…': ['Starting Neutrino…', 'Iniciando Neutrino…'],
+  'Copiar': ['Copy', 'Copiar'], 'Editar': ['Edit', 'Editar'], 'Refazer': ['Redo', 'Rehacer'], 'texto': ['text', 'texto'], 'Pensando…': ['Thinking…', 'Pensando…'], 'Ligando o Junior…': ['Starting Junior…', 'Iniciando Junior…'],
   'Resfriando a placa…': ['Cooling the card…', 'Enfriando la tarjeta…'], 'Resumindo a conversa…': ['Summarizing the chat…', 'Resumiendo el chat…'],
   'Pediu ajuda ao': ['Asked for help from', 'Pidió ayuda a'], 'Você disse:': ['You said:', 'Dijiste:'], 'Gravou no Git:': ['Committed to Git:', 'Guardó en Git:'], 'Viu o modelo de tela:': ['Read the screen template:', 'Vio el modelo de pantalla:'],
   'Planejou': ['Planned', 'Planificó'], 'Revisou': ['Reviewed', 'Revisó'], 'Conferiu o item:': ['Checked the item:', 'Comprobó el punto:'], 'Etapa': ['Step', 'Etapa'], 'Anotou:': ['Noted:', 'Anotó:'], 'Anotou a lição:': ['Noted the lesson:', 'Anotó la lección:'],
@@ -73,7 +73,7 @@ const TEXTOS = {
   'Aos 70% do que cabe, o começo da conversa vira um resumo, e ela continua sem recomeçar': ['At 70% of what fits, the start of the chat becomes a summary, and it goes on without restarting', 'Al 70% de lo que cabe, el comienzo del chat se vuelve un resumen, y sigue sin reiniciarse'],
   'Avisar quando terminar': ['Notify when finished', 'Avisar al terminar'],
   'Mostra uma notificação quando a resposta fica pronta e a janela não está na frente': ['Shows a notification when the answer is ready and the window is not in front', 'Muestra una notificación cuando la respuesta está lista y la ventana no está al frente'],
-  'Versão nova': ['New version', 'Versión nueva'], 'Agora não': ['Not now', 'Ahora no'], 'Atualizar': ['Update', 'Actualizar'], 'Avisar de versão nova ao abrir': ['Tell me about new versions on start', 'Avisar de versión nueva al abrir'],
+  'passou': ['passed', 'pasó'], 'Versão nova': ['New version', 'Versión nueva'], 'Agora não': ['Not now', 'Ahora no'], 'Atualizar': ['Update', 'Actualizar'], 'Avisar de versão nova ao abrir': ['Tell me about new versions on start', 'Avisar de versión nueva al abrir'],
   'Se saiu versão nova do aplicativo ou do motor, pergunta se pode atualizar': ['If there is a new version of the app or the engine, asks whether to update', 'Si hay una versión nueva de la aplicación o del motor, pregunta si puede actualizar'],
   'Pausar com a placa quente': ['Pause when the card is hot', 'Pausar con la tarjeta caliente'],
   'Com 87 °C por 30 segundos, o motor para; aos 78 °C, continua de onde estava': ['At 87 °C for 30 seconds the engine stops; at 78 °C it continues where it was', 'Con 87 °C durante 30 segundos, el motor se detiene; a los 78 °C, sigue donde estaba'],
@@ -100,8 +100,8 @@ const TEXTOS = {
   'Erro:': ['Error:', 'Error:'], 'O que já foi tentado:': ['What was already tried:', 'Lo que ya se intentó:'],
 
   // recados
-  'Espere a resposta terminar.': ['Wait for the answer to finish.', 'Espera a que termine la respuesta.'], 'O Neutrino não respondeu.': ['Neutrino did not answer.', 'Neutrino no respondió.'], 'O Neutrino não ligou.': ['Neutrino did not start.', 'Neutrino no se inició.'], 'O Neutrino está desligado': ['Neutrino is off', 'Neutrino está apagado'],
-  'Sem conexão com o Neutrino.': ['No connection to Neutrino.', 'Sin conexión con Neutrino.'], 'A conversa não foi salva.': ['The chat was not saved.', 'El chat no se guardó.'], 'As instruções não foram salvas.': ['The instructions were not saved.', 'Las instrucciones no se guardaron.'], 'Não foi possível exportar.': ['Could not export.', 'No se pudo exportar.'],
+  'Espere a resposta terminar.': ['Wait for the answer to finish.', 'Espera a que termine la respuesta.'], 'O Junior não respondeu.': ['Junior did not answer.', 'Junior no respondió.'], 'O Junior não ligou.': ['Junior did not start.', 'Junior no se inició.'], 'O Junior está desligado': ['Junior is off', 'Junior está apagado'],
+  'Sem conexão com o Junior.': ['No connection to Junior.', 'Sin conexión con Junior.'], 'A conversa não foi salva.': ['The chat was not saved.', 'El chat no se guardó.'], 'As instruções não foram salvas.': ['The instructions were not saved.', 'Las instrucciones no se guardaron.'], 'Não foi possível exportar.': ['Could not export.', 'No se pudo exportar.'],
   'Não foi possível copiar.': ['Could not copy.', 'No se pudo copiar.'], 'Não foi possível ler as conversas.': ['Could not read the chats.', 'No se pudieron leer los chats.'], 'Diagnóstico copiado.': ['Diagnostics copied.', 'Diagnóstico copiado.'],
   'A conversa ficou longa demais. Comece outra.': ['The chat got too long. Start another one.', 'El chat quedó demasiado largo. Empieza otro.'], 'O modelo não escreveu o resumo.': ['The model did not write the summary.', 'El modelo no escribió el resumen.'],
   'Com uma pasta aberta, a internet fica desligada.': ['With a folder open, web search stays off.', 'Con una carpeta abierta, internet queda desactivado.'], 'Editando: a conversa recomeça desta pergunta. Esc cancela.': ['Editing: the chat restarts from this question. Esc cancels.', 'Editando: el chat se reinicia desde esta pregunta. Esc cancela.'],

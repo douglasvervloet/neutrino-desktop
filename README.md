@@ -1,4 +1,8 @@
-# Neutrino Desktop
+# Junior N
+
+> Seu desenvolvedor júnior local: planeja, programa e testa na sua placa de vídeo, e chama você quando trava.
+
+**Powered by Neutrino, Fermion Research.** Este projeto não é oficial da Fermion. Até a versão 1.9.0 ele se chamava Neutrino Desktop.
 
 Janela para conversar com o Neutrino-2 no próprio computador, no Windows e no Linux. Liga o modelo sozinha ao enviar a primeira mensagem e o desliga ao fechar.
 
@@ -6,7 +10,7 @@ Janela para conversar com o Neutrino-2 no próprio computador, no Windows e no L
 - **Programar numa pasta**: escolha a pasta e peça. O modelo lê e grava os arquivos dela; ao terminar, o programa roda o comando da pasta (como `dotnet test`) e devolve o erro para ele corrigir, até 10 vezes ou até o mesmo erro voltar três vezes seguidas. A conferência é opcional: um clique no comando liga ou desliga. **Ver mudanças** mostra o que saiu e o que entrou em cada arquivo, para manter ou desfazer um a um; **Desfazer** volta todos. Num projeto grande ele procura por palavra e lê só o trecho. O comando roda no seu computador com as suas permissões, sobre código escrito pelo modelo: use numa pasta sua e revise o resultado, inclusive os testes que ele escreve.
 - **Etapas**: um pedido grande numa pasta (ou que cita um arquivo com o enunciado) vira uma lista de itens e até 8 etapas. Ele faz uma por vez, confere e anota o que ficou pronto. No fim, um revisor em conversa separada confere item por item: só aprova mostrando a linha do código, e o que faltar volta para ser feito. Se parar no meio, escreva `continue`.
 - **Orientar**: escreva durante o trabalho; o recado entra no próximo passo. Com o relógio (ou Ctrl+Enter), o pedido fica na fila e começa quando o atual acabar; depois de um erro, a fila espera você.
-- **Opções da pasta** (os três pontos): mudar o comando, ver e corrigir o plano antes de começar, gravar no Git cada etapa pronta (só os arquivos que o modelo mudou), **enviar ao GitHub** e escrever as regras da pasta, num `NEUTRINO.md` lido em todo pedido (um `AGENTS.md` que já exista também serve).
+- **Opções da pasta** (os três pontos): mudar o comando, ver e corrigir o plano antes de começar, gravar no Git cada etapa pronta (só os arquivos que o modelo mudou), **enviar ao GitHub** e escrever as regras da pasta, num `JUNIOR.md` lido em todo pedido (um `AGENTS.md` que já exista também serve).
 - **Corrigir apontando**: em Ver mudanças, clique numa linha e diga o que mudar. Na foto de uma tela, clique no defeito: o modelo recebe o nome do controle e, com o leitor de fotos, a foto marcada.
 - **Editor**: abre os arquivos da pasta ao lado da conversa, com cores. Selecione um trecho para pedir uma mudança só nele. O modelo fica sabendo do que você salvou, e nada é gravado por cima de um arquivo que mudou no disco.
 - **Programas de console** (.NET): com a opção Abrir, ele roda uma cópia com os argumentos, os arquivos e as respostas de cada caso e compara a saída com a que o pedido exige.
@@ -24,7 +28,7 @@ Janela para conversar com o Neutrino-2 no próprio computador, no Windows e no L
 - **Círculo da conversa**: enche conforme a conversa ocupa a memória do modelo. Clique nele para ver os números e compactar: o começo vira um resumo, e a última pergunta e a resposta ficam inteiras. Passando de 70%, isso acontece sozinho.
 - **Configurações** (Ctrl+,): uma chave para cada recurso. Veja a [lista completa](#configurações).
 - **GitHub**: o botão da pasta baixa um projeto (`dono/projeto`) e as opções da pasta enviam o trabalho. Antes, você vê cada gravação e arquivo que vai sair; o envio é num ramo à parte, nunca no principal, e abre o pedido de mudança preenchido para você confirmar no site. Usa a conta do Git do computador; o aplicativo não guarda senha.
-- **Ajuda de outra IA**: se o Neutrino trava no mesmo erro, pode perguntar ao Claude, ao GPT ou ao Gemini. Desligada de início. Vão só o erro e as últimas mudanças, num texto que você vê, pode mudar ou recusar.
+- **Ajuda de outra IA**: se o Junior trava no mesmo erro, pode perguntar ao Claude, ao GPT ou ao Gemini. Desligada de início. Vão só o erro e as últimas mudanças, num texto que você vê, pode mudar ou recusar.
 - **Placa quente**: com 87 °C ou mais por 30 segundos, o motor para onde está e continua sozinho aos 78 °C, sem perder a resposta. **Continuar** segue sem esperar.
 - **Diagnóstico**: no menu do estado, copia a placa, a memória e a velocidade das últimas respostas, sem conversas nem caminhos.
 - **Instruções**: um texto que vale para toda conversa.
@@ -71,8 +75,8 @@ Abra pelo botão ao lado do lápis ou com Ctrl+vírgula. Cada opção vale na ho
 **[Baixar a versão mais nova](../../releases/latest)**
 
 1. Precisa de uma placa NVIDIA da série RTX 30 com 6 GB ou mais, do driver atualizado e de uns 6 GB livres no disco.
-2. **Windows**: extraia o `Neutrino-windows.zip` numa pasta sua (fora de `Arquivos de Programas`) e abra o `Neutrino.exe`. O aviso de programa desconhecido aparece porque ele não é assinado.
-   **Linux**: ponha o `Neutrino-x86_64.AppImage` numa pasta só dele, marque como executável e abra. Precisa do WebKitGTK (Ubuntu: `sudo apt install libwebkit2gtk-4.1-0`).
+2. **Windows**: extraia o `JuniorN-windows.zip` numa pasta sua (fora de `Arquivos de Programas`) e abra o `JuniorN.exe`. O aviso de programa desconhecido aparece porque ele não é assinado.
+   **Linux**: ponha o `JuniorN-x86_64.AppImage` numa pasta só dele, marque como executável e abra. Precisa do WebKitGTK (Ubuntu: `sudo apt install libwebkit2gtk-4.1-0`).
 3. Clique no estado, no pé da barra lateral, e escolha **Baixar o motor** e depois **Baixar o modelo** (4,8 GB).
 4. Escreva. A primeira mensagem liga o modelo, em uns 10 segundos.
 
@@ -88,9 +92,9 @@ Numa RTX 3060 de 6 GB, com a placa livre:
 
 Trocar de um para o outro abre o motor de novo na próxima pergunta, e ele relê a conversa: uns 80 segundos para 60 mil tokens. Se outro programa tomar a placa no meio do uso, a escrita fica mais lenta até a pergunta seguinte, quando o aplicativo abre o motor de novo.
 
-Uma versão nova sai sozinha: basta mudar o `<Version>` do `NeutrinoDesktop.csproj` no `main`.
+Uma versão nova sai sozinha: basta mudar o `<Version>` do `JuniorN.csproj` no `main`.
 
-## Usar o Neutrino em outros programas
+## Usar o Junior em outros programas
 
 Com o motor ligado (**Iniciar**), qualquer programa deste computador que aceite um servidor no formato da OpenAI pode usar o modelo:
 
@@ -124,7 +128,7 @@ O `neutrino.json`, ao lado do executável, guarda os motores e os componentes (v
 
 ```bash
 dotnet publish -c Release -r linux-x64 --self-contained true -p:PublishSingleFile=true -p:EnableSingleFileAnalyzer=false -p:DebugType=none -o saida/linux
-bash ferramentas/montar-appimage.sh saida/linux saida/Neutrino-x86_64.AppImage appimagetool-x86_64.AppImage
+bash ferramentas/montar-appimage.sh saida/linux saida/JuniorN-x86_64.AppImage appimagetool-x86_64.AppImage
 ```
 
 Para usar: `sudo apt install libwebkit2gtk-4.1-0`.
@@ -167,7 +171,8 @@ Para usar: `sudo apt install libwebkit2gtk-4.1-0`.
 | `fontes/` | Hanken Grotesk e Source Serif 4, com a licença OFL de cada uma |
 | `pessoa.js` | Orientar, fila, plano, regras, comentários, fotos e editor |
 | `ferramentas/montar-appimage.sh` | Monta o pacote do Linux |
-| `ferramentas/icone.ps1` | Desenha o ícone |
+| `junior.svg` | O ícone |
+| `ferramentas/icone.ps1` | Gera o `junior.ico` e o `junior.png` a partir dele |
 
 ## De quem é cada parte
 

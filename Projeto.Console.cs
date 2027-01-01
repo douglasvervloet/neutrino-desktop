@@ -4,7 +4,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 
-namespace NeutrinoDesktop;
+namespace JuniorN;
 
 /// <summary>Roda uma cópia de um programa de console (.NET) com os argumentos, o que seria digitado e os arquivos de cada caso, e compara o que saiu.</summary>
 public sealed partial class Projeto

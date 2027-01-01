@@ -9,7 +9,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Logging;
 
-namespace NeutrinoDesktop;
+namespace JuniorN;
 
 /// <summary>
 /// A página da web de um projeto: descobre como ela se abre, liga uma cópia sem os dados da pessoa, mede o que aparece

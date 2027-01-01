@@ -3,7 +3,7 @@ using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Text.Json;
 
-namespace NeutrinoDesktop;
+namespace JuniorN;
 
 /// <summary>A placa agora: memória, uso (%) e temperatura (°C). Total 0 quando não há leitura.</summary>
 public sealed record LeituraDaPlaca(int UsadaMb, int TotalMb, int? Uso, int? Graus, string Modelo = "");
@@ -166,7 +166,7 @@ public sealed class Motor(Configuracao config)
         {
             if (Vivo)
                 return "";
-            _soOSimples |= NaoAbriu;
+            _soOSimples = NaoAbriu;      // vale só para esta vez: a próxima tenta a memória toda de novo
             _ajuste = null;
             var placa = await LerPlacaAsync();
             if (!Cabe(placa))
@@ -322,7 +322,7 @@ public sealed class Motor(Configuracao config)
     {
         var placa = await LerPlacaAsync();
         string versao = typeof(Motor).Assembly.GetName().Version!.ToString(3), registro = Path.Combine(Configuracao.Pasta, "motor.log");
-        var linhas = new List<string> { $"Neutrino Desktop {versao} · {RuntimeInformation.OSDescription} · motor {config.Motor.Nome}", $"Placa: {placa.Modelo}, {placa.UsadaMb} de {placa.TotalMb} MB, {placa.Uso}%, {placa.Graus} °C" };
+        var linhas = new List<string> { $"Junior N {versao} · {RuntimeInformation.OSDescription} · motor {config.Motor.Nome}", $"Placa: {placa.Modelo}, {placa.UsadaMb} de {placa.TotalMb} MB, {placa.Uso}%, {placa.Graus} °C" };
         if (File.Exists(registro))
         {
             await using var aberto = new FileStream(registro, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);

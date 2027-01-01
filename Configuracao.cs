@@ -1,7 +1,7 @@
 using System.Text.Encodings.Web;
 using System.Text.Json;
 
-namespace NeutrinoDesktop;
+namespace JuniorN;
 
 /// <summary>Um motor que o aplicativo sabe abrir. Nos argumentos e no ambiente valem {pasta}, {modelo}, {porta}, {contexto} e {kv}.</summary>
 public sealed class MotorConfigurado
@@ -85,7 +85,7 @@ public sealed class Configuracao
     public List<PastaDeProjeto> Pastas { get; set; } = [];
     public List<Licao> Licoes { get; set; } = [];
 
-    public List<string> SitesConfiaveis { get; set; } = NeutrinoDesktop.SitesConfiaveis.Padrao();
+    public List<string> SitesConfiaveis { get; set; } = JuniorN.SitesConfiaveis.Padrao();
     public int Porta { get; set; } = 8100;
     public int PortaDoMotor { get; set; } = 8098;
 

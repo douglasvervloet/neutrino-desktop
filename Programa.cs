@@ -5,7 +5,7 @@ using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Themes.Fluent;
 using Avalonia.Threading;
 
-namespace NeutrinoDesktop;
+namespace JuniorN;
 
 public static class Programa
 {

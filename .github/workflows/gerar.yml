@@ -27,7 +27,7 @@ jobs:
         shell: pwsh
         run: |
           Copy-Item saida/windows conferir -Recurse
-          $programa = Start-Process conferir/Neutrino.exe -PassThru
+          $programa = Start-Process conferir/JuniorN.exe -PassThru
           curl.exe -sf --retry 20 --retry-delay 1 --retry-all-errors http://127.0.0.1:8100/api/downloads
           if ($LASTEXITCODE) { exit 1 }
           Start-Sleep 5
@@ -36,12 +36,12 @@ jobs:
       - name: Empacotar
         shell: pwsh
         run: |
-          Rename-Item saida/windows Neutrino
-          Compress-Archive saida/Neutrino saida/Neutrino-windows.zip
+          Rename-Item saida/windows JuniorN
+          Compress-Archive saida/JuniorN saida/JuniorN-windows.zip
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: windows
-          path: saida/Neutrino-windows.zip
+          path: saida/JuniorN-windows.zip
           retention-days: 7
 
   linux:
@@ -58,14 +58,14 @@ jobs:
           curl -sfLo appimagetool https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-x86_64.AppImage
           echo "ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0  appimagetool" | sha256sum -c
           chmod +x appimagetool
-          bash ferramentas/montar-appimage.sh saida/linux saida/Neutrino-x86_64.AppImage appimagetool
+          bash ferramentas/montar-appimage.sh saida/linux saida/JuniorN-x86_64.AppImage appimagetool
       - name: Conferir se abre e se fecha
         run: |
           sudo apt-get update -q && sudo apt-get install -yq libwebkit2gtk-4.1-0 xvfb imagemagick
-          mkdir conferir && cp saida/Neutrino-x86_64.AppImage conferir/
+          mkdir conferir && cp saida/JuniorN-x86_64.AppImage conferir/
           Xvfb :9 -screen 0 1280x800x24 & sleep 2
           export DISPLAY=:9 APPIMAGE_EXTRACT_AND_RUN=1
-          conferir/Neutrino-x86_64.AppImage > conferir/saida.txt 2>&1 &
+          conferir/JuniorN-x86_64.AppImage > conferir/saida.txt 2>&1 &
           curl -sf --retry 20 --retry-delay 1 --retry-all-errors http://127.0.0.1:8100/api/downloads
           sleep 10; import -window root saida/janela-linux.png; cat conferir/saida.txt
           pkill -TERM -x AppRun
@@ -76,7 +76,7 @@ jobs:
         with:
           name: linux
           path: |
-            saida/Neutrino-x86_64.AppImage
+            saida/JuniorN-x86_64.AppImage
             saida/janela-linux.png
           retention-days: 7
 
@@ -95,6 +95,10 @@ jobs:
           merge-multiple: true
       - name: Publicar se a versão é nova
         run: |
-          versao="v$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' NeutrinoDesktop.csproj)"
+          versao="v$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' JuniorN.csproj)"
           if gh release view "$versao" > /dev/null 2>&1; then echo "A $versao já está publicada"; exit 0; fi
-          gh release create "$versao" --target "$GITHUB_SHA" --title "Neutrino Desktop $versao" --generate-notes pacotes/Neutrino-windows.zip pacotes/Neutrino-x86_64.AppImage
+          # Os nomes de antes: é por eles que o Neutrino Desktop até a 1.9.0 procura a versão nova
+          unzip -q pacotes/JuniorN-windows.zip -d antigo && mv antigo/JuniorN antigo/Neutrino && mv antigo/Neutrino/JuniorN.exe antigo/Neutrino/Neutrino.exe
+          (cd antigo && zip -qr ../pacotes/Neutrino-windows.zip Neutrino)
+          cp pacotes/JuniorN-x86_64.AppImage pacotes/Neutrino-x86_64.AppImage
+          gh release create "$versao" --target "$GITHUB_SHA" --title "Junior N $versao" --generate-notes pacotes/*.zip pacotes/*.AppImage

@@ -6,7 +6,7 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
 
-namespace NeutrinoDesktop;
+namespace JuniorN;
 
 /// <summary>Quando o modelo inventa um nome do .NET, procura o certo nas bibliotecas que o projeto usa, neste computador. Só lê os nomes: não roda nada delas.</summary>
 public static partial class NomesDasBibliotecas

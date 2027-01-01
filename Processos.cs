@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 
-namespace NeutrinoDesktop;
+namespace JuniorN;
 
 /// <summary>Os programas que o aplicativo abre (o motor, a conferência, os testes, o navegador): se ele cair, o Windows fecha todos.</summary>
 public static class Processos

@@ -1,7 +1,7 @@
 using System.Text;
 using System.Text.RegularExpressions;
 
-namespace NeutrinoDesktop;
+namespace JuniorN;
 
 /// <summary>O que cada arquivo de código oferece (classes, funções e tabelas), para o modelo saber o que já existe sem ler o projeto inteiro.</summary>
 public static partial class MapaDoProjeto
