@@ -9,14 +9,14 @@
   :root {
     --fundo: #faf9f5; --lateral: #f3f1e9; --caixa: #ffffff; --balao: #ece9df; --realce: #e6e2d6;
     --texto: #1f1e1d; --apagado: #6b6962; --borda: #dcd8cb; --codigo: #f4f2ea;
-    --marca: #c6613f; --na-marca: #ffffff; --erro: #b3261e; --vram: #2f6fb5; --sombra: 0 2px 14px rgba(0,0,0,.07);
+    --marca: #c6613f; --na-marca: #ffffff; --erro: #b3261e; --vram: #2f6fb5; --escreve: #2e7d4f; --sombra: 0 2px 14px rgba(0,0,0,.07);
     --c-palavra: #8b3fa8; --c-texto: #3f7a35; --c-numero: #a8540c; --c-nota: #85827a;
     color-scheme: light;
   }
   :root[data-tema="escuro"] {
     --fundo: #262624; --lateral: #1f1e1d; --caixa: #30302e; --balao: #141413; --realce: #363532;
     --texto: #f2f0e9; --apagado: #a5a299; --borda: #403f3b; --codigo: #1d1c1b;
-    --marca: #d97757; --na-marca: #ffffff; --erro: #f0897c; --vram: #6fa8e0; --sombra: 0 2px 16px rgba(0,0,0,.25);
+    --marca: #d97757; --na-marca: #ffffff; --erro: #f0897c; --vram: #6fa8e0; --escreve: #6fc08d; --sombra: 0 2px 16px rgba(0,0,0,.25);
     --c-palavra: #c99ae0; --c-texto: #9cc98d; --c-numero: #e3a871; --c-nota: #8a877e;
     color-scheme: dark;
   }
@@ -65,7 +65,7 @@
   .energia button:disabled { opacity: .4; }
   .placa { padding: 10px 16px 2px; font-size: 12px; color: var(--apagado); }
   .placa div { display: flex; justify-content: space-between; white-space: nowrap; font-variant-numeric: tabular-nums; }
-  .placa .gpu { color: var(--marca); } .placa .vram { color: var(--vram); } .placa .quente { color: var(--erro); }
+  .placa .gpu { color: var(--marca); } .placa .vram { color: var(--vram); } .placa .escreve { color: var(--escreve); } .placa .quente { color: var(--erro); }
   .placa svg { display: block; width: 100%; height: 36px; margin: 6px 0; }
   .placa polyline { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
   .rodape { display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 16px; }
@@ -285,7 +285,8 @@
     <nav class="lista" id="lista" aria-label="Conversas"></nav>
     <div class="placa" title="Placa de vídeo">
       <div><span class="gpu" id="gpu">GPU –</span><span class="vram" id="vram">VRAM –</span><span id="graus">–</span></div>
-      <svg viewBox="0 0 89 100" preserveAspectRatio="none" aria-hidden="true"><polyline class="vram" id="linha-vram"/><polyline class="gpu" id="linha-gpu"/></svg>
+      <div><span class="escreve" id="escreve" title="Tokens escritos por segundo">– tok/s</span></div>
+      <svg viewBox="0 0 89 100" preserveAspectRatio="none" aria-hidden="true"><polyline class="vram" id="linha-vram"/><polyline class="gpu" id="linha-gpu"/><polyline class="escreve" id="linha-escreve"/></svg>
     </div>
     <div class="energia">
       <button id="btnIniciar" data-i="tocar" title="Carregar na placa">Iniciar</button>
@@ -350,10 +351,12 @@
 </div>
 <input type="file" id="arquivo" multiple hidden>
 <dialog id="janelinha"><form method="dialog"><b></b><textarea></textarea><div><button value="nao" data-i="nao" formnovalidate>Cancelar</button><button value="sim" data-i="sim">Salvar</button></div></form></dialog>
+<dialog id="versaoNova"><form method="dialog"><b>Versão nova</b><p translate="no"></p><div><button value="nao" data-i="nao">Agora não</button><button value="sim" data-i="baixar">Atualizar</button></div></form></dialog>
 <dialog id="ajustes"><form method="dialog"><b>Configurações</b><nav role="tablist"></nav><section data-aba="Geral" role="tabpanel" aria-label="Geral">
   <label title="A língua da tela e das respostas">Idioma<select id="ajusteIdioma"><option value="">Sistema</option><option value="pt-BR">Português</option><option value="en">English</option><option value="es">Español</option></select></label>
   <label title="As cores claras ou escuras da janela">Tema<select id="ajusteTema"><option value="">Sistema</option><option value="claro">Claro</option><option value="escuro">Escuro</option></select></label>
-  <label title="Aumenta ou diminui letras, botões e espaços. Também com Ctrl + e Ctrl −; Ctrl 0 volta a 100%">Tamanho da tela<select id="ajusteTamanho"></select></label></section>
+  <label title="Aumenta ou diminui letras, botões e espaços. Também com Ctrl + e Ctrl −; Ctrl 0 volta a 100%">Tamanho da tela<select id="ajusteTamanho"></select></label>
+  <label id="linhaMemoria" title="Velocidade: escreve mais rápido. Contexto: lembra conversas maiores. Automático: muda quando a conversa cresce">Memória da placa<select id="ajusteMemoria"><option value="">Automático</option><option value="velocidade">Velocidade</option><option value="contexto">Contexto</option></select></label></section>
   <section data-aba="IAs" role="tabpanel" aria-label="Outras IAs">
     <label title="Se o mesmo erro volta 3 vezes, mostra a pergunta e só envia com o seu sim">Pedir ajuda a<select id="iaQual"><option value="">Nenhuma</option></select></label>
     <label title="Programa: usa a conta do que já está instalado. Chave: usa a API sem instalar nada e é cobrada por uso">Ligação<select id="iaForma"><option value="">Programa</option><option value="chave">Chave</option></select></label>
@@ -381,6 +384,7 @@ const RECURSOS = {
   Geral: {
     compactar: ['Compactar a conversa sozinho', 'Aos 70% do que cabe, o começo da conversa vira um resumo, e ela continua sem recomeçar'],
     notificar: ['Avisar quando terminar', 'Mostra uma notificação quando a resposta fica pronta e a janela não está na frente'],
+    atualizar: ['Avisar de versão nova ao abrir', 'Se saiu versão nova do aplicativo ou do motor, pergunta se pode atualizar'],
     calor: ['Pausar com a placa quente', 'Com 87 °C por 30 segundos, o motor para; aos 78 °C, continua de onde estava']
   },
   Internet: {
@@ -1040,9 +1044,17 @@ async function pedir(mensagens, ferramentas, sinal, tocar, nivel = L.esforco) {
 const CHEIA = .7;
 const valem = (c, m) => c.mensagens.slice(c.resumo ? c.resumo.ate : 0).filter(x => x !== m && (x.role === 'user' || x.content || (x.passos || []).some(mudou)));
 
+// No automático, o motor abre de novo quando a conversa deixa de caber, ou quando volta a caber na memória mais rápida
+async function preparar(tokens, sinal) {
+  await mandar('/api/preparar', { tokens: Math.round(tokens) }, sinal);
+  await lerEstado();
+  await esperarPronto(sinal);
+}
+const tamanhoDa = c => { const ultima = c.mensagens.findLast(x => x.tokens); return (ultima ? ultima.tokens : 0) + letras(c.mensagens.at(-2)) / 1.8; };
+
 async function resumirSePreciso(c, m, sinal, desenhar) {
-  const ultima = c.mensagens.findLast(x => x.tokens), ate = c.mensagens.length - 4;      // as duas últimas, a pergunta nova e a resposta vazia
-  if (!ligado('compactar') || !ultima || ultima.tokens + letras(c.mensagens.at(-2)) / 1.8 < L.contexto * CHEIA || ate - (c.resumo ? c.resumo.ate : 0) < 2) return;
+  const ate = c.mensagens.length - 4;      // as duas últimas, a pergunta nova e a resposta vazia
+  if (!ligado('compactar') || !c.mensagens.some(x => x.tokens) || tamanhoDa(c) < L.contexto * CHEIA || ate - (c.resumo ? c.resumo.ate : 0) < 2) return;
   m.resumindo = true;
   desenhar();
   try { await resumir(c, ate, sinal); } finally { m.resumindo = false; }
@@ -1126,7 +1138,7 @@ async function receber(andamento, m) {
     if (!agendado) { agendado = true; setTimeout(desenhar, 50); }    // no máximo 20 desenhos por segundo
   };
   try {
-    await esperarPronto(sinal);
+    await preparar(tamanhoDa(c), sinal);
     desenhar();
     inicio = Date.now();
     const { texto } = await (await fetch('/api/instrucoes', { signal: sinal })).json();
@@ -1726,6 +1738,7 @@ async function usarFerramentas(conversa, ferramentas, m, sinal, tocar, executar,
       const r = dados && ferramentas.some(f => f.function.name === uso.function.name) ? await executar(uso.function.name, dados) : { ok: false, texto: 'pedido de ferramenta inválido' };
       conversa.push({ role: 'tool', tool_call_id: uso.id, content: (r.ok ? '' : 'Erro: ') + r.texto });
     }
+    if (m.tokens > L.contexto * CHEIA) await preparar(m.tokens, sinal);
     if (m.tokens > L.contexto * CHEIA) enxugar(conversa);
     if (basta()) {
       conversa.push({ role: 'user', content: 'Chega de conferir. Diga em poucas linhas o que mudou e, se algum teste falhou, qual.' });
@@ -1915,19 +1928,22 @@ $('coluna').addEventListener('click', e => {
 
 // ---------- estado e botões ----------
 
-// Uso e memória da placa nos últimos 3 minutos, de 0 a 100%; a temperatura só em número
+// Uso, memória e velocidade da escrita nos últimos 3 minutos; a temperatura só em número. A velocidade é desenhada sobre a maior delas
 const LEITURAS = 90, historico = [];
 function mostrarPlaca(j, gb) {
-  historico.push({ graus: j.graus, gpu: j.uso ?? 0, vram: j.total_mb ? j.usada_mb / j.total_mb * 100 : 0 });
+  historico.push({ graus: j.graus, gpu: j.uso ?? 0, vram: j.total_mb ? j.usada_mb / j.total_mb * 100 : 0, tokens: j.escreve || 0 });
   if (historico.length > LEITURAS) historico.shift();
   const valor = (numero, unidade) => numero == null ? '–' : numero + unidade;
   $('gpu').textContent = `GPU ${valor(j.uso, '%')}`;
   $('vram').textContent = `VRAM ${j.total_mb ? `${gb(j.usada_mb)}/${gb(j.total_mb)} GB` : '–'}`;
+  $('escreve').textContent = (j.escreve ?? '–') + ' tok/s';
+  const maior = Math.max(100, ...historico.map(h => h.tokens));
+  for (const h of historico) h.escreve = h.tokens / maior * 100;
   $('graus').textContent = valor(j.graus, ' °C');
   $('graus').classList.toggle('quente', j.graus >= 85);
   $('graus').title = j.graus == null ? '' : `Máxima em 3 min: ${Math.max(...historico.map(h => h.graus || 0))} °C`;
   if (L.resposta && j.graus) L.resposta.mensagem.graus = Math.max(j.graus, L.resposta.mensagem.graus || 0);
-  for (const nome of ['gpu', 'vram'])
+  for (const nome of ['gpu', 'vram', 'escreve'])
     $('linha-' + nome).setAttribute('points', historico.map((h, i) => `${LEITURAS - historico.length + i},${99 - h[nome] * .98}`).join(' '));
 }
 
@@ -1938,6 +1954,7 @@ async function lerEstado() {
     L.motivo = j.motivo || '';
     L.motor = j.motor;
     L.fotos = j.fotos;
+    L.baixando = j.baixando;
     if (j.reiniciar && !L.resposta && !L.pedidos.length && !mexido() && !L.reiniciando) { L.reiniciando = true; mandar('/api/reiniciar').catch(() => {}); }     // versão nova instalada: espera a resposta terminar
     if (j.contexto !== L.contexto) { L.contexto = j.contexto; mostrarUso(); }
     if (j.erro_do_download && j.erro_do_download !== L.erroDoDownload) recado(j.erro_do_download, true);
@@ -2018,11 +2035,31 @@ async function verNovidades(acao) {
 async function listarNovidades(acao) {
   const j = await verNovidades(acao);
   menu($('btnNovidades'), j.itens.map(i => ({
-    nome: `${i.nome}: ${i.nova ? (i.aplicativo ? 'atualizar agora' : 'versão nova') : i.conferida ? 'em dia' : 'não conferido'}`, desenho: i.nova ? (i.aplicativo ? 'baixar' : 'link') : i.conferida ? 'sim' : '', fazer: () => i.nova && i.aplicativo ? pedirDownload('aplicativo') : window.open(i.link, '_blank', 'noopener')
+    nome: `${i.nome}: ${i.nova ? (i.baixar ? 'atualizar agora' : 'versão nova') : i.conferida ? 'em dia' : 'não conferido'}`, desenho: i.nova ? (i.baixar ? 'baixar' : 'link') : i.conferida ? 'sim' : '', fazer: () => i.nova && i.baixar ? pedirDownload(i.baixar) : window.open(i.link, '_blank', 'noopener')
   })).concat({ nome: 'Verificar agora', desenho: 'refazer', fazer: () => listarNovidades('verificar') }));
   verNovidades('vistas');
 }
 $('btnNovidades').onclick = () => listarNovidades();
+
+// Ao abrir, pergunta uma vez por versão; quem diz "Agora não" ainda a encontra no sino
+async function perguntarVersoes() {
+  if (!ligado('atualizar')) return;
+  const novas = (await verNovidades('verificar')).itens.filter(i => i.nova && i.baixar), quais = novas.map(i => `${i.nome} ${i.versao}`).join(', ');
+  if (!novas.length || quais === localStorage.getItem('versaoRecusada') || L.resposta || document.querySelector('dialog[open]')) return;
+  const d = $('versaoNova');
+  d.querySelector('p').textContent = quais;
+  d.returnValue = '';
+  d.onclose = async () => {
+    if (d.returnValue !== 'sim') return localStorage.setItem('versaoRecusada', quais);
+    // Um por vez, e o aplicativo por último: ele abre de novo sozinho
+    for (const i of novas.sort((a, b) => (a.baixar === 'aplicativo') - (b.baixar === 'aplicativo'))) {
+      await pedirDownload(i.baixar);
+      while (L.baixando) await new Promise(r => setTimeout(r, 1000));
+      if (L.erroDoDownload) return;
+    }
+  };
+  d.showModal();
+}
 
 function atualizarEnviar() {
   const b = $('btnEnviar'), escrito = !!$('input').value.trim() || L.anexos.length > 0, orienta = podeOrientar(L.atual);
@@ -2104,6 +2141,8 @@ async function abrirAjustes() {
     $('ajusteTamanho').innerHTML = j.tamanhos.map(t => `<option value="${t}">${t}%</option>`).join('');
     $('ajusteTamanho').value = j.tamanho;
     $('ajusteIdioma').value = j.idioma;
+    $('linhaMemoria').hidden = j.memoria === null;
+    $('ajusteMemoria').value = j.memoria || '';
     L.desligados = j.desligados;
     for (const campo of $('ajustes').querySelectorAll('input')) campo.checked = ligado(campo.name);
     await lerIas();
@@ -2163,6 +2202,8 @@ $('ajusteTema').onchange = e => { localStorage.setItem('tema', e.target.value); 
 $('ajusteIdioma').onchange = async e => {
   try { await mandar('/api/ajustes', { idioma: e.target.value }); mudarIdioma((await (await fetch('/api/ajustes')).json()).idiomaDaTela); } catch (x) { recado(x.message, true); }
 };
+// O motor abre de novo na próxima pergunta
+$('ajusteMemoria').onchange = e => mandar('/api/ajustes', { memoria: e.target.value }).catch(x => recado(x.message, true));
 $('ajusteTamanho').onchange = () => mandar('/api/ajustes', { tamanho: +$('ajusteTamanho').value }).catch(e => recado(e.message, true));
 const ABAS = { Geral: 'ajustes', Internet: 'globo', Programar: 'pasta', IAs: 'faisca' };
 $('ajustes').querySelector('nav').innerHTML = Object.entries(ABAS).map(([aba, desenho]) => `<button type="button" role="tab" data-ir="${aba}">${icone(desenho)}${aba}</button>`).join('');
@@ -2262,7 +2303,7 @@ recolher(innerWidth <= 900 || localStorage.getItem('recolhida') === '1');
 mostrarEsforco();
 saudar();
 lerIas().catch(() => {});
-fetch('/api/ajustes').then(r => r.json()).then(j => { L.desligados = j.desligados; mostrarInternet(); }).catch(() => {});
+fetch('/api/ajustes').then(r => r.json()).then(j => { L.desligados = j.desligados; mostrarInternet(); return perguntarVersoes(); }).catch(() => {});
 fetch('/api/motores').then(r => r.json()).then(j => { L.pessoa = j.pessoa; saudar(); }).catch(() => {});
 ajustarCaixa();
 renderLista();

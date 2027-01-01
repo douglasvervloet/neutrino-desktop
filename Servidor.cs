@@ -30,7 +30,8 @@ public sealed partial class Servidor(Configuracao config, Motor motor, Atualizac
 
     private sealed record MudancaDaIa(string? Escolhida, bool? PorChave, string? Chave, string? Modelo, string? Programa);
     private sealed record PedidoAoGitHub(string Pasta, string Projeto = "", string Ramo = "", string Topo = "");
-    private sealed record Ajustes(int? Tamanho, List<string>? Desligados, string? Idioma);
+    private sealed record Ajustes(int? Tamanho, List<string>? Desligados, string? Idioma, string? Memoria);
+    private sealed record TamanhoDaConversa(int Tokens);
     private sealed record Texto(string Conteudo, string Nome = "");
 
     /// <summary>Lança IOException quando a porta já está em uso.</summary>
@@ -74,9 +75,14 @@ public sealed partial class Servidor(Configuracao config, Motor motor, Atualizac
         app.MapGet("/api/estado", async () =>
         {
             var (estado, motivo, placa) = await motor.EstadoAsync();
-            return new { estado, motivo, usada_mb = placa.UsadaMb, total_mb = placa.TotalMb, uso = placa.Uso, graus = placa.Graus, placa = placa.Modelo, motor = config.Motor.Nome, contexto = config.TokensPara(placa.TotalMb), fotos = config.LeFotos, resfriando = motor.Calor.Resfriando, baixando = baixador.Andamento, erro_do_download = baixador.Erro, reiniciar = baixador.Reiniciar };
+            return new { estado, motivo, usada_mb = placa.UsadaMb, total_mb = placa.TotalMb, uso = placa.Uso, graus = placa.Graus, placa = placa.Modelo, motor = config.Motor.Nome, contexto = motor.Contexto(placa), escreve = await motor.EscrevendoAsync(), fotos = config.LeFotos, resfriando = motor.Calor.Resfriando, baixando = baixador.Andamento, erro_do_download = baixador.Erro, reiniciar = baixador.Reiniciar };
         });
         app.MapPost("/api/ligar", async () => Resposta(await motor.LigarAsync()));
+        app.MapPost("/api/preparar", async (TamanhoDaConversa conversa) =>
+        {
+            await motor.PrepararParaAsync(conversa.Tokens);
+            return Resposta("");
+        });
         app.MapPost("/api/continuar", () =>
         {
             motor.Calor.Continuar();
@@ -128,13 +134,16 @@ public sealed partial class Servidor(Configuracao config, Motor motor, Atualizac
         app.MapGet("/api/ias", ias.Situacao);
         app.MapPost("/api/ias", (MudancaDaIa m) => Resposta(ias.Mudar(m.Escolhida, m.PorChave, m.Chave, m.Modelo, m.Programa)));
         app.MapPost("/api/ias/perguntar", (Texto texto, CancellationToken cancelado) => ias.PerguntarAsync(texto.Conteudo, cancelado));
-        app.MapGet("/api/ajustes", () => new { tamanho = config.Tamanho, tamanhos = ZoomDaTela.Tamanhos, desligados = config.Desligados, idioma = config.Idioma, idiomaDaTela = config.IdiomaDaTela });
+        app.MapGet("/api/ajustes", () => new { tamanho = config.Tamanho, tamanhos = ZoomDaTela.Tamanhos, desligados = config.Desligados, idioma = config.Idioma, idiomaDaTela = config.IdiomaDaTela, memoria = config.EscolheMemoria ? config.Memoria : null });
         app.MapPost("/api/ajustes", (Ajustes novos) =>
         {
             if (novos.Tamanho is { } pedido && !ZoomDaTela.Tamanhos.Contains(pedido))
                 return Resposta("Tamanho desconhecido");
             if (novos.Idioma is { Length: > 0 } idioma && !Configuracao.Idiomas.Contains(idioma))
                 return Resposta("Idioma desconhecido");
+            if (novos.Memoria is { Length: > 0 } memoria && !Configuracao.Memorias.Contains(memoria))
+                return Resposta("Escolha desconhecida");
+            config.Memoria = novos.Memoria ?? config.Memoria;
             config.Idioma = novos.Idioma ?? config.Idioma;
             config.Tamanho = novos.Tamanho ?? config.Tamanho;
             config.Desligados = novos.Desligados ?? config.Desligados;

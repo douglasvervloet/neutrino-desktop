@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Globalization;
 using System.Runtime.InteropServices;
+using System.Text.Json;
 
 namespace NeutrinoDesktop;
 
@@ -16,17 +17,110 @@ public sealed class Motor(Configuracao config)
     private Process? _processo;
     private bool _pronto;
     private (LeituraDaPlaca Placa, long Quando)? _ultima;
+    private AjusteDaPlaca? _ajuste;      // como o motor está ligado
+    private int _livreMb, _usadaMb;      // a memória livre antes de ele ligar e a usada logo depois
+    private bool _maior, _soOSimples;    // a conversa pediu mais contexto; o ajuste maior não abriu
+    private long _retomada;             // quando ele foi aberto de novo para voltar inteiro à placa
+    private (long Tokens, long Quando, int? Velocidade) _escritos;
+    private readonly Lock _vezDosEscritos = new();
 
     public GuardaTermico Calor { get; } = new();
 
     public bool Pronto => _pronto && Vivo;
     private bool Vivo => _processo is { HasExited: false };
+    /// <summary>Fechou antes de ficar pronto, com a memória no limite: falta abrir do jeito mais simples.</summary>
+    private bool NaoAbriu => !_pronto && _ajuste is { LimiteMb: > 0 } && _processo is { HasExited: true };
+
+    /// <summary>Tokens que cabem na conversa: com o motor ligado, os dele; desligado, os que ele teria.</summary>
+    public int Contexto(LeituraDaPlaca placa) => config.Contexto > 0 ? config.Contexto : ((Vivo ? _ajuste : null) ?? Escolher(placa.TotalMb - placa.UsadaMb, placa.TotalMb, _maior)).Contexto;
+
+    private AjusteDaPlaca Escolher(int livreMb, int totalMb, bool maior) => _soOSimples || totalMb == 0 || !config.EscolheMemoria ? AjusteDaPlaca.Para(totalMb)
+        : AjusteDaPlaca.Escolher(livreMb, totalMb, File.Exists(config.ModeloAuxiliar), config.Memoria == "contexto" || config.Memoria == "" && maior);
+
+    /// <summary>
+    /// Uma conversa de tantos tokens vai começar: abre o motor de novo se a escolha da memória mudou. No automático, a conversa maior entra
+    /// quando a rápida não basta e sai quando sobra. Abre de novo também quando outro programa tomou parte da placa e já saiu:
+    /// o Windows deixa na memória do computador o que tirou de lá, e a escrita fica várias vezes mais lenta.
+    /// </summary>
+    public async Task PrepararParaAsync(int tokens)
+    {
+        // Parado pelo calor, abrir de novo burlaria a pausa; e outro programa pode estar no meio de uma resposta
+        if (!config.EscolheMemoria || Calor.Resfriando || Pronto && await LerDoMotorAsync("busy_slots") is null or > 0)
+            return;
+        await _vez.WaitAsync();
+        try
+        {
+            var placa = await LerPlacaAsync();
+            if (placa.TotalMb == 0 || Vivo && !_pronto)
+                return;
+            int livre = Vivo ? _livreMb : placa.TotalMb - placa.UsadaMb;
+            _maior = tokens > Escolher(livre, placa.TotalMb, maior: false).Contexto * (_maior ? .5 : .7);      // a folga evita trocar a cada pergunta
+            if (!Vivo || _ajuste is not { } atual)
+                return;
+            var novo = Escolher(livre, placa.TotalMb, _maior);
+            bool mudou = (novo.Contexto, novo.Auxiliar) != (atual.Contexto, atual.Auxiliar) && placa.UsadaMb < _usadaMb + 60;      // com outro programa na placa, poderia não abrir mais
+            bool tomada = placa.UsadaMb < _usadaMb - 150 && (_retomada == 0 || Stopwatch.GetElapsedTime(_retomada) > TimeSpan.FromMinutes(5));
+            if (!mudou && !tomada)
+                return;
+            if (tomada)
+                _retomada = Stopwatch.GetTimestamp();
+            await FecharAsync();
+            await AbrirAsync();
+        }
+        finally
+        {
+            _vez.Release();
+        }
+    }
+
+    /// <summary>Espera o motor terminar a resposta em andamento, para não cortá-la.</summary>
+    public async Task EsperarLivreAsync(CancellationToken cancelado)
+    {
+        while (Pronto && await LerDoMotorAsync("busy_slots") > 0)
+            await Task.Delay(1000, cancelado);
+    }
+
+    /// <summary>Tokens escritos por segundo desde a última pergunta; null quando o motor não conta.</summary>
+    public async Task<int?> EscrevendoAsync()
+    {
+        long? total = Pronto && !Calor.Resfriando ? await LerDoMotorAsync("reply_tokens_total") : null;
+        lock (_vezDosEscritos)
+        {
+            if (total is not { } tokens)
+            {
+                _escritos = default;
+                return null;
+            }
+            var (antes, quando, velocidade) = _escritos;
+            long agora = Stopwatch.GetTimestamp();
+            double segundos = Stopwatch.GetElapsedTime(quando, agora).TotalSeconds;
+            if (velocidade is not null && segundos < .5)
+                return velocidade;      // duas perguntas quase juntas dariam um pico falso
+            velocidade = velocidade is null || tokens < antes ? 0 : (int)Math.Round((tokens - antes) / segundos);
+            _escritos = (tokens, agora, velocidade);
+            return velocidade;
+        }
+    }
+
+    /// <summary>Um número do estado do motor; null quando ele não responde ou não o informa.</summary>
+    private async Task<long?> LerDoMotorAsync(string nome)
+    {
+        try
+        {
+            using var estado = JsonDocument.Parse(await Http.GetStringAsync($"http://127.0.0.1:{config.PortaDoMotor}/health"));
+            return estado.RootElement.TryGetProperty(nome, out var valor) ? valor.GetInt64() : null;
+        }
+        catch (Exception e) when (e is HttpRequestException or TaskCanceledException or JsonException)
+        {
+            return null;
+        }
+    }
 
     public async Task<(string Estado, string Motivo, LeituraDaPlaca Placa)> EstadoAsync()
     {
         var placa = await LerPlacaAsync();
         var (estado, motivo) = Pronto ? ("pronto", "")
-            : Vivo ? ("ligando", "")
+            : Vivo || NaoAbriu ? ("ligando", "")
             : !Cabe(placa) ? ("ocupado", "Outro programa está usando a placa")
             : ("desligado", Falta());
         return (estado, motivo, placa);
@@ -44,22 +138,7 @@ public sealed class Motor(Configuracao config)
         await _vez.WaitAsync();
         try
         {
-            if (Vivo)
-                return "";
-            var placa = await LerPlacaAsync();
-            if (!Cabe(placa))
-                return "Outro programa está usando a placa";
-            if (Falta() is not "" and var falta)
-                return falta;
-            _pronto = false;
-            _processo = Abrir(config.Preencher(config.Motor.Programa), AjusteDaPlaca.Para(placa.TotalMb));
-            _ = EsperarAsync(_processo);
-            _ = VigiarOCalorAsync(_processo);
-            return "";
-        }
-        catch (Exception e) when (e is System.ComponentModel.Win32Exception or IOException)
-        {
-            return $"O motor não abriu: {e.Message}";
+            return await AbrirAsync();
         }
         finally
         {
@@ -72,28 +151,64 @@ public sealed class Motor(Configuracao config)
         await _vez.WaitAsync();
         try
         {
-            if (_processo is not { } processo)
-                return;
-            _pronto = false;
-            Calor.Continuar();      // parado pelo calor, ele não ouviria o aviso para fechar
-            // O motor grava no disco o que leu quando é avisado; se não fechar sozinho, é encerrado com os filhos dele
-            if (!processo.HasExited)
-            {
-                Avisar(processo);
-                if (!await TerminouAsync(processo, TimeSpan.FromSeconds(10)))
-                {
-                    processo.Kill(entireProcessTree: true);
-                    await TerminouAsync(processo, TimeSpan.FromSeconds(10));
-                }
-            }
-            SoltarConsole();
-            _processo = null;      // antes: a tela pergunta o estado enquanto isto acontece
-            processo.Dispose();
+            await FecharAsync();
         }
         finally
         {
             _vez.Release();
         }
+    }
+
+    // Estes dois só são chamados por quem está com a vez
+    private async Task<string> AbrirAsync()
+    {
+        try
+        {
+            if (Vivo)
+                return "";
+            _soOSimples |= NaoAbriu;
+            _ajuste = null;
+            var placa = await LerPlacaAsync();
+            if (!Cabe(placa))
+                return "Outro programa está usando a placa";
+            if (Falta() is not "" and var falta)
+                return falta;
+            _pronto = false;
+            _livreMb = placa.TotalMb - placa.UsadaMb;
+            _ajuste = Escolher(_livreMb, placa.TotalMb, _maior);
+            _processo?.Dispose();
+            _processo = Abrir(config.Preencher(config.Motor.Programa), _ajuste);
+            _ = EsperarAsync(_processo);
+            _ = VigiarOCalorAsync(_processo);
+            return "";
+        }
+        catch (Exception e) when (e is System.ComponentModel.Win32Exception or IOException)
+        {
+            return $"O motor não abriu: {e.Message}";
+        }
+    }
+
+    private async Task FecharAsync()
+    {
+        _soOSimples = false;
+        _ajuste = null;         // fechado de propósito: quem espera ele ligar não tenta de novo
+        if (_processo is not { } processo)
+            return;
+        _pronto = false;
+        Calor.Continuar();      // parado pelo calor, ele não ouviria o aviso para fechar
+        // O motor grava no disco o que leu quando é avisado; se não fechar sozinho, é encerrado com os filhos dele
+        if (!processo.HasExited)
+        {
+            Avisar(processo);
+            if (!await TerminouAsync(processo, TimeSpan.FromSeconds(10)))
+            {
+                processo.Kill(entireProcessTree: true);
+                await TerminouAsync(processo, TimeSpan.FromSeconds(10));
+            }
+        }
+        SoltarConsole();
+        _processo = null;      // antes: a tela pergunta o estado enquanto isto acontece
+        processo.Dispose();
     }
 
     private Process Abrir(string programa, AjusteDaPlaca ajuste)
@@ -114,6 +229,16 @@ public sealed class Motor(Configuracao config)
             inicio.Environment[nome] = config.Preencher(valor).Replace("{PATH}", Environment.GetEnvironmentVariable("PATH"));
         int tokens = config.Contexto > 0 ? config.Contexto : ajuste.Contexto;
         config.Motor.Argumentos.ForEach(a => inicio.ArgumentList.Add(config.Preencher(a).Replace("{contexto}", tokens.ToString()).Replace("{kv}", ajuste.Kv)));
+        if (ajuste.Auxiliar)
+        {
+            inicio.ArgumentList.Add("--draft");
+            inicio.ArgumentList.Add(config.ModeloAuxiliar);
+        }
+        if (ajuste.LimiteMb > 0)
+        {
+            inicio.ArgumentList.Add("--vram-cap");
+            inicio.ArgumentList.Add(ajuste.LimiteMb.ToString());
+        }
         if (config.LeFotos)
         {
             inicio.ArgumentList.Add("--vision");
@@ -162,11 +287,19 @@ public sealed class Motor(Configuracao config)
         {
             try
             {
-                if (_processo != processo || processo.HasExited)
+                if (_processo != processo)
                     return;
+                if (processo.HasExited)
+                {
+                    // Outro programa pegou a memória no meio do caminho: abre do jeito mais simples
+                    if (NaoAbriu)
+                        await LigarAsync();
+                    return;
+                }
                 using var resposta = await Http.GetAsync($"http://127.0.0.1:{config.PortaDoMotor}/health");
                 if (resposta.IsSuccessStatusCode)
                 {
+                    _usadaMb = (await LerPlacaAsync()).UsadaMb;
                     _pronto = _processo == processo;
                     return;
                 }

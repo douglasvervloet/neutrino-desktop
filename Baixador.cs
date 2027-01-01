@@ -53,6 +53,8 @@ public sealed class Baixador
             yield return new { id = "modelo", nome = "Baixar o modelo" };
         if (motor.Projeto == Configuracao.ProjetoDoMotor && !_config.LeFotos)
             yield return new { id = "fotos", nome = "Baixar o leitor de fotos" };
+        if (_config.EscolheMemoria && !File.Exists(_config.ModeloAuxiliar))
+            yield return new { id = "auxiliar", nome = "Baixar o modelo auxiliar" };
     }
 
     /// <summary>Começa a baixar e volta na hora. Devolve o motivo quando não dá.</summary>
@@ -67,13 +69,14 @@ public sealed class Baixador
                 "motor" when _config.Motor.Projeto != "" => BaixarMotorAsync,
                 "modelo" => BaixarModeloAsync,
                 "fotos" => BaixarFotosAsync,
+                "auxiliar" => BaixarAuxiliarAsync,
                 "aplicativo" when TrocaOAplicativo => BaixarAplicativoAsync,
                 _ => null,
             };
             if (trabalho is null)
                 return "Este motor não tem download";
             _cancelar = new CancellationTokenSource();
-            (_nome, _baixado, _total, Erro) = (id switch { "motor" => "Motor", "fotos" => "Leitor de fotos", "aplicativo" => "Aplicativo", _ => "Modelo" }, 0, 0, "");
+            (_nome, _baixado, _total, Erro) = (id switch { "motor" => "Motor", "fotos" => "Leitor de fotos", "auxiliar" => "Modelo auxiliar", "aplicativo" => "Aplicativo", _ => "Modelo" }, 0, 0, "");
             _ = Task.Run(() => FazerAsync(trabalho, _cancelar.Token));
             return "";
         }
@@ -187,6 +190,7 @@ public sealed class Baixador
         var (arquivo, versao) = await UltimaVersaoAsync(motor.Projeto, OperatingSystem.IsWindows() ? motor.ArquivoWindows : motor.ArquivoLinux, cancelado);
         string destino = _config.Preencher(motor.Programa);
         string novo = await BaixarArquivoAsync(arquivo, destino, cancelado);
+        await _motor.EsperarLivreAsync(cancelado);
         await _motor.DesligarAsync();   // não dá para trocar um programa aberto
         if (File.Exists(destino))
             File.Move(destino, destino + ".anterior", overwrite: true);
@@ -198,11 +202,15 @@ public sealed class Baixador
         _config.Salvar();
     }
 
-    private async Task BaixarModeloAsync(CancellationToken cancelado)
+    private Task BaixarModeloAsync(CancellationToken cancelado) => BaixarDoHuggingFaceAsync(_config.Modelo.Projeto, _config.ModeloFaltando, cancelado);
+
+    // O motor abre com ele na próxima pergunta (Motor.PrepararParaAsync)
+    private Task BaixarAuxiliarAsync(CancellationToken cancelado) => BaixarDoHuggingFaceAsync(Configuracao.ProjetoDoAuxiliar, [Configuracao.NomeDoAuxiliar], cancelado);
+
+    private async Task BaixarDoHuggingFaceAsync(string projeto, List<string> nomes, CancellationToken cancelado)
     {
-        string projeto = _config.Modelo.Projeto;
         var lista = JsonNode.Parse(await _http.GetStringAsync($"https://huggingface.co/api/models/{projeto}/tree/main", cancelado))!.AsArray();
-        foreach (string nome in _config.ModeloFaltando)
+        foreach (string nome in nomes)
         {
             var dados = lista.FirstOrDefault(a => (string?)a?["path"] == nome)?["lfs"] ?? throw new InvalidDataException($"O arquivo {nome} não está mais no Hugging Face");
             string destino = Path.Combine(_config.PastaDoModelo, nome);
@@ -226,6 +234,7 @@ public sealed class Baixador
         byte[] cabeca = [.. BitConverter.GetBytes((long)indice.Length), .. Encoding.ASCII.GetBytes(indice)];
         string novo = await BaixarArquivoAsync(new(LinkDasFotos, Sha256DasFotos, cabeca.Length + tamanho, cabeca, indiceEm + inicio), _config.LeitorDeFotos, cancelado);
         File.Move(novo, _config.LeitorDeFotos, overwrite: true);
+        await _motor.EsperarLivreAsync(cancelado);
         await _motor.DesligarAsync();   // na próxima vez ele abre já com o leitor
     }
 

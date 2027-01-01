@@ -57,7 +57,9 @@ public sealed class Atualizacoes
         {
             string? publicada = _guardado.Publicadas.GetValueOrDefault(c.Nome);
             bool nova = Nova(c, publicada);
-            return new { nome = c.Nome, aplicativo = c == Aplicativo && Baixador.TrocaOAplicativo, link = Link(c), nova, vista = nova && _guardado.Vistas.GetValueOrDefault(c.Nome) == publicada, conferida = publicada != null };
+            // O que o próprio aplicativo sabe trocar; o resto só tem o link
+            string baixar = c == Aplicativo && Baixador.TrocaOAplicativo ? "aplicativo" : c.Origem == "github-versoes" && c.Projeto == _config.Motor.Projeto ? "motor" : "";
+            return new { nome = c.Nome, baixar, versao = publicada, link = Link(c), nova, vista = nova && _guardado.Vistas.GetValueOrDefault(c.Nome) == publicada, conferida = publicada != null };
         }),
     };
 

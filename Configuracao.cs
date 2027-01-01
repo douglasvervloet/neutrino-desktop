@@ -17,12 +17,6 @@ public sealed class MotorConfigurado
     public string ArquivoLinux { get; set; } = "";
 }
 
-/// <summary>Quanto o motor pode usar em cada placa: tamanho da conversa, precisão da memória dela e o que precisa estar livre para ligar.</summary>
-public sealed record AjusteDaPlaca(int Contexto, string Kv, int LivreMb)
-{
-    public static AjusteDaPlaca Para(int totalMb) => totalMb >= 9500 ? new(65536, "q8", 7000) : new(32768, "q4", 5200);
-}
-
 /// <summary>Os arquivos do modelo no Hugging Face e a pasta onde ficam.</summary>
 public sealed class ModeloConfigurado
 {
@@ -58,6 +52,10 @@ public sealed class Configuracao
     /// <summary>Parar o motor enquanto a placa está quente demais (<see cref="GuardaTermico"/>).</summary>
     public bool PausarNoCalor => !Desligados.Contains("calor");
 
+    /// <summary>O que fazer com a memória que sobra na placa: "velocidade", "contexto" ou, vazio, o que a conversa pedir.</summary>
+    public string Memoria { get; set; } = "";
+    public static readonly string[] Memorias = ["velocidade", "contexto"];
+
     /// <summary>O idioma da tela: "pt-BR", "en" ou "es"; vazio, o do sistema.</summary>
     public string Idioma { get; set; } = "";
 
@@ -91,7 +89,7 @@ public sealed class Configuracao
     public int Porta { get; set; } = 8100;
     public int PortaDoMotor { get; set; } = 8098;
 
-    /// <summary>Tokens da conversa; 0 escolhe pela memória da placa (<see cref="AjusteDaPlaca"/>).</summary>
+    /// <summary>Tokens da conversa, fixos; 0 escolhe pela memória da placa (<see cref="AjusteDaPlaca"/>).</summary>
     public int Contexto { get; set; }
     public ModeloConfigurado Modelo { get; set; } = new();
     public string MotorEscolhido { get; set; } = "";
@@ -107,15 +105,17 @@ public sealed class Configuracao
 
     public MotorConfigurado Motor => Motores.Find(m => m.Nome == MotorEscolhido) ?? Motores[0];
 
-    /// <summary>Tokens que cabem na conversa, nesta placa.</summary>
-    public int TokensPara(int totalMb) => Contexto > 0 ? Contexto : AjusteDaPlaca.Para(totalMb).Contexto;
-
     public string PastaDoModelo => Modelo.Pasta.Replace("{pasta}", Pasta);
     public List<string> ModeloFaltando => Modelo.Arquivos.FindAll(a => !File.Exists(Path.Combine(PastaDoModelo, a)));
 
     /// <summary>O leitor de fotos, opcional. Só o nosso motor é aberto com ele.</summary>
     public string LeitorDeFotos => Path.Combine(PastaDoModelo, "inkling-2-mini-vision.safetensors");
     public bool LeFotos => Motor.Projeto == ProjetoDoMotor && File.Exists(LeitorDeFotos);
+
+    /// <summary>O modelo auxiliar, opcional: adianta palavras, e o modelo só confere. As respostas não mudam.</summary>
+    public string ModeloAuxiliar => Path.Combine(PastaDoModelo, NomeDoAuxiliar);
+    public const string NomeDoAuxiliar = "neutrino-2-draft-mac-v4.weights", ProjetoDoAuxiliar = "FermionResearch/Neutrino-2-Draft";
+    public bool EscolheMemoria => Motor.Projeto == ProjetoDoMotor && Contexto == 0;
 
     public static Configuracao Ler()
     {

@@ -33,7 +33,7 @@ Janela para conversar com o Neutrino-2 no próprio computador, no Windows e no L
 - **Iniciar e Parar**: carregam o modelo na placa e liberam a memória dela.
 - **Notificação**: avisa quando a resposta fica pronta e a janela não está na frente.
 - **Download**: no mesmo menu, baixa o motor (GitHub) e o modelo (Hugging Face) quando faltam ou quando sai versão nova. Só com o seu clique; o arquivo é conferido antes de usar e um download interrompido continua de onde parou.
-- **Atualizações**: o sino atualiza o aplicativo com um clique e mostra quando sai versão nova do modelo ou dos motores.
+- **Atualizações**: ao abrir, o aplicativo avisa se saiu versão nova dele ou do motor e pergunta se pode atualizar. O sino atualiza com um clique e mostra quando sai versão nova do modelo ou dos motores.
 - **Privacidade**: as conversas ficam na pasta `conversas`. A internet só é usada na conversa em que você a liga, na pesquisa de um erro ou no pedido de ajuda que você autoriza, ao baixar ou enviar um projeto do GitHub, para ver as versões e para baixar o motor e o modelo (GitHub, PyPI e Hugging Face).
 
 ## Configurações
@@ -45,8 +45,10 @@ Abra pelo botão ao lado do lápis ou com Ctrl+vírgula. Cada opção vale na ho
 | Geral | Idioma | Português, inglês ou espanhol, na tela e nas respostas. Em Sistema, segue o do computador |
 | Geral | Tema | As cores claras ou escuras da janela. Em Sistema, acompanha o computador |
 | Geral | Tamanho da tela | Aumenta ou diminui letras, botões e espaços, de 80% a 200%. Também com Ctrl + e Ctrl −; Ctrl 0 volta a 100% |
+| Geral | Memória da placa | **Velocidade**: escreve mais rápido, com o modelo auxiliar. **Contexto**: a maior conversa que couber. **Automático**: começa na velocidade e muda quando a conversa cresce. Só no nosso motor |
 | Geral | Compactar a conversa sozinho | Aos 70% do que cabe, o começo da conversa vira um resumo, e ela continua sem recomeçar |
 | Geral | Avisar quando terminar | Mostra uma notificação quando a resposta fica pronta e a janela não está na frente |
+| Geral | Avisar de versão nova ao abrir | Se saiu versão nova do aplicativo ou do motor, pergunta se pode atualizar |
 | Geral | Pausar com a placa quente | Com 87 °C por 30 segundos, o motor para; aos 78 °C, continua de onde estava |
 | Internet | Pesquisar na internet | Mostra o botão do globo. Com ele ligado numa conversa, o modelo pesquisa e lê páginas |
 | Internet | Pesquisar erros repetidos | Se o mesmo erro aparece duas vezes, mostra o texto e pergunta se pode pesquisá-lo nos sites confiáveis |
@@ -74,7 +76,17 @@ Abra pelo botão ao lado do lápis ou com Ctrl+vírgula. Cada opção vale na ho
 3. Clique no estado, no pé da barra lateral, e escolha **Baixar o motor** e depois **Baixar o modelo** (4,8 GB).
 4. Escreva. A primeira mensagem liga o modelo, em uns 10 segundos.
 
-Com 10 GB ou mais de memória na placa, a conversa passa de 32 mil para 64 mil tokens.
+Para escrever mais rápido, escolha também **Baixar o modelo auxiliar** (138 MB, da Fermion): ele adianta palavras, e o modelo só confere. As respostas não mudam.
+
+Numa RTX 3060 de 6 GB, com a placa livre:
+
+| Memória da placa | Conversa | Código novo |
+|---|---|---|
+| Velocidade | 64 mil tokens | uns 175 tokens por segundo |
+| Contexto | 98 mil tokens | uns 100 tokens por segundo |
+| Outro programa usando parte da placa | 32 mil tokens | uns 110 tokens por segundo |
+
+Trocar de um para o outro abre o motor de novo na próxima pergunta, e ele relê a conversa: uns 80 segundos para 60 mil tokens. Se outro programa tomar a placa no meio do uso, a escrita fica mais lenta até a pergunta seguinte, quando o aplicativo abre o motor de novo.
 
 Uma versão nova sai sozinha: basta mudar o `<Version>` do `NeutrinoDesktop.csproj` no `main`.
 
