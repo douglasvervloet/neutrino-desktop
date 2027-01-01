@@ -604,8 +604,11 @@ public sealed partial class Projeto(Configuracao config)
     }
 
     // Abre o programa, guarda o que ele escreve e o fecha no fim do prazo ou quando acabar de olhar
-    private static async Task<(int Codigo, bool Venceu, string Texto)> AcompanharAsync(ProcessStartInfo inicio, TimeSpan prazo, Func<Process, Task>? olhar, CancellationToken cancelado)
+    private static async Task<(int Codigo, bool Venceu, string Texto)> AcompanharAsync(ProcessStartInfo inicio, TimeSpan prazo, Func<Process, AreaEscondida?, Task>? olhar, CancellationToken cancelado)
     {
+        using var area = OperatingSystem.IsWindows() ? new AreaEscondida() : null;      // não atrapalha quem usa o PC
+        if (OperatingSystem.IsWindows())
+            area!.Levar(inicio);
         (inicio.CreateNoWindow, inicio.RedirectStandardInput, inicio.RedirectStandardOutput, inicio.RedirectStandardError) = (true, true, true, true);
         inicio.StandardOutputEncoding = inicio.StandardErrorEncoding = Encoding.UTF8;
         using var processo = Process.Start(inicio)!;
@@ -620,7 +623,7 @@ public sealed partial class Projeto(Configuracao config)
         bool venceu;
         try
         {
-            var olhando = olhar?.Invoke(processo);
+            var olhando = olhar?.Invoke(processo, area);
             while (!processo.HasExited && tempo.Elapsed < prazo && olhando is not { IsCompleted: true })
                 await Task.Delay(100, cancelado);
             venceu = !processo.HasExited;
@@ -669,7 +672,7 @@ public sealed partial class Projeto(Configuracao config)
                 return ficou ? new(true, "") : Caiu(saida, "");
             }
             TelasDoPrograma? telas = null;
-            var (codigo, aberto, texto) = await AcompanharAsync(inicio, TempoDasTelas, p => OperatingSystem.IsWindows() ? (telas = new TelasDoPrograma(p)).OlharAsync(cancelado) : Task.CompletedTask, cancelado);
+            var (codigo, aberto, texto) = await AcompanharAsync(inicio, TempoDasTelas, (p, area) => OperatingSystem.IsWindows() ? area!.Dentro(() => (telas = new TelasDoPrograma(p)).Olhar(cancelado)) : Task.CompletedTask, cancelado);
             // Um projeto que ainda não tem telas termina sozinho, e isso não é defeito
             if (!aberto && codigo == 0 && !Arquivos(new DirectoryInfo(pasta.Caminho)).Any(a => a.Extension == ".cs" && CodigoDeTela().IsMatch(File.ReadAllText(a.FullName))))
                 return new(true, "");

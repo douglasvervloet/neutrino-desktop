@@ -154,6 +154,7 @@ Para usar: `sudo apt install libwebkit2gtk-4.1-0`.
 | `PaginaDoProjeto.cs` | Descobre como abrir a página do projeto, liga uma cópia, mede, fotografa e segue o roteiro |
 | `Navegador.cs` | O navegador escondido |
 | `modelos/` | Telas e páginas prontas, e o código posto na cópia para medir e usar |
+| `AreaEscondida.cs` | Abre os programas testados numa área de trabalho que ninguém vê |
 | `TelasDoPrograma.cs` | Abre as telas de um programa do Windows, mede os controles e fotografa |
 | `Processos.cs` | Encerra junto com o aplicativo os programas que ele abriu |
 | `TesteDeUso.cs` | Monta, fora da pasta da pessoa, o teste que o modelo escreveu |

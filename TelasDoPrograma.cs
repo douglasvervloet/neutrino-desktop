@@ -16,7 +16,7 @@ namespace JuniorN;
 public sealed class TelasDoPrograma(Process programa)
 {
     private const int Folga = 3, MaximoDeBotoes = 12, MaximoDeFotos = 4, MaiorLado = 4000;
-    private const uint Clicar = 0xF5, Fechar = 0x10, SemTamanhoOrdemNemFoco = 0x15;
+    private const uint Clicar = 0xF5, Fechar = 0x10;
     private const long ComRolagem = 0x300000;
     private static readonly TimeSpan EsperaDaPrimeira = TimeSpan.FromSeconds(8), EsperaDaTela = TimeSpan.FromMilliseconds(1500);
 
@@ -40,12 +40,13 @@ public sealed class TelasDoPrograma(Process programa)
     /// <summary>O que há em cada foto: a tela e os controles dela.</summary>
     public IReadOnlyList<IReadOnlyList<ControleNaFoto>> Controles => _controles;
 
-    public async Task OlharAsync(CancellationToken cancelado)
+    /// <summary>Chamar de dentro da área escondida onde o programa está.</summary>
+    public void Olhar(CancellationToken cancelado)
     {
-        var principal = await EsperarAsync([], EsperaDaPrimeira, cancelado);
+        var principal = Esperar([], EsperaDaPrimeira, cancelado);
         if (principal == 0)
             return;
-        await Task.Delay(500, cancelado);       // os controles são criados logo depois da janela
+        Pausar(500, cancelado);       // os controles são criados logo depois da janela
         Olhar(principal);
         foreach (var botao in Filhos(principal).Where(EhBotaoDeAbrir).Take(MaximoDeBotoes).ToList())
         {
@@ -54,14 +55,14 @@ public sealed class TelasDoPrograma(Process programa)
             var antes = Janelas();
             Apertado = Texto(botao);
             PostMessage(botao, Clicar, 0, 0);
-            var nova = await EsperarAsync(antes, EsperaDaTela, cancelado);
+            var nova = Esperar(antes, EsperaDaTela, cancelado);
             if (nova == 0)
                 continue;
-            await Task.Delay(300, cancelado);
+            Pausar(300, cancelado);
             Olhar(nova);
             _telas[Apertado] = string.Join('|', Filhos(nova).Select(Texto).Prepend(Texto(nova)));
             PostMessage(nova, Fechar, 0, 0);
-            await Task.Delay(300, cancelado);
+            Pausar(300, cancelado);
             if (Janelas().Except(antes).Any())
                 return;     // perguntou alguma coisa antes de fechar: não responder pela pessoa
         }
@@ -72,9 +73,15 @@ public sealed class TelasDoPrograma(Process programa)
                 + "Se os botões são criados num for, a variável do for usada dentro do Click já tem o valor final quando a pessoa clica: copie para outra variável dentro do for.");
     }
 
-    private async Task<nint> EsperarAsync(List<nint> antes, TimeSpan prazo, CancellationToken cancelado)
+    private static void Pausar(int milissegundos, CancellationToken cancelado)
     {
-        for (var tempo = Stopwatch.StartNew(); tempo.Elapsed < prazo && !programa.HasExited; await Task.Delay(100, cancelado))
+        cancelado.WaitHandle.WaitOne(milissegundos);
+        cancelado.ThrowIfCancellationRequested();
+    }
+
+    private nint Esperar(List<nint> antes, TimeSpan prazo, CancellationToken cancelado)
+    {
+        for (var tempo = Stopwatch.StartNew(); tempo.Elapsed < prazo && !programa.HasExited; Pausar(100, cancelado))
             if (Janelas().Except(antes).FirstOrDefault() is var janela and not 0)
                 return janela;
         return 0;
@@ -122,7 +129,7 @@ public sealed class TelasDoPrograma(Process programa)
         }
     }
 
-    // A parte de dentro da janela, mesmo coberta ou fora da vista
+    // A parte de dentro da janela, mesmo coberta ou na área escondida
     private static string? Fotografar(nint janela)
     {
         const int SoDentroEInteira = 3;
@@ -151,7 +158,6 @@ public sealed class TelasDoPrograma(Process programa)
 
     private void Medir(nint janela)
     {
-        SetWindowPos(janela, 0, -20000, 0, 0, 0, SemTamanhoOrdemNemFoco);      // fora da vista, para não atrapalhar quem usa o PC
         string tela = $"Tela \"{Texto(janela)}\"";
         var filhos = Filhos(janela);
         // A janela de erro que o Windows Forms mostra quando o clique quebra
@@ -225,13 +231,13 @@ public sealed class TelasDoPrograma(Process programa)
             && !NaoApertar.Any(n => texto.Contains(n, StringComparison.OrdinalIgnoreCase));
     }
 
-    private List<nint> Janelas()
+    // A área escondida é só do programa: toda janela dela é dele
+    private static List<nint> Janelas()
     {
         List<nint> achadas = [];
         EnumWindows((janela, _) =>
         {
-            GetWindowThreadProcessId(janela, out uint id);
-            if (id == programa.Id && IsWindowVisible(janela) && Texto(janela) != "")
+            if (IsWindowVisible(janela) && Texto(janela) != "")
                 achadas.Add(janela);
             return true;
         }, 0);
@@ -284,13 +290,11 @@ public sealed class TelasDoPrograma(Process programa)
 
     [DllImport("user32.dll")] private static extern bool EnumWindows(ParaCada fazer, nint dado);
     [DllImport("user32.dll")] private static extern bool EnumChildWindows(nint janela, ParaCada fazer, nint dado);
-    [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(nint janela, out uint programa);
     [DllImport("user32.dll")] private static extern bool IsWindowVisible(nint janela);
     [DllImport("user32.dll")] private static extern nint GetParent(nint janela);
     [DllImport("user32.dll")] private static extern bool GetWindowRect(nint janela, out Area area);
     [DllImport("user32.dll", EntryPoint = "GetWindowLongW")] private static extern int GetWindowLong(nint janela, int qual);
     [DllImport("user32.dll", EntryPoint = "PostMessageW")] private static extern bool PostMessage(nint janela, uint mensagem, nint w, nint l);
-    [DllImport("user32.dll")] private static extern bool SetWindowPos(nint janela, nint depois, int x, int y, int largura, int altura, uint como);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetWindowText(nint janela, StringBuilder texto, int maximo);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetClassName(nint janela, StringBuilder texto, int maximo);
 }

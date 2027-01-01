@@ -17,6 +17,8 @@ public static class Programa
     [STAThread]
     public static int Main(string[] argumentos)
     {
+        if (OperatingSystem.IsWindows() && AreaEscondida.Abrir(argumentos) is { } codigo)
+            return codigo;
         try
         {
             if (FaltaONavegador())

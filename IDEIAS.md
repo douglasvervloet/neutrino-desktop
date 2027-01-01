@@ -79,6 +79,7 @@ Cada linha guarda o estado atual. Antes de propor algo, procure aqui.
 | Tokens por segundo no monitor da placa (usuário, 2027-01-01) | **Feito (1.9.0).** O motor conta os tokens escritos em `/health`; vale também para outros programas ligados nele |
 | Perguntar ao abrir se quer atualizar (usuário, 2027-01-01) | **Feito (1.9.0).** Aplicativo e motor; uma vez por versão, e se desliga nas Configurações. Provado trocando o motor 1.0.0 pelo 1.1.0 |
 | Nome próprio (usuário, 2027-01-01) | **Feito (1.10.0).** Junior N, com ícone do robozinho; "Neutrino" é marca da Fermion. Quem tem a 1.9.0 recebe a troca pelos nomes de arquivo antigos, que saem junto |
+| Testes de tela em segundo plano (usuário, 2027-01-01) | **Feito (1.11.0).** O programa testado abre numa área de trabalho escondida do Windows. Medido com um vigia de janelas: antes apareciam 4 e uma roubava o foco; agora nenhuma, com as mesmas fotos e respostas |
 | Falso vermelho no teste (prova real, 2027-01-01) | **Feito (1.10.0).** O SQLite segurava o banco que o teste apagava no fim. O que passa fica verde |
 | Motor preso no modo simples depois de falhar uma vez ao abrir | **Feito (1.10.0).** A próxima abertura tenta de novo a memória toda |
 | Motor: outras ideias do Gemini sobre os motores do Inkling-2-Mini | Não conferidas: conversas inteiras guardadas na memória do computador, leitura densa em FP16 nos núcleos de tensores (muda as respostas), cópia adaptativa, tirar a placa do estado P2, avisos de progresso da leitura |
