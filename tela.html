@@ -9,14 +9,14 @@
   :root {
     --fundo: #faf9f5; --lateral: #f3f1e9; --caixa: #ffffff; --balao: #ece9df; --realce: #e6e2d6;
     --texto: #1f1e1d; --apagado: #6b6962; --borda: #dcd8cb; --codigo: #f4f2ea;
-    --marca: #c6613f; --na-marca: #ffffff; --erro: #b3261e; --sombra: 0 2px 14px rgba(0,0,0,.07);
+    --marca: #c6613f; --na-marca: #ffffff; --erro: #b3261e; --vram: #2f6fb5; --sombra: 0 2px 14px rgba(0,0,0,.07);
     --c-palavra: #8b3fa8; --c-texto: #3f7a35; --c-numero: #a8540c; --c-nota: #85827a;
     color-scheme: light;
   }
   :root[data-tema="escuro"] {
     --fundo: #262624; --lateral: #1f1e1d; --caixa: #30302e; --balao: #141413; --realce: #363532;
     --texto: #f2f0e9; --apagado: #a5a299; --borda: #403f3b; --codigo: #1d1c1b;
-    --marca: #d97757; --na-marca: #ffffff; --erro: #f0897c; --sombra: 0 2px 16px rgba(0,0,0,.25);
+    --marca: #d97757; --na-marca: #ffffff; --erro: #f0897c; --vram: #6fa8e0; --sombra: 0 2px 16px rgba(0,0,0,.25);
     --c-palavra: #c99ae0; --c-texto: #9cc98d; --c-numero: #e3a871; --c-nota: #8a877e;
     color-scheme: dark;
   }
@@ -58,6 +58,11 @@
   .energia button { flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; height: 32px; border: 1px solid var(--borda); border-radius: 8px; }
   .energia button:hover:not(:disabled) { background: var(--realce); }
   .energia button:disabled { opacity: .4; }
+  .placa { padding: 10px 16px 2px; font-size: 12px; color: var(--apagado); }
+  .placa div { display: flex; justify-content: space-between; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .placa .gpu { color: var(--marca); } .placa .vram { color: var(--vram); } .placa .quente { color: var(--erro); }
+  .placa svg { display: block; width: 100%; height: 36px; margin: 6px 0; }
+  .placa polyline { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
   .rodape { display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 16px; }
   .ponto { width: 8px; height: 8px; border-radius: 50%; background: var(--apagado); flex: none; }
   .ponto.pronto { background: #5a9e58; }
@@ -211,6 +216,10 @@
     <button class="acao" id="btnNova" title="Ctrl+Shift+O" data-i="mais"><span>Nova conversa</span></button>
     <label class="busca" data-i="lupa"><input id="busca" placeholder="Buscar" aria-label="Buscar conversas" title="Ctrl+K"></label>
     <nav class="lista" id="lista" aria-label="Conversas"></nav>
+    <div class="placa" title="Placa de vídeo">
+      <div><span class="gpu" id="gpu">GPU –</span><span class="vram" id="vram">VRAM –</span><span id="graus">–</span></div>
+      <svg viewBox="0 0 89 100" preserveAspectRatio="none" aria-hidden="true"><polyline class="vram" id="linha-vram"/><polyline class="gpu" id="linha-gpu"/></svg>
+    </div>
     <div class="energia">
       <button id="btnIniciar" data-i="tocar" title="Carregar na placa">Iniciar</button>
       <button id="btnParar" data-i="parar" title="Liberar a placa">Parar</button>
@@ -959,6 +968,20 @@ $('coluna').addEventListener('click', e => {
 
 // ---------- estado e botões ----------
 
+// Uso e memória da placa nos últimos 3 minutos, de 0 a 100%; a temperatura só em número
+const LEITURAS = 90, historico = [];
+function mostrarPlaca(j, gb) {
+  historico.push({ gpu: j.uso ?? 0, vram: j.total_mb ? j.usada_mb / j.total_mb * 100 : 0 });
+  if (historico.length > LEITURAS) historico.shift();
+  const valor = (numero, unidade) => numero == null ? '–' : numero + unidade;
+  $('gpu').textContent = `GPU ${valor(j.uso, '%')}`;
+  $('vram').textContent = `VRAM ${j.total_mb ? `${gb(j.usada_mb)}/${gb(j.total_mb)} GB` : '–'}`;
+  $('graus').textContent = valor(j.graus, ' °C');
+  $('graus').classList.toggle('quente', j.graus >= 85);
+  for (const nome of ['gpu', 'vram'])
+    $('linha-' + nome).setAttribute('points', historico.map((h, i) => `${LEITURAS - historico.length + i},${99 - h[nome] * .98}`).join(' '));
+}
+
 async function lerEstado() {
   try {
     const j = await (await fetch('/api/estado')).json();
@@ -969,7 +992,8 @@ async function lerEstado() {
     if (j.erro_do_download && j.erro_do_download !== L.erroDoDownload) recado(j.erro_do_download, true);
     L.erroDoDownload = j.erro_do_download;
     const gb = mb => (mb / 1024).toFixed(1).replace('.', ',');
-    $('memoria').textContent = j.baixando || j.motivo || `${j.motor} · ${gb(j.usada_mb)} de ${gb(j.total_mb)} GB`;
+    $('memoria').textContent = j.baixando || j.motivo || j.motor;
+    mostrarPlaca(j, gb);
   } catch (e) {
     L.estado = 'fechado';
     $('memoria').textContent = 'Abra o Neutrino de novo';

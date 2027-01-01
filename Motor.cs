@@ -1,7 +1,11 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.Runtime.InteropServices;
 
 namespace NeutrinoDesktop;
+
+/// <summary>A placa agora: memória, uso (%) e temperatura (°C). Total 0 quando não há leitura.</summary>
+public sealed record LeituraDaPlaca(int UsadaMb, int TotalMb, int? Uso, int? Graus);
 
 /// <summary>Liga e desliga o programa do modelo e diz em que pé ele está.</summary>
 public sealed class Motor(Configuracao config)
@@ -14,18 +18,18 @@ public sealed class Motor(Configuracao config)
     public bool Pronto => _pronto && Vivo;
     private bool Vivo => _processo is { HasExited: false };
 
-    public async Task<(string Estado, string Motivo, int UsadaMb, int TotalMb)> EstadoAsync()
+    public async Task<(string Estado, string Motivo, LeituraDaPlaca Placa)> EstadoAsync()
     {
-        var (usada, total) = await MemoriaDaPlacaAsync();
+        var placa = await LerPlacaAsync();
         var (estado, motivo) = Pronto ? ("pronto", "")
             : Vivo ? ("ligando", "")
-            : !Cabe(usada, total) ? ("ocupado", "Outro programa está usando a placa")
+            : !Cabe(placa) ? ("ocupado", "Outro programa está usando a placa")
             : ("desligado", Falta());
-        return (estado, motivo, usada, total);
+        return (estado, motivo, placa);
     }
 
     // Sem a leitura da placa (total 0), quem diz se coube é o motor
-    private static bool Cabe(int usada, int total) => total == 0 || total - usada >= AjusteDaPlaca.Para(total).LivreMb;
+    private static bool Cabe(LeituraDaPlaca placa) => placa.TotalMb == 0 || placa.TotalMb - placa.UsadaMb >= AjusteDaPlaca.Para(placa.TotalMb).LivreMb;
 
     private string Falta() => !File.Exists(config.Preencher(config.Motor.Programa)) ? "Falta baixar o motor"
         : config.ModeloFaltando.Count > 0 ? "Falta baixar o modelo" : "";
@@ -38,13 +42,13 @@ public sealed class Motor(Configuracao config)
         {
             if (Vivo)
                 return "";
-            var (usada, total) = await MemoriaDaPlacaAsync();
-            if (!Cabe(usada, total))
+            var placa = await LerPlacaAsync();
+            if (!Cabe(placa))
                 return "Outro programa está usando a placa";
             if (Falta() is not "" and var falta)
                 return falta;
             _pronto = false;
-            _processo = Abrir(config.Preencher(config.Motor.Programa), AjusteDaPlaca.Para(total));
+            _processo = Abrir(config.Preencher(config.Motor.Programa), AjusteDaPlaca.Para(placa.TotalMb));
             _ = EsperarAsync(_processo);
             return "";
         }
@@ -167,22 +171,25 @@ public sealed class Motor(Configuracao config)
         }
     }
 
-    private static async Task<(int Usada, int Total)> MemoriaDaPlacaAsync()
+    private static async Task<LeituraDaPlaca> LerPlacaAsync()
     {
         try
         {
-            using var consulta = Process.Start(new ProcessStartInfo("nvidia-smi", "--query-gpu=memory.used,memory.total --format=csv,noheader,nounits")
+            using var consulta = Process.Start(new ProcessStartInfo("nvidia-smi", "--query-gpu=memory.used,memory.total,utilization.gpu,temperature.gpu --format=csv,noheader,nounits")
             {
                 CreateNoWindow = true,
                 RedirectStandardOutput = true,
             })!;
             var valores = (await consulta.StandardOutput.ReadToEndAsync()).Split('\n')[0].Split(',');
-            return (int.Parse(valores[0]), int.Parse(valores[1]));
+            return new(int.Parse(valores[0]), int.Parse(valores[1]), Opcional(valores[2]), Opcional(valores[3]));
         }
         catch (Exception e) when (e is System.ComponentModel.Win32Exception or FormatException or IndexOutOfRangeException)
         {
-            return (0, 0);
+            return new(0, 0, null, null);
         }
+
+        // Há placas que não informam o uso ou a temperatura: vem "[N/A]"
+        static int? Opcional(string valor) => double.TryParse(valor, CultureInfo.InvariantCulture, out double numero) ? (int)Math.Round(numero) : null;
     }
 
     // ---------- avisar o motor para fechar ----------

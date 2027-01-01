@@ -52,8 +52,8 @@ public sealed partial class Servidor(Configuracao config, Motor motor, Atualizac
 
         app.MapGet("/api/estado", async () =>
         {
-            var (estado, motivo, usada, total) = await motor.EstadoAsync();
-            return new { estado, motivo, usada_mb = usada, total_mb = total, motor = config.Motor.Nome, contexto = config.TokensPara(total), baixando = baixador.Andamento, erro_do_download = baixador.Erro };
+            var (estado, motivo, placa) = await motor.EstadoAsync();
+            return new { estado, motivo, usada_mb = placa.UsadaMb, total_mb = placa.TotalMb, uso = placa.Uso, graus = placa.Graus, motor = config.Motor.Nome, contexto = config.TokensPara(placa.TotalMb), baixando = baixador.Andamento, erro_do_download = baixador.Erro };
         });
         app.MapPost("/api/ligar", async () => Resposta(await motor.LigarAsync()));
         app.MapPost("/api/desligar", async () =>

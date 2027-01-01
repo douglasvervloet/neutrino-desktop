@@ -6,6 +6,7 @@ Janela para conversar com o Neutrino-2 no próprio computador, no Windows e no L
 - **Programar numa pasta**: escolha a pasta e peça. O modelo lê e grava os arquivos dela; ao terminar, o programa roda o comando da pasta (como `dotnet test`) e devolve o erro para ele corrigir, até 4 vezes. A conferência é opcional: um clique no comando liga ou desliga. **Desfazer** volta os arquivos ao que eram. O comando roda no seu computador com as suas permissões, sobre código escrito pelo modelo: use numa pasta sua e revise o resultado, inclusive os testes que ele escreve.
 - **Instruções**: um texto que vale para toda conversa.
 - **Uso e exportação**: a porcentagem ao lado do raciocínio mostra quanto da conversa já foi usado; no menu da conversa, **Exportar** a salva em Markdown.
+- **Monitor da placa**: uso, memória e temperatura embaixo à esquerda, com o gráfico dos últimos 3 minutos.
 - **Iniciar e Parar**: carregam o modelo na placa e liberam a memória dela.
 - **Notificação**: avisa quando a resposta fica pronta e a janela não está na frente.
 - **Download**: no mesmo menu, baixa o motor (GitHub) e o modelo (Hugging Face) quando faltam ou quando sai versão nova. Só com o seu clique; o arquivo é conferido antes de usar e um download interrompido continua de onde parou.
