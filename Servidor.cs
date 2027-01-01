@@ -9,7 +9,7 @@ using Microsoft.Extensions.Logging;
 namespace NeutrinoDesktop;
 
 /// <summary>Entrega a tela, guarda as conversas e repassa os pedidos ao motor. Só atende este computador.</summary>
-public sealed partial class Servidor(Configuracao config, Motor motor, Atualizacoes atualizacoes, Baixador baixador)
+public sealed partial class Servidor(Configuracao config, Motor motor, Atualizacoes atualizacoes, Baixador baixador, Projeto projeto)
 {
     private static readonly string Conversas = Path.Combine(Configuracao.Pasta, "conversas");
     private readonly HttpClient _http = new() { Timeout = Timeout.InfiniteTimeSpan };
@@ -17,6 +17,12 @@ public sealed partial class Servidor(Configuracao config, Motor motor, Atualizac
 
     /// <summary>Outra abertura do programa pediu para mostrar a janela.</summary>
     public event Action? MostrarPedido;
+
+    /// <summary>As janelas do sistema, abertas pela janela do programa: escolher uma pasta e salvar um texto com o nome sugerido.</summary>
+    public Func<Task<string?>> EscolherPasta { get; set; } = () => Task.FromResult<string?>(null);
+    public Func<string, string, Task> SalvarTexto { get; set; } = (_, _) => Task.CompletedTask;
+
+    private sealed record Texto(string Conteudo, string Nome = "");
 
     /// <summary>Lança IOException quando a porta já está em uso.</summary>
     public async Task AbrirAsync()
@@ -47,7 +53,7 @@ public sealed partial class Servidor(Configuracao config, Motor motor, Atualizac
         app.MapGet("/api/estado", async () =>
         {
             var (estado, motivo, usada, total) = await motor.EstadoAsync();
-            return new { estado, motivo, usada_mb = usada, total_mb = total, motor = config.Motor.Nome, baixando = baixador.Andamento, erro_do_download = baixador.Erro };
+            return new { estado, motivo, usada_mb = usada, total_mb = total, motor = config.Motor.Nome, contexto = config.TokensPara(total), baixando = baixador.Andamento, erro_do_download = baixador.Erro };
         });
         app.MapPost("/api/ligar", async () => Resposta(await motor.LigarAsync()));
         app.MapPost("/api/desligar", async () =>
@@ -82,6 +88,24 @@ public sealed partial class Servidor(Configuracao config, Motor motor, Atualizac
         app.MapPost("/api/conversas/{id}", GravarAsync);
         app.MapDelete("/api/conversas/{id}", Apagar);
         app.MapPost("/v1/chat/completions", ConversarAsync);
+
+        app.MapGet("/api/instrucoes", () => new { texto = config.Instrucoes });
+        app.MapPost("/api/instrucoes", (Texto texto) =>
+        {
+            config.Instrucoes = texto.Conteudo.Trim();
+            config.Salvar();
+            return Resposta("");
+        });
+        app.MapPost("/api/exportar", async (Texto texto) =>
+        {
+            await SalvarTexto(texto.Nome, texto.Conteudo);
+            return Resposta("");
+        });
+
+        app.MapGet("/api/pastas", () => new { pastas = config.Pastas });
+        app.MapPost("/api/pastas/escolher", async () => new { pasta = await EscolherPasta() is { } caminho ? projeto.Incluir(caminho) : null });
+        app.MapPost("/api/pastas/conferencia", (PastaDeProjeto pasta) => Resposta(projeto.MudarConferencia(pasta) ? "" : "Pasta desconhecida"));
+        app.MapPost("/api/projeto/{nome}", (string nome, AcaoNoProjeto acao, CancellationToken cancelado) => projeto.FazerAsync(nome, acao, cancelado));
 
         await app.StartAsync();
         _app = app;

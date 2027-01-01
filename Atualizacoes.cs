@@ -7,6 +7,11 @@ namespace NeutrinoDesktop;
 public sealed class Atualizacoes
 {
     private static readonly TimeSpan Intervalo = TimeSpan.FromHours(12);
+    private static readonly Componente Aplicativo = new()
+    {
+        Nome = "Neutrino Desktop", Origem = "github-versoes", Projeto = "douglasvervloet/neutrino-desktop",
+        Instalada = "v" + typeof(Atualizacoes).Assembly.GetName().Version!.ToString(3),
+    };
     private readonly Configuracao _config;
     private readonly HttpClient _http = new() { Timeout = TimeSpan.FromSeconds(20) };
     private readonly SemaphoreSlim _vez = new(1, 1);
@@ -38,20 +43,26 @@ public sealed class Atualizacoes
         _ = VigiarAsync();
     }
 
+    private IEnumerable<Componente> Todos => _config.Componentes.Prepend(Aplicativo);
+
+    // Número de versão: só a maior é nova. Nos outros (commit, SHA-256), basta ser diferente
+    private static bool Nova(Componente c, string? publicada) => publicada != null
+        && (Version.TryParse(publicada.TrimStart('v'), out var nova) && Version.TryParse(c.Instalada.TrimStart('v'), out var atual) ? nova > atual : publicada != c.Instalada);
+
     public object Situacao() => new
     {
         verificado = _guardado.Quando == default ? null : _guardado.Quando.ToLocalTime().ToString("dd/MM HH:mm"),
-        itens = _config.Componentes.Select(c =>
+        itens = Todos.Select(c =>
         {
             string? publicada = _guardado.Publicadas.GetValueOrDefault(c.Nome);
-            bool nova = publicada != null && publicada != c.Instalada;
+            bool nova = Nova(c, publicada);
             return new { nome = c.Nome, link = Link(c), nova, vista = nova && _guardado.Vistas.GetValueOrDefault(c.Nome) == publicada, conferida = publicada != null };
         }),
     };
 
     /// <summary>Saiu versão aprovada deste projeto, diferente da instalada?</summary>
     public bool TemVersaoNova(string projeto) => _config.Componentes.Exists(c => c.Origem == "github-versoes" && c.Projeto == projeto
-        && _guardado.Publicadas.GetValueOrDefault(c.Nome) is { } publicada && publicada != c.Instalada);
+        && Nova(c, _guardado.Publicadas.GetValueOrDefault(c.Nome)));
 
     public void MarcarVistas()
     {
@@ -65,7 +76,7 @@ public sealed class Atualizacoes
         try
         {
             bool alguma = false;
-            foreach (var componente in _config.Componentes)
+            foreach (var componente in Todos)
             {
                 try
                 {

@@ -162,6 +162,34 @@
   .menu button svg { width: 16px; height: 16px; }
   .menu button.perigo { color: var(--erro); }
 
+  /* ---- programar numa pasta ---- */
+  .projeto { display: flex; align-items: center; gap: 6px; height: 30px; margin: -4px 0 8px -6px; color: var(--apagado); font-size: 13px; }
+  .projeto button { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 8px; border-radius: 7px; min-width: 0; }
+  .projeto .nome { padding-left: 8px; color: var(--texto); max-width: 45%; }
+  .projeto .desligada { text-decoration: line-through; }
+  .projeto button:hover { background: var(--realce); color: var(--texto); }
+  .projeto button.so { width: 28px; padding: 0; }
+  .projeto svg { width: 15px; height: 15px; }
+  .passos { margin-bottom: 12px; font-size: 13.5px; color: var(--apagado); }
+  .passo { display: flex; align-items: center; gap: 8px; min-height: 26px; }
+  .passo svg { width: 15px; height: 15px; }
+  .passo.falhou { color: var(--erro); }
+  .passos pre { margin: 2px 0 8px 23px; padding: 8px 12px; max-height: 220px; overflow: auto; border: 1px solid var(--borda); border-radius: 8px; background: var(--codigo); font-size: 12.5px; white-space: pre-wrap; }
+  .passos .ligado { margin-left: -8px; }
+
+  /* ---- uso da conversa e caixa de texto ---- */
+  .uso { margin-left: auto; min-width: 38px; text-align: right; font-size: 12px; color: var(--apagado); }
+  .uso.cheia { color: var(--erro); }
+  .uso + .escolha { margin-left: 0; }
+  dialog { width: min(520px, 92vw); padding: 18px; border: 1px solid var(--borda); border-radius: 14px; background: var(--caixa); color: var(--texto); box-shadow: 0 12px 48px rgba(0,0,0,.35); }
+  dialog::backdrop { background: rgba(0,0,0,.35); }
+  dialog b { display: block; margin-bottom: 10px; font-weight: 600; }
+  dialog textarea { display: block; width: 100%; resize: vertical; padding: 9px 11px; border: 1px solid var(--borda); border-radius: 9px; outline: 0; background: var(--fundo); color: var(--texto); font: inherit; }
+  dialog textarea:focus { border-color: var(--apagado); }
+  dialog div { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+  dialog button { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border: 1px solid var(--borda); border-radius: 8px; }
+  dialog button:hover { background: var(--realce); }
+
   /* ---- prévia ao lado ---- */
   .previa { width: 46%; flex: none; display: flex; flex-direction: column; border-left: 1px solid var(--borda); background: var(--fundo); }
   .previa .topo { border-bottom: 1px solid var(--borda); }
@@ -191,6 +219,7 @@
       <span class="ponto" id="ponto"></span>
       <button class="situacao" id="btnMotor" title="Motor" aria-haspopup="menu"><span class="corta" id="estado">Desligado</span><small class="corta" id="memoria">&nbsp;</small></button>
       <button class="so sino" id="btnNovidades" title="Atualizações" aria-label="Atualizações" aria-haspopup="menu" data-i="sino"></button>
+      <button class="so" id="btnInstrucoes" title="Instruções" aria-label="Instruções para toda conversa" data-i="lapis"></button>
       <button class="so" id="btnTema" title="Tema" aria-label="Trocar o tema"></button>
     </div>
   </aside>
@@ -206,10 +235,18 @@
     <footer class="pe coluna">
       <button class="so descer" id="btnDescer" title="Ir ao fim" aria-label="Ir ao fim" data-i="baixo"></button>
       <div class="caixa">
+        <div class="projeto" id="projeto" hidden>
+          <span class="nome corta" id="nomeDaPasta"></span>
+          <button id="btnConferir" title="Rodar ao terminar"><span class="corta" id="comando"></span></button>
+          <button class="so" id="btnComando" title="Mudar o comando" aria-label="Mudar o comando" data-i="lapis"></button>
+          <button class="so" id="btnTirarPasta" title="Tirar a pasta" aria-label="Tirar a pasta" data-i="nao"></button>
+        </div>
         <div class="arquivos" id="anexos"></div>
         <textarea id="input" rows="1" placeholder="Como posso ajudar?" aria-label="Mensagem"></textarea>
         <div class="botoes">
           <button class="so" id="btnAnexar" title="Anexar arquivo" aria-label="Anexar arquivo" data-i="clipe"></button>
+          <button class="so" id="btnPasta" title="Programar numa pasta" aria-label="Programar numa pasta" aria-haspopup="menu" data-i="pasta"></button>
+          <span class="uso" id="uso"></span>
           <div class="escolha"><button id="btnEsforco" title="Raciocínio" aria-haspopup="menu"><span></span></button></div>
           <button class="enviar" id="btnEnviar"></button>
         </div>
@@ -225,9 +262,9 @@
   </section>
 </div>
 <input type="file" id="arquivo" multiple hidden>
+<dialog id="janelinha"><form method="dialog"><b></b><textarea></textarea><div><button value="nao" data-i="nao" formnovalidate>Cancelar</button><button value="sim" data-i="sim">Salvar</button></div></form></dialog>
 
 <script>
-const LIMITE = 60000;       // letras na conversa inteira: o que cabe na memória do modelo
 const ESFORCOS = {
   low: { nome: 'Baixo', pensar: 2048, total: 4096 },
   medium: { nome: 'Médio', pensar: 4096, total: 8192 },
@@ -235,6 +272,8 @@ const ESFORCOS = {
 };
 const L = {
   estado: 'desligado', motivo: '',
+  contexto: 32768,          // tokens que cabem na conversa
+  pasta: null,              // a pasta de programar da conversa nova: { caminho, comando }
   conversas: [],
   atual: null,              // a conversa aberta; null = nova, ainda sem mensagens
   anexos: [],
@@ -252,7 +291,7 @@ const DESENHOS = {
   enviar: 'M12 19V6M6 11.5L12 5.5l6 6', parar: 'M7 7h10v10H7z', baixo: 'M12 5v13M6 12.5l6 6 6-6', seta: 'M6 9l6 6 6-6',
   copiar: 'M9 9h11v11H9zM5 15H4V4h11v1', sim: 'M5 12.5l4.5 4.5L19 7', nao: 'M6 6l12 12M18 6L6 18', refazer: 'M19 12a7 7 0 1 1-2-5l2 2M19 4v5h-5',
   lapis: 'M5 19l1-4L16.5 4.5l3 3L9 18z', lixo: 'M5 7h14M7 7l1 13h8l1-13M9.5 7V4h5v3', pontos: 'M6 12h.01M12 12h.01M18 12h.01',
-  folha: 'M6 3h8l4 4v14H6zM14 3v4h4', tocar: 'M8 5l11 7-11 7z', sol: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6L19 19M19 5l-1.4 1.4M6.4 17.6L5 19',
+  folha: 'M6 3h8l4 4v14H6zM14 3v4h4', pasta: 'M3.5 6h6l2 2.5h9V19h-17z', voltar: 'M9 6L4 11l5 5M4 11h10a5 5 0 0 1 0 10h-3', tocar: 'M8 5l11 7-11 7z', sol: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6L19 19M19 5l-1.4 1.4M6.4 17.6L5 19',
   lua: 'M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z'
 };
 const icone = nome => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${DESENHOS[nome]}"/></svg>`;
@@ -391,7 +430,7 @@ function criarMensagem(m) {
     el.innerHTML = (anexos ? `<div class="arquivos">${anexos}</div>` : '') + (m.content ? `<div class="balao">${esc(m.content)}</div>` : '')
       + `<div class="acoes">${botao('copiar', 'copiar', 'Copiar')}${botao('editar', 'lapis', 'Editar')}</div>`;
   } else {
-    el.innerHTML = `<div class="pensou"><button>${icone('seta')}<span></span></button><div class="corpo"></div></div><div class="md"></div>`
+    el.innerHTML = `<div class="pensou"><button>${icone('seta')}<span></span></button><div class="corpo"></div></div><div class="passos" hidden></div><div class="md"></div>`
       + `<div class="acoes">${botao('copiar', 'copiar', 'Copiar')}${botao('refazer', 'refazer', 'Refazer')}<span class="medida"></span></div>`;
   }
   m.el = el;
@@ -409,8 +448,23 @@ function atualizarResposta(m) {
     : m.pensou ? `Pensou por ${m.pensou} s` : 'Raciocínio';
   pensou.querySelector('.corpo').textContent = m.reasoning || '';
   m.el.querySelector('.md').innerHTML = markdown(m.content);
+  mostrarPassos(m, agora);
   m.el.querySelector('.medida').textContent = m.velocidade ? `${m.velocidade} tokens/s` : '';
 }
+
+const PASSOS = { listar: ['lupa', 'Listou'], ler: ['folha', 'Leu'], escrever: ['lapis', 'Gravou'], trocar: ['lapis', 'Mudou'], conferir: ['tocar', 'Conferiu'] };
+function mostrarPassos(m, agora) {
+  const el = m.el.querySelector('.passos'), passos = m.passos || [];
+  el.hidden = !passos.length;
+  if (el.dataset.feitos === `${passos.length}${agora}${!!m.desfeito}`) return;     // não refaz a cada letra que chega
+  el.dataset.feitos = `${passos.length}${agora}${!!m.desfeito}`;
+  el.innerHTML = passos.map(p => {
+    const [desenho, nome] = PASSOS[p.nome] || ['nao', p.nome];
+    return `<div class="passo${p.ok ? '' : ' falhou'}">${icone(p.ok ? desenho : 'nao')}<span class="corta">${nome} ${esc(p.oque)}${p.ok ? p.nome === 'conferir' ? ': passou' : '' : p.nome === 'conferir' ? ': falhou' : ': ' + esc(p.saida)}</span></div>`
+      + (p.nome === 'conferir' && !p.ok ? `<pre>${esc(p.saida)}</pre>` : '');
+  }).join('') + (!agora && passos.some(mudou) ? `<button class="ligado desfazer"${m.desfeito ? ' disabled' : ''}>${icone('voltar')}${m.desfeito ? 'Desfeito' : 'Desfazer'}</button>` : '');
+}
+const mudou = p => p.ok && (p.nome === 'escrever' || p.nome === 'trocar');
 
 const noFim = () => $('msgs').scrollHeight - $('msgs').scrollTop - $('msgs').clientHeight <= 60;
 const irAoFim = () => { $('msgs').scrollTop = $('msgs').scrollHeight; };
@@ -421,6 +475,8 @@ function mostrarConversa() {
   $('titulo').textContent = c ? c.titulo : '';
   document.title = c ? c.titulo + ' - Neutrino' : 'Neutrino';
   $('coluna').replaceChildren(...(c ? c.mensagens.map(criarMensagem) : []));
+  mostrarPasta();
+  mostrarUso();
   $('input').placeholder = c ? 'Responder…' : 'Como posso ajudar?';
   irAoFim();
 }
@@ -431,6 +487,26 @@ function saudar() {
 }
 
 // ---------- conversas ----------
+
+async function mandar(url, dados, sinal) {
+  const r = await fetch(url, { method: 'POST', signal: sinal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(dados || {}) });
+  if (!r.ok) throw new Error('O Neutrino não respondeu.');
+  return r.json();
+}
+
+// Uma caixa de texto: devolve o que foi escrito, ou null se cancelada
+function pedirTexto(titulo, valor, linhas) {
+  const d = $('janelinha'), campo = d.querySelector('textarea');
+  d.querySelector('b').textContent = titulo;
+  campo.setAttribute('aria-label', titulo);
+  campo.rows = linhas;
+  campo.value = valor;
+  d.returnValue = '';
+  d.showModal();
+  campo.focus();
+  campo.onkeydown = e => { if (e.key === 'Enter' && linhas === 1) { e.preventDefault(); d.close('sim'); } };
+  return new Promise(r => d.onclose = () => r(d.returnValue === 'sim' ? campo.value.trim() : null));
+}
 
 // Gravar e apagar em fila: um pedido não atropela o outro
 let fila = Promise.resolve();
@@ -443,7 +519,7 @@ function naFila(url, opcoes) {
 function salvar(c) {
   if (c.apagada) return;
   const mensagens = c.mensagens.map(({ el, ...m }) => m);
-  naFila('/api/conversas/' + c.id, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: c.id, titulo: c.titulo, quando: c.quando, mensagens }) });
+  naFila('/api/conversas/' + c.id, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: c.id, titulo: c.titulo, quando: c.quando, pasta: c.pasta, mensagens }) });
 }
 
 function abrir(c) {
@@ -491,6 +567,12 @@ function renomear(c) {
   campo.onblur = () => terminar(true);
 }
 
+function exportar(c) {
+  const partes = c.mensagens.filter(m => m.content || (m.attachments || []).length).map(m => m.role === 'user'
+    ? `## ${L.pessoa || 'Você'}\n\n${[m.content, ...(m.attachments || []).map(a => `*Arquivo: ${a.name}*`)].filter(Boolean).join('\n\n')}` : `## Neutrino\n\n${m.content}`);
+  mandar('/api/exportar', { nome: c.titulo, conteudo: `# ${c.titulo}\n\n${partes.join('\n\n')}\n` }).catch(() => recado('Não foi possível exportar.', true));
+}
+
 function grupoDoDia(quando) {
   const dia = d => new Date(d).setHours(0, 0, 0, 0);
   const dias = Math.round((dia(Date.now()) - dia(quando)) / 864e5);
@@ -518,6 +600,7 @@ $('lista').addEventListener('click', e => {
   if (!opcoes) { if (c !== L.atual) abrir(c); return; }
   menu(opcoes, [
     { nome: 'Renomear', desenho: 'lapis', fazer: () => renomear(c) },
+    { nome: 'Exportar', desenho: 'baixar', fazer: () => exportar(c) },
     { nome: 'Apagar', desenho: 'lixo', perigo: true, fazer: () => menu(opcoes, [
       { nome: 'Apagar de vez', desenho: 'lixo', perigo: true, fazer: () => apagar(c) },
       { nome: 'Manter', desenho: 'nao', fazer: () => {} }]) }]);
@@ -550,16 +633,17 @@ document.addEventListener('mousedown', e => { if (!e.target.closest('.menu')) fe
 // ---------- anexos ----------
 
 const letras = m => m.content.length + (m.attachments || []).reduce((s, a) => s + a.content.length, 0);
+const limite = () => L.contexto * 1.8;       // letras na conversa inteira: o que cabe na memória do modelo
 const tamanho = n => n < 1024 ? n + ' B' : n < 1048576 ? (n / 1024).toFixed(1).replace('.', ',') + ' KB' : (n / 1048576).toFixed(1).replace('.', ',') + ' MB';
 
 async function anexar(arquivos) {
   for (const f of arquivos) {
-    if (f.size > LIMITE * 4) { recado(`${f.name}: grande demais.`, true); continue; }
+    if (f.size > limite() * 4) { recado(`${f.name}: grande demais.`, true); continue; }
     let texto;
     try { texto = new TextDecoder('utf-8', { fatal: true }).decode(await f.arrayBuffer()); } catch (e) { texto = '\0'; }
     if (texto.includes('\0')) { recado(`${f.name}: só arquivos de texto.`, true); continue; }
     const usadas = (L.atual ? L.atual.mensagens : []).reduce((s, m) => s + letras(m), 0) + L.anexos.reduce((s, a) => s + a.content.length, 0);
-    if (usadas + texto.length > LIMITE) { recado(`${f.name}: não cabe na conversa.`, true); continue; }
+    if (usadas + texto.length > limite()) { recado(`${f.name}: não cabe na conversa.`, true); continue; }
     L.anexos.push({ name: f.name, size: tamanho(f.size), content: texto });
     recado('');
   }
@@ -581,7 +665,10 @@ $('anexos').addEventListener('click', e => {
 
 // A pergunta como vai ao modelo: o texto e os arquivos dela, também nas perguntas seguintes
 function paraOModelo(m) {
-  if (m.role !== 'user') return { role: m.role, content: m.content };
+  if (m.role !== 'user') {
+    const mudados = [...new Set((m.passos || []).filter(mudou).map(p => p.oque))];
+    return { role: m.role, content: m.content + (mudados.length ? `\n\n(${m.desfeito ? 'Mudanças desfeitas pela pessoa' : 'Arquivos mudados'}: ${mudados.join(', ')})` : '') };
+  }
   const arquivos = (m.attachments || []).map(a => `[Arquivo: ${a.name} (${a.size})]\n${a.content}`);
   return { role: 'user', content: [m.content, ...arquivos].filter(Boolean).join('\n\n') };
 }
@@ -593,7 +680,7 @@ function enviar() {
   let c = L.atual;
   if (!c) {
     const id = 'conv-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6);
-    c = L.atual = { id, titulo: (texto || L.anexos[0].name).split('\n')[0].slice(0, 60), quando: Date.now(), mensagens: [] };
+    c = L.atual = { id, titulo: (texto || L.anexos[0].name).split('\n')[0].slice(0, 60), quando: Date.now(), pasta: L.pasta, mensagens: [] };
     L.conversas.push(c);
     localStorage.setItem('conversa', id);
   }
@@ -608,7 +695,7 @@ function enviar() {
 }
 
 function responder(c) {
-  const mensagens = c.mensagens.filter(m => m.role === 'user' || m.content).map(paraOModelo);
+  const mensagens = c.mensagens.filter(m => m.role === 'user' || m.content || (m.passos || []).some(mudou)).map(paraOModelo);
   const resposta = { role: 'assistant', content: '', reasoning: '' };
   c.mensagens.push(resposta);
   c.quando = Date.now();
@@ -638,8 +725,42 @@ async function esperarPronto(sinal) {
   }
 }
 
+// Um pedido ao motor. Chama "tocar" a cada pedaço e devolve as ferramentas que o modelo quer usar
+async function pedir(mensagens, ferramentas, sinal, tocar) {
+  const esforco = ESFORCOS[L.esforco], usos = [];
+  const corpo = { model: 'neutrino-2', messages: mensagens, stream: true, stream_options: { include_usage: true }, reasoning_effort: L.esforco, max_tokens: esforco.total, reasoning_budget_tokens: esforco.pensar };
+  if (ferramentas) corpo.tools = ferramentas;
+  const res = await fetch('/v1/chat/completions', { method: 'POST', signal: sinal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) });
+  if (!res.ok) {
+    const texto = await res.text();
+    let j = {};
+    try { j = JSON.parse(texto); } catch (e) {}
+    throw new Error(j.error && j.error.code === 'context_length_exceeded' ? 'A conversa ficou longa demais. Comece outra.' : j.motivo || (j.error && j.error.message) || texto);
+  }
+  const leitor = res.body.getReader(), letra = new TextDecoder();
+  let resto = '', fim = '';
+  for (let parte; !(parte = await leitor.read()).done;) {
+    const linhas = (resto + letra.decode(parte.value, { stream: true })).split('\n');
+    resto = linhas.pop();
+    for (const linha of linhas) {
+      const dados = linha.startsWith('data:') ? linha.slice(5).trim() : '';
+      if (!dados || dados === '[DONE]') continue;
+      const evento = JSON.parse(dados), escolha = evento.choices && evento.choices[0] || {};
+      fim = escolha.finish_reason || fim;
+      for (const u of escolha.delta && escolha.delta.tool_calls || []) {
+        const uso = usos[u.index || 0] = usos[u.index || 0] || { id: '', type: 'function', function: { name: '', arguments: '' } };
+        uso.id = u.id || uso.id;
+        uso.function.name += u.function && u.function.name || '';
+        uso.function.arguments += u.function && u.function.arguments || '';
+      }
+      tocar(evento, escolha.delta || {});
+    }
+  }
+  return { usos, cortada: fim === 'length' };
+}
+
 async function receber(andamento, m, mensagens) {
-  const sinal = andamento.controller.signal, esforco = ESFORCOS[L.esforco];
+  const sinal = andamento.controller.signal, c = andamento.conversa;
   let agendado = false, inicio = 0, erro = '';
   const desenhar = () => {
     agendado = false;
@@ -647,57 +768,146 @@ async function receber(andamento, m, mensagens) {
     atualizarResposta(m);
     if (seguir) irAoFim();
   };
-  const tocar = evento => {
-    const delta = evento.choices && evento.choices[0] && evento.choices[0].delta || {};
+  const tocar = (evento, delta) => {
     m.reasoning += delta.reasoning_content || '';
     if (delta.content && !m.content && m.reasoning) m.pensou = Math.max(1, Math.round((Date.now() - inicio) / 1000));
     m.content += delta.content || '';
     if (evento.timings && evento.timings.decode_tps) m.velocidade = Math.round(evento.timings.decode_tps);
+    // O raciocínio não volta ao modelo: só a parte da resposta conta para a próxima pergunta
+    if (evento.usage) m.tokens = evento.usage.prompt_tokens + Math.round(evento.usage.completion_tokens * m.content.length / Math.max(1, m.content.length + m.reasoning.length));
     if (!agendado) { agendado = true; setTimeout(desenhar, 50); }    // no máximo 20 desenhos por segundo
   };
   try {
     await esperarPronto(sinal);
     desenhar();
     inicio = Date.now();
-    const res = await fetch('/v1/chat/completions', {
-      method: 'POST', signal: sinal, headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ model: 'neutrino-2', messages: mensagens, stream: true, stream_options: { include_usage: true },
-        reasoning_effort: Object.keys(ESFORCOS).find(k => ESFORCOS[k] === esforco), max_tokens: esforco.total, reasoning_budget_tokens: esforco.pensar })
-    });
-    if (!res.ok) {
-      const texto = await res.text();
-      let j = {};
-      try { j = JSON.parse(texto); } catch (e) {}
-      throw new Error(j.error && j.error.code === 'context_length_exceeded' ? 'A conversa ficou longa demais. Comece outra.' : j.motivo || (j.error && j.error.message) || texto);
-    }
-    const leitor = res.body.getReader(), letra = new TextDecoder();
-    let resto = '';
-    for (let parte; !(parte = await leitor.read()).done;) {
-      const linhas = (resto + letra.decode(parte.value, { stream: true })).split('\n');
-      resto = linhas.pop();
-      for (const linha of linhas) {
-        const dados = linha.startsWith('data:') ? linha.slice(5).trim() : '';
-        if (dados && dados !== '[DONE]') tocar(JSON.parse(dados));
-      }
-    }
+    const { texto } = await (await fetch('/api/instrucoes', { signal: sinal })).json();
+    if (c.pasta) await programar(c, m, mensagens, texto, sinal, tocar, desenhar);
+    else await pedir(texto ? [{ role: 'system', content: texto }, ...mensagens] : mensagens, null, sinal, tocar);
   } catch (e) {
     if (e.name !== 'AbortError') erro = e.message.slice(0, 200);
   }
   if (L.resposta === andamento) L.resposta = null;
-  const c = andamento.conversa;
-  if (!m.content && !m.reasoning) c.mensagens = c.mensagens.filter(x => x !== m);    // não fica resposta vazia
+  if (!m.content && !m.reasoning && !m.passos) c.mensagens = c.mensagens.filter(x => x !== m);    // não fica resposta vazia
   if (c === L.atual && !c.mensagens.includes(m)) m.el.remove(); else atualizarResposta(m);
   if (erro) recado(erro, true);
   if (!sinal.aborted && window.invokeCSharpAction) invokeCSharpAction(`pronta:${erro || 'Resposta pronta: ' + c.titulo}`);   // notifica se a janela não está na frente
   salvar(c);
   renderLista();
   atualizarEnviar();
+  mostrarUso();
 }
 
 // O que já chegou fica guardado
 function parar() {
   if (L.resposta) L.resposta.controller.abort();
 }
+
+// ---------- programar numa pasta ----------
+
+const TENTATIVAS = 4, PASSOS_NO_MAXIMO = 60;
+const ferramenta = (name, description, campos, obrigatorios) => ({ type: 'function', function: { name, description, parameters: { type: 'object', properties: campos, required: obrigatorios } } });
+const TEXTO = d => ({ type: 'string', description: d });
+const FERRAMENTAS = [
+  ferramenta('ler', 'Lê um arquivo de texto do projeto', { caminho: TEXTO('caminho a partir da pasta do projeto'), linha: { type: 'integer', description: 'primeira linha, para continuar um arquivo comprido' } }, ['caminho']),
+  ferramenta('trocar', 'Troca um trecho de um arquivo que já existe', { caminho: TEXTO('caminho do arquivo'), antigo: TEXTO('trecho exato que está no arquivo, uma única vez'), texto: TEXTO('o que entra no lugar') }, ['caminho', 'antigo', 'texto']),
+  ferramenta('escrever', 'Cria um arquivo ou troca o conteúdo inteiro dele', { caminho: TEXTO('caminho do arquivo'), texto: TEXTO('conteúdo completo') }, ['caminho', 'texto']),
+  ferramenta('listar', 'Lista os arquivos do projeto', {}, [])
+];
+const REGRAS = comando => 'Você programa na pasta do projeto da pessoa usando as ferramentas. Leia um arquivo antes de mudá-lo. Para mudar parte de um arquivo use trocar; '
+  + 'para um arquivo novo use escrever. Mude só o que foi pedido. Grave o código com as ferramentas em vez de mostrá-lo na resposta. Ao terminar, diga em poucas linhas o que mudou. '
+  + (comando ? `Depois disso o programa roda "${comando}" e devolve o erro, se houver.` : 'O código não é conferido por nenhum comando: revise antes de terminar.');
+
+// O modelo lê e grava pelas ferramentas; quando diz que terminou, o comando da pasta confere e o erro volta para ele
+async function programar(c, m, mensagens, instrucoes, sinal, tocar, desenhar) {
+  m.pedido = `${c.id}-${Date.now()}`;
+  m.passos = [];
+  const comando = comandoDe(c.pasta);
+  const fazer = async (nome, dados, oque) => {
+    const r = await mandar('/api/projeto/' + nome, { pasta: c.pasta.caminho, pedido: m.pedido, ...dados }, sinal);
+    m.passos.push({ nome, oque, ok: r.ok, saida: r.ok ? '' : r.texto });
+    desenhar();
+    return r;
+  };
+  const arquivos = await mandar('/api/projeto/listar', { pasta: c.pasta.caminho, pedido: m.pedido }, sinal);
+  if (!arquivos.ok) throw new Error(arquivos.texto);
+  const conversa = [{ role: 'system', content: [REGRAS(comando), instrucoes, 'Arquivos do projeto:\n' + arquivos.texto].filter(Boolean).join('\n\n') }, ...mensagens];
+  let falhas = 0, feitos = 0;
+  for (let i = 0; i < PASSOS_NO_MAXIMO; i++) {
+    m.content = m.reasoning = '';
+    const { usos, cortada } = await pedir(conversa, FERRAMENTAS, sinal, tocar);
+    if (usos.length) {
+      conversa.push({ role: 'assistant', content: m.content, tool_calls: usos });
+      for (const uso of usos) {
+        let dados = null, r;
+        try { dados = JSON.parse(uso.function.arguments || '{}'); } catch (e) {}
+        if (!dados || !FERRAMENTAS.some(f => f.function.name === uso.function.name)) r = { ok: false, texto: 'pedido de ferramenta inválido' };
+        else r = await fazer(uso.function.name, { caminho: String(dados.caminho || ''), texto: String(dados.texto ?? ''), antigo: String(dados.antigo || ''), linha: Number.parseInt(dados.linha) || 1 }, String(dados.caminho || ''));
+        conversa.push({ role: 'tool', tool_call_id: uso.id, content: (r.ok ? '' : 'Erro: ') + r.texto });
+      }
+      continue;
+    }
+    if (cortada) throw new Error('A resposta ficou comprida demais. Peça uma parte de cada vez.');
+    const mudancas = m.passos.filter(mudou).length;
+    if (!comando || (mudancas === feitos && !falhas)) return;
+    if (mudancas === feitos) throw new Error('Parou sem conseguir corrigir o erro.');
+    feitos = mudancas;
+    const conferencia = await fazer('conferir', {}, comando);
+    if (conferencia.ok) return;
+    if (++falhas === TENTATIVAS) throw new Error(`Ainda com erro depois de ${TENTATIVAS} tentativas.`);
+    conversa.push({ role: 'assistant', content: m.content }, { role: 'user', content: `O comando "${comando}" falhou. Corrija.\n\n${conferencia.texto}` });
+  }
+  throw new Error('Passos demais. Peça uma parte de cada vez.');
+}
+
+async function desfazer(m) {
+  const r = await mandar('/api/projeto/desfazer', { pasta: L.atual.pasta ? L.atual.pasta.caminho : '', pedido: m.pedido });
+  recado(r.texto, !r.ok);
+  if (!r.ok) return;
+  m.desfeito = true;
+  atualizarResposta(m);
+  salvar(L.atual);
+}
+
+const comandoDe = pasta => pasta.conferir !== false ? pasta.comando : '';      // vazio: não confere
+const pastaAtual = () => L.atual ? L.atual.pasta : L.pasta;
+function usarPasta(pasta) {
+  if (L.atual) { L.atual.pasta = pasta; salvar(L.atual); } else L.pasta = pasta;
+  mostrarPasta();
+  $('input').focus();
+}
+function mostrarPasta() {
+  const pasta = pastaAtual();
+  $('projeto').hidden = !pasta;
+  if (!pasta) return;
+  $('nomeDaPasta').textContent = pasta.caminho.split(/[\\/]/).pop();
+  const ligada = !!comandoDe(pasta);
+  $('btnConferir').innerHTML = `${icone(ligada ? 'sim' : 'nao')}<span class="corta${ligada || !pasta.comando ? '' : ' desligada'}">${esc(pasta.comando || 'Conferir')}</span>`;
+  $('btnConferir').setAttribute('aria-pressed', ligada);
+  $('nomeDaPasta').title = pasta.caminho;
+}
+$('btnPasta').onclick = async () => {
+  if (L.resposta) return recado('Espere a resposta terminar.');
+  const { pastas } = await (await fetch('/api/pastas')).json();
+  menu($('btnPasta'), pastas.slice(0, 6).map(p => ({ nome: p.caminho, desenho: pastaAtual() && pastaAtual().caminho === p.caminho ? 'sim' : 'pasta', fazer: () => usarPasta(p) }))
+    .concat({ nome: 'Escolher pasta', desenho: 'mais', fazer: async () => { const { pasta } = await mandar('/api/pastas/escolher'); if (pasta) usarPasta(pasta); } }));
+};
+$('btnTirarPasta').onclick = () => L.resposta ? recado('Espere a resposta terminar.') : usarPasta(null);
+async function mudarConferencia(mudanca) {
+  const pasta = { ...pastaAtual(), ...mudanca };
+  const r = await mandar('/api/pastas/conferencia', pasta);
+  if (r.ok) usarPasta(pasta); else recado(r.motivo, true);
+}
+async function mudarComando() {
+  const comando = await pedirTexto('Comando que confere', pastaAtual().comando, 1);
+  if (comando !== null) mudarConferencia({ comando, conferir: !!comando });
+}
+$('btnComando').onclick = () => L.resposta ? recado('Espere a resposta terminar.') : mudarComando();
+$('btnConferir').onclick = () => {
+  if (L.resposta) return recado('Espere a resposta terminar.');
+  const pasta = pastaAtual();
+  if (pasta.comando) mudarConferencia({ conferir: !comandoDe(pasta) }); else mudarComando();
+};
 
 // ---------- cliques na conversa ----------
 
@@ -732,6 +942,7 @@ $('coluna').addEventListener('click', e => {
   else if (b.classList.contains('ver')) mostrarPrevia(codigo());
   else if (b.classList.contains('copiar')) copiar(m.content, b);
   else if (L.resposta) recado('Espere a resposta terminar.');
+  else if (b.classList.contains('desfazer')) desfazer(m).catch(e => recado(e.message, true));
   else if (b.classList.contains('editar')) {
     L.editando = m;
     L.anexos = (m.attachments || []).slice();
@@ -754,6 +965,7 @@ async function lerEstado() {
     L.estado = j.estado;
     L.motivo = j.motivo || '';
     L.motor = j.motor;
+    if (j.contexto !== L.contexto) { L.contexto = j.contexto; mostrarUso(); }
     if (j.erro_do_download && j.erro_do_download !== L.erroDoDownload) recado(j.erro_do_download, true);
     L.erroDoDownload = j.erro_do_download;
     const gb = mb => (mb / 1024).toFixed(1).replace('.', ',');
@@ -822,6 +1034,21 @@ function atualizarEnviar() {
   b.setAttribute('aria-label', dica);
   b.innerHTML = icone(L.resposta ? 'parar' : 'enviar');
 }
+
+// Quanto da conversa já foi usado, pela conta do próprio motor na última resposta
+function mostrarUso() {
+  const ultima = L.atual && L.atual.mensagens.findLast(m => m.tokens), parte = ultima ? ultima.tokens / L.contexto : 0;
+  $('uso').textContent = ultima ? Math.max(1, Math.round(parte * 100)) + '%' : '';
+  $('uso').title = ultima ? `${ultima.tokens.toLocaleString('pt-BR')} de ${L.contexto.toLocaleString('pt-BR')} tokens da conversa` : '';
+  $('uso').classList.toggle('cheia', parte > .8);
+}
+
+$('btnInstrucoes').onclick = async () => {
+  try {
+    const conteudo = await pedirTexto('Instruções para toda conversa', (await (await fetch('/api/instrucoes')).json()).texto, 8);
+    if (conteudo !== null) await mandar('/api/instrucoes', { conteudo });
+  } catch (e) { recado('As instruções não foram salvas.', true); }
+};
 
 function mostrarEsforco() {
   $('btnEsforco').innerHTML = `<span>Raciocínio ${ESFORCOS[L.esforco].nome.toLowerCase()}</span>${icone('seta')}`;
@@ -893,6 +1120,7 @@ addEventListener('keydown', e => {
   if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'o') { e.preventDefault(); nova(); }
   else if (e.ctrlKey && e.key.toLowerCase() === 'k') { e.preventDefault(); recolher(false); $('busca').focus(); }
   else if (e.key === 'Escape') {
+    if ($('janelinha').open) return;
     if (document.querySelector('.menu')) fecharMenu();
     else if (L.editando) { L.editando = null; L.anexos = []; $('input').value = ''; ajustarCaixa(); renderAnexos(); recado(''); }
     else parar();

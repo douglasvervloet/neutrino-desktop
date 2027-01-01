@@ -23,7 +23,7 @@ public static class Programa
                 Falha = "Falta o WebKitGTK, que mostra a tela. No Ubuntu:\n\nsudo apt install libwebkit2gtk-4.1-0";
             Config = Configuracao.Ler();
             Motor = new Motor(Config);
-            Servidor = new Servidor(Config, Motor, new Atualizacoes(Config), new Baixador(Config, Motor));
+            Servidor = new Servidor(Config, Motor, new Atualizacoes(Config), new Baixador(Config, Motor), new Projeto(Config));
             Task.Run(Servidor.AbrirAsync).GetAwaiter().GetResult();
         }
         catch (IOException) when (Config is not null)

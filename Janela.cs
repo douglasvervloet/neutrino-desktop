@@ -5,6 +5,7 @@ using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Platform;
+using Avalonia.Platform.Storage;
 using Avalonia.Styling;
 using Avalonia.Threading;
 
@@ -40,6 +41,23 @@ public sealed class Janela : Window
         }
         Content = CriarNavegador();
         Programa.Servidor.MostrarPedido += () => Dispatcher.UIThread.Post(Mostrar);
+        Programa.Servidor.EscolherPasta = () => Dispatcher.UIThread.InvokeAsync(EscolherPastaAsync);
+        Programa.Servidor.SalvarTexto = (nome, texto) => Dispatcher.UIThread.InvokeAsync(() => SalvarTextoAsync(nome, texto));
+    }
+
+    private async Task<string?> EscolherPastaAsync()
+    {
+        var pastas = await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = "Pasta do projeto" });
+        return pastas.Count == 0 ? null : pastas[0].TryGetLocalPath();
+    }
+
+    private async Task SalvarTextoAsync(string nome, string texto)
+    {
+        foreach (char invalido in Path.GetInvalidFileNameChars())
+            nome = nome.Replace(invalido, ' ');
+        var arquivo = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions { Title = "Exportar a conversa", SuggestedFileName = nome, DefaultExtension = "md" });
+        if (arquivo?.TryGetLocalPath() is { } caminho)
+            await File.WriteAllTextAsync(caminho, texto);
     }
 
     private NativeWebView CriarNavegador()

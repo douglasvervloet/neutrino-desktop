@@ -3,6 +3,9 @@
 Janela para conversar com o Neutrino-2 no próprio computador, no Windows e no Linux. Liga o modelo sozinha ao enviar a primeira mensagem e o desliga ao fechar.
 
 - **Motores**: clique no estado, no pé da barra lateral, para trocar. A lista fica no `neutrino.json`.
+- **Programar numa pasta**: escolha a pasta e peça. O modelo lê e grava os arquivos dela; ao terminar, o programa roda o comando da pasta (como `dotnet test`) e devolve o erro para ele corrigir, até 4 vezes. A conferência é opcional: um clique no comando liga ou desliga. **Desfazer** volta os arquivos ao que eram. O comando roda no seu computador com as suas permissões, sobre código escrito pelo modelo: use numa pasta sua e revise o resultado, inclusive os testes que ele escreve.
+- **Instruções**: um texto que vale para toda conversa.
+- **Uso e exportação**: a porcentagem ao lado do raciocínio mostra quanto da conversa já foi usado; no menu da conversa, **Exportar** a salva em Markdown.
 - **Iniciar e Parar**: carregam o modelo na placa e liberam a memória dela.
 - **Notificação**: avisa quando a resposta fica pronta e a janela não está na frente.
 - **Download**: no mesmo menu, baixa o motor (GitHub) e o modelo (Hugging Face) quando faltam ou quando sai versão nova. Só com o seu clique; o arquivo é conferido antes de usar e um download interrompido continua de onde parou.
@@ -50,6 +53,7 @@ Para usar: `sudo apt install libwebkit2gtk-4.1-0`.
 | `Janela.cs` | A janela com o navegador embutido (Avalonia) |
 | `Servidor.cs` | Entrega a tela, guarda as conversas e repassa os pedidos; só atende este computador |
 | `Motor.cs` | Liga e desliga o motor e mede a placa |
+| `Projeto.cs` | As ferramentas de programar: ler, gravar, conferir e desfazer, só nas pastas escolhidas |
 | `Notificacao.cs` | A notificação do sistema |
 | `Baixador.cs` | Baixa o motor e o modelo e confere o SHA-256 |
 | `Atualizacoes.cs` | Compara as versões instaladas com as publicadas |

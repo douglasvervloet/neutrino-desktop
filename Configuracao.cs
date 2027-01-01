@@ -48,6 +48,11 @@ public sealed class Configuracao
 
     /// <summary>O nome na saudação; vazio, a saudação fica sem nome.</summary>
     public string Pessoa { get; set; } = "";
+    /// <summary>Vale para toda conversa: vai ao modelo antes da primeira pergunta.</summary>
+    public string Instrucoes { get; set; } = "";
+
+    /// <summary>As pastas em que o modelo pode programar.</summary>
+    public List<PastaDeProjeto> Pastas { get; set; } = [];
     public int Porta { get; set; } = 8100;
     public int PortaDoMotor { get; set; } = 8098;
 
@@ -66,6 +71,9 @@ public sealed class Configuracao
     private static string Arquivo => Path.Combine(Pasta, "neutrino.json");
 
     public MotorConfigurado Motor => Motores.Find(m => m.Nome == MotorEscolhido) ?? Motores[0];
+
+    /// <summary>Tokens que cabem na conversa, nesta placa.</summary>
+    public int TokensPara(int totalMb) => Contexto > 0 ? Contexto : AjusteDaPlaca.Para(totalMb).Contexto;
 
     public string PastaDoModelo => Modelo.Pasta.Replace("{pasta}", Pasta);
     public List<string> ModeloFaltando => Modelo.Arquivos.FindAll(a => !File.Exists(Path.Combine(PastaDoModelo, a)));
