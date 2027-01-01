@@ -44,7 +44,7 @@ public sealed class Componente
 /// <summary>O neutrino.json, ao lado do executável. Sem ele, valem os padrões daqui.</summary>
 public sealed class Configuracao
 {
-    private static readonly JsonSerializerOptions Opcoes = new() { WriteIndented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
+    private static readonly JsonSerializerOptions Opcoes = new() { WriteIndented = true, IgnoreReadOnlyProperties = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 
     /// <summary>O nome na saudação; vazio, a saudação fica sem nome.</summary>
     public string Pessoa { get; set; } = "";

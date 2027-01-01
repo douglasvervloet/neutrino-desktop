@@ -3,6 +3,8 @@
 Janela para conversar com o Neutrino-2 no próprio computador, no Windows e no Linux. Liga o modelo sozinha ao enviar a primeira mensagem e o desliga ao fechar.
 
 - **Motores**: clique no estado, no pé da barra lateral, para trocar. A lista fica no `neutrino.json`.
+- **Iniciar e Parar**: carregam o modelo na placa e liberam a memória dela.
+- **Notificação**: avisa quando a resposta fica pronta e a janela não está na frente.
 - **Download**: no mesmo menu, baixa o motor (GitHub) e o modelo (Hugging Face) quando faltam ou quando sai versão nova. Só com o seu clique; o arquivo é conferido antes de usar e um download interrompido continua de onde parou.
 - **Atualizações**: o sino mostra quando sai versão nova do modelo ou dos motores.
 - **Privacidade**: as conversas ficam na pasta `conversas`. A internet só é usada para ver as versões e para baixar o motor e o modelo (GitHub, PyPI e Hugging Face).
@@ -48,6 +50,7 @@ Para usar: `sudo apt install libwebkit2gtk-4.1-0`.
 | `Janela.cs` | A janela com o navegador embutido (Avalonia) |
 | `Servidor.cs` | Entrega a tela, guarda as conversas e repassa os pedidos; só atende este computador |
 | `Motor.cs` | Liga e desliga o motor e mede a placa |
+| `Notificacao.cs` | A notificação do sistema |
 | `Baixador.cs` | Baixa o motor e o modelo e confere o SHA-256 |
 | `Atualizacoes.cs` | Compara as versões instaladas com as publicadas |
 | `Configuracao.cs` | O `neutrino.json` |

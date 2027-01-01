@@ -54,7 +54,11 @@
   .item .so { opacity: 0; }
   .item:hover .so, .item.atual .so, .item .so:focus-visible { opacity: 1; }
   .item .vivo { width: 7px; height: 7px; border-radius: 50%; background: var(--marca); animation: pulsa 1.2s infinite; }
-  .rodape { display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 16px; border-top: 1px solid var(--borda); }
+  .energia { display: flex; gap: 8px; padding: 10px 12px 2px; border-top: 1px solid var(--borda); }
+  .energia button { flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; height: 32px; border: 1px solid var(--borda); border-radius: 8px; }
+  .energia button:hover:not(:disabled) { background: var(--realce); }
+  .energia button:disabled { opacity: .4; }
+  .rodape { display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 16px; }
   .ponto { width: 8px; height: 8px; border-radius: 50%; background: var(--apagado); flex: none; }
   .ponto.pronto { background: #5a9e58; }
   .ponto.ligando { background: var(--marca); animation: pulsa 1.2s infinite; }
@@ -179,12 +183,15 @@
     <button class="acao" id="btnNova" title="Ctrl+Shift+O" data-i="mais"><span>Nova conversa</span></button>
     <label class="busca" data-i="lupa"><input id="busca" placeholder="Buscar" aria-label="Buscar conversas" title="Ctrl+K"></label>
     <nav class="lista" id="lista" aria-label="Conversas"></nav>
+    <div class="energia">
+      <button id="btnIniciar" data-i="tocar" title="Carregar na placa">Iniciar</button>
+      <button id="btnParar" data-i="parar" title="Liberar a placa">Parar</button>
+    </div>
     <div class="rodape">
       <span class="ponto" id="ponto"></span>
       <button class="situacao" id="btnMotor" title="Motor" aria-haspopup="menu"><span class="corta" id="estado">Desligado</span><small class="corta" id="memoria">&nbsp;</small></button>
       <button class="so sino" id="btnNovidades" title="Atualizações" aria-label="Atualizações" aria-haspopup="menu" data-i="sino"></button>
       <button class="so" id="btnTema" title="Tema" aria-label="Trocar o tema"></button>
-      <button class="so" id="btnLigar" data-i="ligar"></button>
     </div>
   </aside>
 
@@ -241,7 +248,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 const DESENHOS = {
   baixar: 'M12 4v11M7 10.5l5 5 5-5M5 20h14', sino: 'M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 21h4', link: 'M14 5h5v5M19 5l-8 8M17 14v5H5V7h5',
   lateral: 'M4 5h16v14H4zM9.5 5v14', mais: 'M12 5v14M5 12h14', lupa: 'M11 5a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM15.5 15.5L20 20',
-  ligar: 'M12 3v9M6.5 7a8 8 0 1 0 11 0', clipe: 'M19 11.5l-7.5 7.5a4.5 4.5 0 0 1-6.4-6.4l8-8a3 3 0 0 1 4.3 4.3l-8 8a1.5 1.5 0 0 1-2.2-2.2l7-7',
+  clipe: 'M19 11.5l-7.5 7.5a4.5 4.5 0 0 1-6.4-6.4l8-8a3 3 0 0 1 4.3 4.3l-8 8a1.5 1.5 0 0 1-2.2-2.2l7-7',
   enviar: 'M12 19V6M6 11.5L12 5.5l6 6', parar: 'M7 7h10v10H7z', baixo: 'M12 5v13M6 12.5l6 6 6-6', seta: 'M6 9l6 6 6-6',
   copiar: 'M9 9h11v11H9zM5 15H4V4h11v1', sim: 'M5 12.5l4.5 4.5L19 7', nao: 'M6 6l12 12M18 6L6 18', refazer: 'M19 12a7 7 0 1 1-2-5l2 2M19 4v5h-5',
   lapis: 'M5 19l1-4L16.5 4.5l3 3L9 18z', lixo: 'M5 7h14M7 7l1 13h8l1-13M9.5 7V4h5v3', pontos: 'M6 12h.01M12 12h.01M18 12h.01',
@@ -681,6 +688,7 @@ async function receber(andamento, m, mensagens) {
   if (!m.content && !m.reasoning) c.mensagens = c.mensagens.filter(x => x !== m);    // não fica resposta vazia
   if (c === L.atual && !c.mensagens.includes(m)) m.el.remove(); else atualizarResposta(m);
   if (erro) recado(erro, true);
+  if (!sinal.aborted && window.invokeCSharpAction) invokeCSharpAction(`pronta:${erro || 'Resposta pronta: ' + c.titulo}`);   // notifica se a janela não está na frente
   salvar(c);
   renderLista();
   atualizarEnviar();
@@ -757,10 +765,8 @@ async function lerEstado() {
   $('memoria').title = $('memoria').textContent;
   $('ponto').className = 'ponto ' + L.estado;
   $('estado').textContent = { desligado: 'Desligado', ligando: 'Ligando…', pronto: 'Pronto', ocupado: 'Placa ocupada', fechado: 'Sem conexão' }[L.estado];
-  const dica = L.estado === 'pronto' ? 'Desligar e liberar a placa' : 'Ligar';
-  $('btnLigar').title = dica;
-  $('btnLigar').setAttribute('aria-label', dica);
-  $('btnLigar').disabled = L.estado !== 'pronto' && L.estado !== 'desligado';
+  $('btnIniciar').disabled = L.estado !== 'desligado';
+  $('btnParar').disabled = L.estado !== 'pronto' && L.estado !== 'ligando';
   atualizarEnviar();
 }
 (async function vigiar() { await lerEstado(); setTimeout(vigiar, 2000); })();
@@ -856,16 +862,17 @@ $('btnTema').onclick = () => {
   localStorage.setItem('tema', novo);
   tema(novo);
 };
-$('btnLigar').onclick = async () => {
-  const acao = L.estado === 'pronto' ? 'desligar' : 'ligar';
-  if (acao === 'desligar') parar();
+async function mudarEnergia(acao) {
+  $('btnIniciar').disabled = $('btnParar').disabled = true;
   recado('');
   try {
     const j = await (await fetch('/api/' + acao, { method: 'POST' })).json();
     if (!j.ok) recado(j.motivo, true);
   } catch (e) { recado('Sem conexão com o Neutrino.', true); }
   lerEstado();
-};
+}
+$('btnIniciar').onclick = () => mudarEnergia('ligar');
+$('btnParar').onclick = () => { parar(); mudarEnergia('desligar'); };
 $('btnRecolher').onclick = () => recolher(true);
 $('btnAbrirLateral').onclick = () => recolher(false);
 $('btnNova').onclick = $('btnNova2').onclick = nova;

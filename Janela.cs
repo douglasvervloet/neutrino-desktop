@@ -17,6 +17,7 @@ public sealed class Janela : Window
 
     private static string ArquivoDaPosicao => Path.Combine(Configuracao.Pasta, "janela.json");
     private bool _podeFechar;
+    private readonly Notificacao _notificacao;
 
     public Janela()
     {
@@ -30,6 +31,7 @@ public sealed class Janela : Window
             Icon = new WindowIcon(icone);
         UsarTema(ActualThemeVariant == ThemeVariant.Light ? "claro" : "escuro");
         LerPosicao();
+        _notificacao = new Notificacao(this, Mostrar);
         if (Programa.Falha is { } falha)
         {
             Content = new TextBlock { Text = falha, TextWrapping = TextWrapping.Wrap, Margin = new(40), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
@@ -62,9 +64,18 @@ public sealed class Janela : Window
             if (e.Request is { Scheme: "http" or "https" } link)
                 Process.Start(new ProcessStartInfo(link.AbsoluteUri) { UseShellExecute = true });
         };
-        navegador.WebMessageReceived += (_, e) => UsarTema(e.Body ?? "");
+        navegador.WebMessageReceived += (_, e) => Receber(e.Body ?? "");
         navegador.Source = inicio;
         return navegador;
+    }
+
+    /// <summary>A tela avisa o tema escolhido ou, com "pronta:", que uma resposta terminou.</summary>
+    private void Receber(string mensagem)
+    {
+        if (!mensagem.StartsWith("pronta:"))
+            UsarTema(mensagem);
+        else if (!IsActive)
+            _notificacao.Mostrar(mensagem["pronta:".Length..]);
     }
 
     /// <summary>A barra de título acompanha o tema da tela.</summary>
@@ -89,6 +100,7 @@ public sealed class Janela : Window
             return;
         e.Cancel = true;
         GuardarPosicao();
+        _notificacao.Tirar();
         Hide();   // o motor leva alguns segundos para gravar o que leu
         await Task.Run(async () =>
         {
