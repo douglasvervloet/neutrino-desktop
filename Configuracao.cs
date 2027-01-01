@@ -12,7 +12,7 @@ public sealed class MotorConfigurado
     public Dictionary<string, string> Ambiente { get; set; } = [];
 }
 
-/// <summary>De onde vem um componente e qual versão está instalada. Origem: github (último commit), huggingface (arquivo) ou pypi.</summary>
+/// <summary>De onde vem um componente e qual versão está instalada. Origem: github (último commit), github-versoes, huggingface (arquivo) ou pypi.</summary>
 public sealed class Componente
 {
     public string Nome { get; set; } = "";

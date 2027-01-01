@@ -16,6 +16,15 @@ pwsh ferramentas\publicar.ps1 -Destino D:\IA\Aplicativo
 
 O `neutrino.json`, ao lado do executável, guarda os motores e os componentes (veja `neutrino.exemplo.json`). Nos caminhos valem `{pasta}`, `{porta}` e `{contexto}`.
 
+## Gerar para Linux
+
+```bash
+dotnet publish -c Release -r linux-x64 --self-contained true -p:PublishSingleFile=true -p:EnableSingleFileAnalyzer=false -p:DebugType=none -o saida/linux
+bash ferramentas/montar-appimage.sh saida/linux saida/Neutrino-x86_64.AppImage appimagetool-x86_64.AppImage
+```
+
+Para usar: `sudo apt install libwebkit2gtk-4.1-0`.
+
 ## Arquivos
 
 | Arquivo | O que faz |
@@ -27,4 +36,5 @@ O `neutrino.json`, ao lado do executável, guarda os motores e os componentes (v
 | `Atualizacoes.cs` | Compara as versões instaladas com as publicadas |
 | `Configuracao.cs` | O `neutrino.json` |
 | `tela.html` | A tela inteira |
+| `ferramentas/montar-appimage.sh` | Monta o pacote do Linux |
 | `ferramentas/icone.ps1` | Desenha o ícone |
