@@ -53,6 +53,9 @@ public sealed class Configuracao
 
     /// <summary>As pastas em que o modelo pode programar.</summary>
     public List<PastaDeProjeto> Pastas { get; set; } = [];
+    public List<Licao> Licoes { get; set; } = [];
+
+    public List<string> SitesConfiaveis { get; set; } = NeutrinoDesktop.SitesConfiaveis.Padrao();
     public int Porta { get; set; } = 8100;
     public int PortaDoMotor { get; set; } = 8098;
 

@@ -12,6 +12,7 @@ namespace NeutrinoDesktop;
 public sealed partial class Servidor(Configuracao config, Motor motor, Atualizacoes atualizacoes, Baixador baixador, Projeto projeto, Internet internet)
 {
     private static readonly string Conversas = Path.Combine(Configuracao.Pasta, "conversas");
+    private const int VezesDoPedido = 3;
     private readonly HttpClient _http = new() { Timeout = Timeout.InfiniteTimeSpan };
     private WebApplication? _app;
 
@@ -101,6 +102,62 @@ public sealed partial class Servidor(Configuracao config, Motor motor, Atualizac
             config.Salvar();
             return Resposta("");
         });
+        // O caderno muda por dois caminhos (a pessoa e o fim de um pedido): um de cada vez
+        app.MapGet("/api/licoes", () => new { texto = Licoes.Mostrar(config.Licoes) });
+        app.MapPost("/api/licoes", (Texto texto) =>
+        {
+            lock (config.Licoes)
+            {
+                var (caderno, errada) = Licoes.Ler(config.Licoes, texto.Conteudo);
+                if (errada != "")
+                    return Resposta($"Cada linha é: peso tipo: lição. Confira \"{errada[..Math.Min(errada.Length, 60)]}\".");
+                config.Licoes.Clear();
+                config.Licoes.AddRange(caderno);
+                config.Salvar();
+                return Resposta("");
+            }
+        });
+        app.MapGet("/api/licoes/{tipo}", (string tipo) => { lock (config.Licoes) return new { texto = Licoes.ParaOModelo(config.Licoes, tipo) }; });
+        app.MapPost("/api/licoes/{tipo}/aconteceu", (string tipo, Texto texto) =>
+        {
+            lock (config.Licoes)
+            {
+                var novos = Licoes.Aconteceu(config.Licoes, tipo, texto.Conteudo);
+                config.Salvar();
+                return new { novos };
+            }
+        });
+        app.MapPost("/api/licoes/{tipo}/do-erro", (string tipo, Texto texto) => { lock (config.Licoes) return new { licoes = Licoes.DosErros(config.Licoes, tipo, texto.Conteudo) }; });
+        app.MapPost("/api/licoes/{tipo}/nota", (string tipo, NotaDasLicoes nota) =>
+        {
+            lock (config.Licoes)
+            {
+                Licoes.DarNota(config.Licoes, tipo, nota);
+                config.Salvar();
+                return Resposta("");
+            }
+        });
+        app.MapPost("/api/licoes/{tipo}/anotar", (string tipo, Licao nova) =>
+        {
+            lock (config.Licoes)
+            {
+                nova.Tipo = tipo;
+                bool anotou = Licoes.Anotar(config.Licoes, nova);
+                if (anotou)
+                    config.Salvar();
+                return new { ok = anotou };
+            }
+        });
+        app.MapGet("/api/sites", () => new { texto = string.Join('\n', config.SitesConfiaveis) });
+        app.MapPost("/api/sites", (Texto texto) =>
+        {
+            var (sites, errada) = SitesConfiaveis.Ler(texto.Conteudo);
+            if (errada != "")
+                return Resposta($"\"{errada}\" não é um site.");
+            config.SitesConfiaveis = sites;
+            config.Salvar();
+            return Resposta("");
+        });
         app.MapPost("/api/pdf", async (HttpRequest pedido, int letras) =>
         {
             using var dados = new MemoryStream();
@@ -121,6 +178,7 @@ public sealed partial class Servidor(Configuracao config, Motor motor, Atualizac
             FecharPedido?.Invoke();
             return Resposta("");
         });
+        app.MapPost("/api/internet/erro", (Texto texto, CancellationToken cancelado) => internet.PesquisarErroAsync(texto.Conteudo, [.. config.SitesConfiaveis], cancelado));
         app.MapPost("/api/internet/{nome}", (string nome, Texto texto, CancellationToken cancelado) => internet.FazerAsync(nome, texto.Conteudo, cancelado));
 
         app.MapGet("/api/pastas", () => new { pastas = config.Pastas });
@@ -237,9 +295,7 @@ public sealed partial class Servidor(Configuracao config, Motor motor, Atualizac
             // Lido inteiro antes: o motor só aceita pedido com o tamanho declarado
             using var corpo = new MemoryStream();
             await contexto.Request.Body.CopyToAsync(corpo, cancelado);
-            using var pedido = new HttpRequestMessage(HttpMethod.Post, $"http://127.0.0.1:{config.PortaDoMotor}/v1/chat/completions") { Content = new ByteArrayContent(corpo.ToArray()) };
-            pedido.Content.Headers.ContentType = new("application/json");
-            using var resposta = await _http.SendAsync(pedido, HttpCompletionOption.ResponseHeadersRead, cancelado);
+            using var resposta = await PedirAoMotorAsync(corpo.ToArray(), cancelado);
             contexto.Response.StatusCode = (int)resposta.StatusCode;
             contexto.Response.ContentType = resposta.Content.Headers.ContentType?.ToString();
             await using var chegando = await resposta.Content.ReadAsStreamAsync(cancelado);
@@ -256,7 +312,25 @@ public sealed partial class Servidor(Configuracao config, Motor motor, Atualizac
         }
         catch (Exception e) when (e is HttpRequestException or IOException && !contexto.Response.HasStarted)
         {
-            await Resposta("O motor não respondeu", 502).ExecuteAsync(contexto);
+            await Resposta($"O motor não respondeu ({e.InnerException?.Message ?? e.Message})", 502).ExecuteAsync(contexto);
+        }
+    }
+
+    // Uma ligação com o motor pode cair antes da resposta: sem tentar de novo, um trabalho comprido na pasta se perdia inteiro
+    private async Task<HttpResponseMessage> PedirAoMotorAsync(byte[] corpo, CancellationToken cancelado)
+    {
+        for (int vez = 1; ; vez++)
+        {
+            using var pedido = new HttpRequestMessage(HttpMethod.Post, $"http://127.0.0.1:{config.PortaDoMotor}/v1/chat/completions") { Content = new ByteArrayContent(corpo) };
+            pedido.Content.Headers.ContentType = new("application/json");
+            try
+            {
+                return await _http.SendAsync(pedido, HttpCompletionOption.ResponseHeadersRead, cancelado);
+            }
+            catch (HttpRequestException) when (vez < VezesDoPedido && motor.Pronto)
+            {
+                await Task.Delay(1000, cancelado);
+            }
         }
     }
 }
