@@ -3,6 +3,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Themes.Fluent;
+using Avalonia.Threading;
 
 namespace NeutrinoDesktop;
 
@@ -63,12 +64,22 @@ public static class Programa
 
 public sealed class Aplicativo : Application
 {
+    private PosixSignalRegistration? _encerrar;
+
     public override void Initialize() => Styles.Add(new FluentTheme());
 
     public override void OnFrameworkInitializationCompleted()
     {
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime area)
+        {
             area.MainWindow = new Janela();
+            // Desligar o computador ou um "kill" fecha como o X da janela: o motor sai junto
+            _encerrar = PosixSignalRegistration.Create(PosixSignal.SIGTERM, sinal =>
+            {
+                sinal.Cancel = true;
+                Dispatcher.UIThread.Post(area.MainWindow.Close);
+            });
+        }
         base.OnFrameworkInitializationCompleted();
     }
 }

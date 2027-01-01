@@ -1,0 +1,100 @@
+# Gera e confere o programa para Windows e Linux a cada mudança. Quando o <Version> do projeto é novo, publica a versão.
+name: Gerar
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency: gerar
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73  # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+      - name: Gerar
+        shell: pwsh
+        run: ferramentas/publicar.ps1 -Completo
+      - name: Conferir se abre
+        shell: pwsh
+        run: |
+          Copy-Item saida/windows conferir -Recurse
+          $programa = Start-Process conferir/Neutrino.exe -PassThru
+          curl.exe -sf --retry 20 --retry-delay 1 --retry-all-errors http://127.0.0.1:8100/api/downloads
+          if ($LASTEXITCODE) { exit 1 }
+          Start-Sleep 5
+          if ($programa.HasExited) { throw "O programa fechou sozinho" }
+          Stop-Process -Id $programa.Id
+      - name: Empacotar
+        shell: pwsh
+        run: |
+          Rename-Item saida/windows Neutrino
+          Compress-Archive saida/Neutrino saida/Neutrino-windows.zip
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: windows
+          path: saida/Neutrino-windows.zip
+          retention-days: 7
+
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73  # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+      - name: Gerar
+        run: |
+          dotnet publish -c Release -r linux-x64 --self-contained true -p:PublishSingleFile=true -p:EnableSingleFileAnalyzer=false -p:DebugType=none -o saida/linux
+          curl -sfLo appimagetool https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-x86_64.AppImage
+          echo "ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0  appimagetool" | sha256sum -c
+          chmod +x appimagetool
+          bash ferramentas/montar-appimage.sh saida/linux saida/Neutrino-x86_64.AppImage appimagetool
+      - name: Conferir se abre e se fecha
+        run: |
+          sudo apt-get update -q && sudo apt-get install -yq libwebkit2gtk-4.1-0 xvfb imagemagick
+          mkdir conferir && cp saida/Neutrino-x86_64.AppImage conferir/
+          Xvfb :9 -screen 0 1280x800x24 & sleep 2
+          export DISPLAY=:9 APPIMAGE_EXTRACT_AND_RUN=1
+          conferir/Neutrino-x86_64.AppImage > conferir/saida.txt 2>&1 &
+          curl -sf --retry 20 --retry-delay 1 --retry-all-errors http://127.0.0.1:8100/api/downloads
+          sleep 10; import -window root saida/janela-linux.png; cat conferir/saida.txt
+          pkill -TERM -x AppRun
+          for i in $(seq 15); do pgrep -x AppRun > /dev/null || exit 0; sleep 1; done
+          echo "::error::O programa não fechou com o pedido do sistema"; exit 1
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: always()
+        with:
+          name: linux
+          path: |
+            saida/Neutrino-x86_64.AppImage
+            saida/janela-linux.png
+          retention-days: 7
+
+  publicar:
+    needs: [windows, linux]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          path: pacotes
+          merge-multiple: true
+      - name: Publicar se a versão é nova
+        run: |
+          versao="v$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' NeutrinoDesktop.csproj)"
+          if gh release view "$versao" > /dev/null 2>&1; then echo "A $versao já está publicada"; exit 0; fi
+          gh release create "$versao" --target "$GITHUB_SHA" --title "Neutrino Desktop $versao" --generate-notes pacotes/Neutrino-windows.zip pacotes/Neutrino-x86_64.AppImage

@@ -3,7 +3,7 @@ using System.Text.Json;
 
 namespace NeutrinoDesktop;
 
-/// <summary>Um motor que o aplicativo sabe abrir. Nos argumentos e no ambiente valem {pasta}, {modelo}, {porta} e {contexto}.</summary>
+/// <summary>Um motor que o aplicativo sabe abrir. Nos argumentos e no ambiente valem {pasta}, {modelo}, {porta}, {contexto} e {kv}.</summary>
 public sealed class MotorConfigurado
 {
     public string Nome { get; set; } = "";
@@ -15,6 +15,12 @@ public sealed class MotorConfigurado
     public string Projeto { get; set; } = "";
     public string ArquivoWindows { get; set; } = "";
     public string ArquivoLinux { get; set; } = "";
+}
+
+/// <summary>Quanto o motor pode usar em cada placa: tamanho da conversa, precisão da memória dela e o que precisa estar livre para ligar.</summary>
+public sealed record AjusteDaPlaca(int Contexto, string Kv, int LivreMb)
+{
+    public static AjusteDaPlaca Para(int totalMb) => totalMb >= 9500 ? new(65536, "q8", 7000) : new(32768, "q4", 5200);
 }
 
 /// <summary>Os arquivos do modelo no Hugging Face e a pasta onde ficam.</summary>
@@ -44,8 +50,9 @@ public sealed class Configuracao
     public string Pessoa { get; set; } = "";
     public int Porta { get; set; } = 8100;
     public int PortaDoMotor { get; set; } = 8098;
-    public int Contexto { get; set; } = 32768;
-    public int PlacaLivreMb { get; set; } = 1000;
+
+    /// <summary>Tokens da conversa; 0 escolhe pela memória da placa (<see cref="AjusteDaPlaca"/>).</summary>
+    public int Contexto { get; set; }
     public ModeloConfigurado Modelo { get; set; } = new();
     public string MotorEscolhido { get; set; } = "";
     public List<MotorConfigurado> Motores { get; set; } = [];
@@ -78,7 +85,7 @@ public sealed class Configuracao
     public void Salvar() => Gravar(Arquivo, JsonSerializer.Serialize(this, Opcoes));
 
     /// <summary>Troca os {nomes} dos argumentos pelos valores.</summary>
-    public string Preencher(string texto) => texto.Replace("{pasta}", Pasta).Replace("{modelo}", PastaDoModelo).Replace("{porta}", PortaDoMotor.ToString()).Replace("{contexto}", Contexto.ToString());
+    public string Preencher(string texto) => texto.Replace("{pasta}", Pasta).Replace("{modelo}", PastaDoModelo).Replace("{porta}", PortaDoMotor.ToString());
 
     /// <summary>Grava num arquivo ao lado e troca no fim: uma queda no meio não estraga o que havia.</summary>
     public static void Gravar(string arquivo, string texto)
@@ -94,7 +101,7 @@ public sealed class Configuracao
         Argumentos =
         [
             "--serve", "--no-browser", "--port", "{porta}", "--weights", Path.Combine("{modelo}", "neutrino-2-mac.weights"),
-            "--tokenizer", Path.Combine("{modelo}", "tokenizer.json"), "--kv", "q4", "--ctx", "{contexto}", "--copy-draft", "--cache-dir", Path.Combine("{pasta}", "leituras"), "--cache-size", "2048",
+            "--tokenizer", Path.Combine("{modelo}", "tokenizer.json"), "--kv", "{kv}", "--ctx", "{contexto}", "--copy-draft", "--cache-dir", Path.Combine("{pasta}", "leituras"), "--cache-size", "2048",
         ],
         Projeto = ProjetoDoMotor,
         ArquivoWindows = "neutrino2-rtx30-windows.exe",

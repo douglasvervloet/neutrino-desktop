@@ -14,7 +14,7 @@
         "--tokenizer",
         "{modelo}/tokenizer.json",
         "--kv",
-        "q4",
+        "{kv}",
         "--ctx",
         "{contexto}",
         "--copy-draft",
@@ -45,5 +45,6 @@
       "neutrino-2-mac.weights",
       "tokenizer.json"
     ]
-  }
+  },
+  "Contexto": 0
 }

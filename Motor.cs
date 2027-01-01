@@ -19,10 +19,13 @@ public sealed class Motor(Configuracao config)
         var (usada, total) = await MemoriaDaPlacaAsync();
         var (estado, motivo) = Pronto ? ("pronto", "")
             : Vivo ? ("ligando", "")
-            : usada > config.PlacaLivreMb ? ("ocupado", "Outro programa está usando a placa")
+            : !Cabe(usada, total) ? ("ocupado", "Outro programa está usando a placa")
             : ("desligado", Falta());
         return (estado, motivo, usada, total);
     }
+
+    // Sem a leitura da placa (total 0), quem diz se coube é o motor
+    private static bool Cabe(int usada, int total) => total == 0 || total - usada >= AjusteDaPlaca.Para(total).LivreMb;
 
     private string Falta() => !File.Exists(config.Preencher(config.Motor.Programa)) ? "Falta baixar o motor"
         : config.ModeloFaltando.Count > 0 ? "Falta baixar o modelo" : "";
@@ -35,12 +38,13 @@ public sealed class Motor(Configuracao config)
         {
             if (Vivo)
                 return "";
-            if ((await MemoriaDaPlacaAsync()).Usada > config.PlacaLivreMb)
+            var (usada, total) = await MemoriaDaPlacaAsync();
+            if (!Cabe(usada, total))
                 return "Outro programa está usando a placa";
             if (Falta() is not "" and var falta)
                 return falta;
             _pronto = false;
-            _processo = Abrir(config.Preencher(config.Motor.Programa));
+            _processo = Abrir(config.Preencher(config.Motor.Programa), AjusteDaPlaca.Para(total));
             _ = EsperarAsync(_processo);
             return "";
         }
@@ -82,7 +86,7 @@ public sealed class Motor(Configuracao config)
         }
     }
 
-    private Process Abrir(string programa)
+    private Process Abrir(string programa, AjusteDaPlaca ajuste)
     {
         string temporario = Path.Combine(Configuracao.Pasta, "tmp");
         Directory.CreateDirectory(temporario);
@@ -98,7 +102,8 @@ public sealed class Motor(Configuracao config)
             inicio.Environment[nome] = temporario;
         foreach (var (nome, valor) in config.Motor.Ambiente)
             inicio.Environment[nome] = config.Preencher(valor).Replace("{PATH}", Environment.GetEnvironmentVariable("PATH"));
-        config.Motor.Argumentos.ForEach(a => inicio.ArgumentList.Add(config.Preencher(a)));
+        int tokens = config.Contexto > 0 ? config.Contexto : ajuste.Contexto;
+        config.Motor.Argumentos.ForEach(a => inicio.ArgumentList.Add(config.Preencher(a).Replace("{contexto}", tokens.ToString()).Replace("{kv}", ajuste.Kv)));
 
         var processo = Process.Start(inicio)!;
         FecharJunto(processo);
