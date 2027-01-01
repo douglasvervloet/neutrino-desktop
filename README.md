@@ -7,6 +7,8 @@ Janela para conversar com o Neutrino-2 no próprio computador, no Windows e no L
 - **Fotos**: anexe, arraste ou cole uma foto e pergunte sobre ela. Precisa do leitor de fotos (607 MB, parte do [Inkling-2-Mini](https://huggingface.co/thinkingmachines/Inkling-2-Mini), Apache-2.0): clique no estado e escolha **Baixar o leitor de fotos**. Não ocupa mais memória da placa. Ele erra detalhes: confira o que for importante.
 - **Internet**: o botão do globo deixa o modelo pesquisar naquela conversa (pelo DuckDuckGo) e ler as páginas achadas. Vem desligado: ligado, o que ele pesquisa sai do seu computador. Com uma pasta aberta, não liga.
 - **Conversa longa**: quando passa de 70% do que cabe, o começo vira um resumo e a conversa continua.
+- **PDF e texto**: anexe ou arraste um PDF ou um arquivo de texto. Do PDF vai o texto das páginas que couberem; digitalizado (só imagem) não serve.
+- **Diagnóstico**: no menu do estado, copia a placa, a memória e a velocidade das últimas respostas, sem conversas nem caminhos.
 - **Instruções**: um texto que vale para toda conversa.
 - **Uso e exportação**: a porcentagem ao lado do raciocínio mostra quanto da conversa já foi usado; no menu da conversa, **Exportar** a salva em Markdown.
 - **Monitor da placa**: uso, memória e temperatura embaixo à esquerda, com o gráfico dos últimos 3 minutos.
@@ -59,6 +61,7 @@ Para usar: `sudo apt install libwebkit2gtk-4.1-0`.
 | `Motor.cs` | Liga e desliga o motor e mede a placa |
 | `Internet.cs` | A pesquisa e a leitura de páginas, só de endereços públicos |
 | `Projeto.cs` | As ferramentas de programar: buscar, ler, gravar, conferir, mostrar o que mudou e desfazer, só nas pastas escolhidas |
+| `LeitorDePdf.cs` | O texto do PDF, com o [PdfPig](https://github.com/UglyToad/PdfPig) (Apache-2.0) |
 | `Notificacao.cs` | A notificação do sistema |
 | `Baixador.cs` | Baixa o motor e o modelo e confere o SHA-256 |
 | `Atualizacoes.cs` | Compara as versões instaladas com as publicadas |

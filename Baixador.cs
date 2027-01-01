@@ -132,6 +132,24 @@ public sealed class Baixador
         ArgumentList = { "--depois-de", Environment.ProcessId.ToString() },
     });
 
+    /// <summary>Apaga o que sobrou da última atualização; o ".anterior" do motor, que fica em outra pasta, continua.</summary>
+    public static void ApagarOAnterior()
+    {
+        if (!TrocaOAplicativo || !OperatingSystem.IsWindows())
+            return;
+        foreach (string antigo in Directory.EnumerateFiles(PastaDoAplicativo, "*.anterior"))
+        {
+            try
+            {
+                File.Delete(antigo);
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                // ainda em uso: fica para a próxima vez
+            }
+        }
+    }
+
     // Um programa aberto não pode ser apagado, mas pode mudar de nome: o antigo fica como ".anterior"
     private async Task BaixarAplicativoAsync(CancellationToken cancelado)
     {

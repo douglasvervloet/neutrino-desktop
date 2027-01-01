@@ -162,6 +162,24 @@ public sealed class Motor(Configuracao config)
         await DesligarAsync();
     }
 
+    /// <summary>A placa, a memória e a velocidade das últimas respostas, para mandar a quem dá suporte. Sem conversas nem caminhos.</summary>
+    public async Task<string> DiagnosticoAsync()
+    {
+        var placa = await LerPlacaAsync();
+        string versao = typeof(Motor).Assembly.GetName().Version!.ToString(3), registro = Path.Combine(Configuracao.Pasta, "motor.log");
+        var linhas = new List<string> { $"Neutrino Desktop {versao} · {RuntimeInformation.OSDescription} · motor {config.Motor.Nome}", $"Placa: {placa.UsadaMb} de {placa.TotalMb} MB, {placa.Uso}%, {placa.Graus} °C" };
+        if (File.Exists(registro))
+        {
+            await using var aberto = new FileStream(registro, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+            using var leitor = new StreamReader(aberto);
+            var doMotor = (await leitor.ReadToEndAsync()).Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+            string[] inicio = ["[gpu]", "[engine] Ready", "[engine] Long-range", "[startup]", "[error]", "Error"];
+            linhas.AddRange(doMotor.Where(l => inicio.Any(l.StartsWith)).Take(8));
+            linhas.AddRange(doMotor.Where(l => l.StartsWith("[server]")).TakeLast(6));
+        }
+        return string.Join('\n', linhas.Where(l => !l.Contains(":\\") && !l.Contains("/home/")));
+    }
+
     private static async Task<bool> TerminouAsync(Process processo, TimeSpan prazo)
     {
         using var limite = new CancellationTokenSource(prazo);

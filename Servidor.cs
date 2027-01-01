@@ -67,6 +67,8 @@ public sealed partial class Servidor(Configuracao config, Motor motor, Atualizac
         app.MapGet("/api/motores", () => new { pessoa = config.Pessoa, escolhido = config.Motor.Nome, nomes = config.Motores.Select(m => m.Nome) });
         app.MapPost("/api/motores/{nome}", EscolherMotorAsync);
 
+        app.MapGet("/api/diagnostico", async () => new { texto = await motor.DiagnosticoAsync() });
+
         app.MapGet("/api/downloads", () => new { andamento = baixador.Andamento, opcoes = baixador.Opcoes(atualizacoes) });
         app.MapPost("/api/downloads/cancelar", () =>
         {
@@ -98,6 +100,12 @@ public sealed partial class Servidor(Configuracao config, Motor motor, Atualizac
             config.Instrucoes = texto.Conteudo.Trim();
             config.Salvar();
             return Resposta("");
+        });
+        app.MapPost("/api/pdf", async (HttpRequest pedido, int letras) =>
+        {
+            using var dados = new MemoryStream();
+            await pedido.Body.CopyToAsync(dados);
+            return LeitorDePdf.Ler(dados.ToArray(), letras);
         });
         app.MapPost("/api/exportar", async (Texto texto) =>
         {

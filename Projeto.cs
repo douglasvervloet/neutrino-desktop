@@ -198,6 +198,36 @@ public sealed partial class Projeto(Configuracao config)
         return new(true, inicio == 0 && fim == linhas.Length ? texto.ToString() : $"{texto}\n(linhas {inicio + 1} a {fim} de {linhas.Length})");
     }
 
+    // "Arquivo.cs(60,16): error", "arquivo.py:60:" e 'File "arquivo.py", line 60'
+    [GeneratedRegex("""^\s*(?:File ")?(?<arquivo>[\w .\\/-]+\.\w+)(?:\(|:|", line )(?<linha>\d+)(?!.*\bwarning\b)""", RegexOptions.Multiline)]
+    private static partial Regex LugarDoErro();
+
+    // As linhas em volta do primeiro erro: só com o número da linha, o modelo regravava o arquivo com a mesma chave sobrando
+    private static string TrechoDoErro(string raiz, string saida)
+    {
+        foreach (Match lugar in LugarDoErro().Matches(saida))
+        {
+            try
+            {
+                string arquivo = Resolver(raiz, lugar.Groups["arquivo"].Value);
+                if (!File.Exists(arquivo) || !int.TryParse(lugar.Groups["linha"].Value, out int linha))
+                    continue;
+                string[] linhas = LerTexto(arquivo).Split('\n');
+                int de = Math.Max(1, linha - 15), ate = Math.Min(linhas.Length, linha + 3);
+                if (de > ate)
+                    continue;
+                var trecho = Enumerable.Range(de, ate - de + 1).Select(n => $"{n}{(n == linha ? " >" : "  ")} {linhas[n - 1]}");
+                string texto = string.Join('\n', trecho);
+                return $"\n\nEm volta do primeiro erro, {Relativo(raiz, arquivo)}:\n{texto[..Math.Min(texto.Length, 2000)]}";
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException or InvalidOperationException)
+            {
+                // não é um arquivo de texto do projeto: tenta o próximo
+            }
+        }
+        return "";
+    }
+
     private static ResultadoDaAcao Trocar(string raiz, AcaoNoProjeto acao)
     {
         string arquivo = Resolver(raiz, acao.Caminho);
@@ -382,9 +412,12 @@ public sealed partial class Projeto(Configuracao config)
         }
         bool venceu = tempo.Elapsed >= PrazoDoComando;
         await Task.Delay(300, CancellationToken.None);   // as últimas linhas chegam logo depois do fim
-        string texto = string.Join('\n', saida.Distinct());
+        string raiz = Path.TrimEndingDirectorySeparator(pasta.Caminho) + Path.DirectorySeparatorChar;
+        string texto = string.Join('\n', saida.Distinct()).Replace(raiz, "", Comparacao);
+        string trecho = processo.ExitCode == 0 ? "" : TrechoDoErro(pasta.Caminho, texto);
         if (texto.Length > LetrasDaSaida)
             texto = $"{texto[..(LetrasDaSaida / 2)]}\n(…)\n{texto[^(LetrasDaSaida / 2)..]}";
+        texto += trecho;
         return new(!venceu && processo.ExitCode == 0, venceu ? $"{texto}\nO comando passou de 3 minutos e foi encerrado" : texto == "" ? $"saída {processo.ExitCode}" : texto);
 
         void Anotar(string? linha)

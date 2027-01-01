@@ -22,6 +22,7 @@ public static class Programa
             if (FaltaONavegador())
                 Falha = "Falta o WebKitGTK, que mostra a tela. No Ubuntu:\n\nsudo apt install libwebkit2gtk-4.1-0";
             EsperarOAnterior(argumentos);
+            Baixador.ApagarOAnterior();
             Config = Configuracao.Ler();
             Motor = new Motor(Config);
             Servidor = new Servidor(Config, Motor, new Atualizacoes(Config), new Baixador(Config, Motor), new Projeto(Config), new Internet());

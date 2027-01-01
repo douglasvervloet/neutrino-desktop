@@ -266,7 +266,7 @@
         <div class="arquivos" id="anexos"></div>
         <textarea id="input" rows="1" placeholder="Como posso ajudar?" aria-label="Mensagem"></textarea>
         <div class="botoes">
-          <button class="so" id="btnAnexar" title="Anexar arquivo ou foto" aria-label="Anexar arquivo" data-i="clipe"></button>
+          <button class="so" id="btnAnexar" title="Anexar arquivo, PDF ou foto" aria-label="Anexar arquivo" data-i="clipe"></button>
           <button class="so" id="btnPasta" title="Programar numa pasta" aria-label="Programar numa pasta" aria-haspopup="menu" data-i="pasta"></button>
           <button class="so" id="btnInternet" title="Pesquisar na internet" aria-label="Pesquisar na internet" aria-pressed="false" data-i="globo"></button>
           <span class="uso" id="uso"></span>
@@ -712,11 +712,23 @@ const letras = m => m.content.length + (m.attachments || []).reduce((s, a) => s 
 const limite = () => L.contexto * 1.8;       // letras na conversa inteira: o que cabe na memória do modelo
 const tamanho = n => n < 1024 ? n + ' B' : n < 1048576 ? (n / 1024).toFixed(1).replace('.', ',') + ' KB' : (n / 1048576).toFixed(1).replace('.', ',') + ' MB';
 
+// O texto do PDF, até onde couber no que sobra da conversa
+async function lerPdf(f) {
+  if (f.size > 60 * 1048576) throw new Error('grande demais.');
+  const sobra = Math.floor(limite() * CHEIA - ocupadas());
+  const r = await fetch('/api/pdf?letras=' + Math.max(0, sobra), { method: 'POST', body: f });
+  if (!r.ok) throw new Error('o PDF não abriu.');
+  const { ok, texto } = await r.json();
+  if (!ok) throw new Error(texto);
+  const parte = texto.match(/\(só as (páginas 1 a \d+ de \d+): o resto não coube\)$/);
+  return { name: f.name, size: tamanho(f.size) + (parte ? ' · ' + parte[1] : ''), content: texto };
+}
+
 async function lerTexto(f) {
   if (f.size > limite() * 4) throw new Error('grande demais.');
   let texto;
   try { texto = new TextDecoder('utf-8', { fatal: true }).decode(await f.arrayBuffer()); } catch (e) { texto = '\0'; }
-  if (texto.includes('\0')) throw new Error('só fotos e arquivos de texto.');
+  if (texto.includes('\0')) throw new Error('só fotos, PDF e arquivos de texto.');
   return { name: f.name, size: tamanho(f.size), content: texto };
 }
 
@@ -736,13 +748,14 @@ async function lerFoto(f) {
   return { name: f.name, size: `${imagem.width} x ${imagem.height}`, content: '', image: tela.toDataURL('image/jpeg', .9), tokens: Math.min(1024, Math.ceil(tela.width / 40) * Math.ceil(tela.height / 40)) };
 }
 
+const ocupadas = () => (L.atual ? valem(L.atual) : []).reduce((s, m) => s + letras(m), 0) + L.anexos.reduce((s, a) => s + doAnexo(a), 0);
 async function anexar(arquivos) {
   for (const f of arquivos) {
     let anexo;
-    try { anexo = f.type.startsWith('image/') && f.type !== 'image/svg+xml' ? await lerFoto(f) : await lerTexto(f); }
+    try { anexo = f.type.startsWith('image/') && f.type !== 'image/svg+xml' ? await lerFoto(f)
+      : f.type === 'application/pdf' || /\.pdf$/i.test(f.name) ? await lerPdf(f) : await lerTexto(f); }
     catch (e) { recado(`${f.name}: ${e.message}`, true); continue; }
-    const usadas = (L.atual ? valem(L.atual) : []).reduce((s, m) => s + letras(m), 0) + L.anexos.reduce((s, a) => s + doAnexo(a), 0);
-    if (usadas + doAnexo(anexo) > limite()) { recado(`${f.name}: não cabe na conversa.`, true); continue; }
+    if (ocupadas() + doAnexo(anexo) > limite()) { recado(`${f.name}: não cabe na conversa.`, true); continue; }
     L.anexos.push(anexo);
     recado('');
   }
@@ -957,9 +970,11 @@ const FERRAMENTAS = [
   ferramenta('buscar', 'Procura um texto nos arquivos do projeto e diz em que arquivo e linha está', { texto: TEXTO('o que procurar, sem diferenciar maiúsculas: um nome de classe, de função ou uma palavra'), caminho: TEXTO('só nesta pasta ou arquivo') }, ['texto']),
   ferramenta('listar', 'Lista os arquivos do projeto ou de uma pasta dele', { caminho: TEXTO('só esta pasta') }, [])
 ];
+// Só entra quando a pasta tem um comando para conferir
+const CONFERIR = ferramenta('conferir', 'Roda o comando do projeto (compilar e testar) e devolve o erro, se houver', {}, []);
 const REGRAS = comando => 'Você programa na pasta do projeto da pessoa usando as ferramentas. Para achar onde algo está, use buscar e leia só a parte que interessa, pela linha. Leia um trecho antes de mudá-lo. Para mudar parte de um arquivo use trocar; '
   + 'para um arquivo novo use escrever. Mude só o que foi pedido. Grave o código com as ferramentas em vez de mostrá-lo na resposta. Ao terminar, diga em poucas linhas o que mudou. '
-  + (comando ? `Depois disso o programa roda "${comando}" e devolve o erro, se houver.` : 'O código não é conferido por nenhum comando: revise antes de terminar.');
+  + (comando ? `Use conferir depois de mudar o código, antes de continuar mudando: ele roda "${comando}" e devolve o erro. Só termine quando passar.` : 'O código não é conferido por nenhum comando: revise antes de terminar.');
 
 // O modelo lê e grava pelas ferramentas; quando diz que terminou, o comando da pasta confere e o erro volta para ele
 async function programar(c, m, mensagens, instrucoes, sinal, tocar, desenhar) {
@@ -977,22 +992,29 @@ async function programar(c, m, mensagens, instrucoes, sinal, tocar, desenhar) {
   if (!arquivos.ok) throw new Error(arquivos.texto);
   const conversa = [...comSistema(c, REGRAS(comando), instrucoes, 'Arquivos do projeto:\n' + arquivos.texto), ...mensagens];
   const executar = (nome, dados) => {
+    if (nome === 'conferir') return rodar();
     const caminho = String(dados.caminho || ''), texto = String(dados.texto ?? '');
     return fazer(nome, { caminho, texto, antigo: String(dados.antigo || ''), linha: Number.parseInt(dados.linha) || 1 }, nome === 'buscar' ? `"${texto}"` : caminho);
   };
-  let falhas = 0, feitos = 0;
+  let falhas = 0, ultima = { mudancas: 0, ok: true };     // a última conferência e quantas mudanças havia nela
+  const rodar = async () => {
+    const r = await fazer('conferir', {}, comando);
+    ultima = { mudancas: m.passos.filter(mudou).length, ok: r.ok };
+    return r;
+  };
   // Devolve o que dizer ao modelo para ele continuar, ou nada quando acabou
   const conferir = async () => {
-    const mudancas = m.passos.filter(mudou).length;
-    if (!comando || (mudancas === feitos && !falhas)) return '';
-    if (mudancas === feitos) throw new Error('Parou sem conseguir corrigir o erro.');
-    feitos = mudancas;
-    const conferencia = await fazer('conferir', {}, comando);
+    if (!comando) return '';
+    if (m.passos.filter(mudou).length === ultima.mudancas) {
+      if (ultima.ok) return '';
+      throw new Error('Parou sem conseguir corrigir o erro.');
+    }
+    const conferencia = await rodar();
     if (conferencia.ok) return '';
     if (++falhas === TENTATIVAS) throw new Error(`Ainda com erro depois de ${TENTATIVAS} tentativas.`);
     return `O comando "${comando}" falhou. Corrija.\n\n${conferencia.texto}`;
   };
-  await usarFerramentas(conversa, FERRAMENTAS, m, sinal, tocar, executar, conferir);
+  await usarFerramentas(conversa, comando ? [...FERRAMENTAS, CONFERIR] : FERRAMENTAS, m, sinal, tocar, executar, conferir);
 }
 
 // O modelo usa as ferramentas quantas vezes precisar, até responder
@@ -1007,7 +1029,7 @@ async function usarFerramentas(conversa, ferramentas, m, sinal, tocar, executar,
       conversa.push({ role: 'assistant', content: m.content }, { role: 'user', content: seguir });
       continue;
     }
-    conversa.push({ role: 'assistant', content: m.content, tool_calls: usos });
+    conversa.push({ role: 'assistant', content: m.content, reasoning_content: m.reasoning, tool_calls: usos });     // com o raciocínio, ele continua a análise em vez de recomeçar
     for (const uso of usos) {
       let dados = null;
       try { dados = JSON.parse(uso.function.arguments || '{}'); } catch (e) {}
@@ -1019,15 +1041,24 @@ async function usarFerramentas(conversa, ferramentas, m, sinal, tocar, executar,
   throw new Error('Passos demais. Peça uma parte de cada vez.');
 }
 
-// Trabalho comprido: o que ele leu e gravou há mais tempo sai da conversa, e ele lê de novo se precisar
+// Trabalho comprido: os passos antigos saem inteiros da conversa e fica a lista do que foi feito. Não deixar marcas no lugar do código: o modelo já copiou uma
+// para dentro do arquivo
+const JA_FEITO = 'Passos anteriores, já feitos (os arquivos estão gravados; leia de novo o que precisar):';
 function enxugar(conversa) {
-  const respostas = conversa.filter(x => x.role === 'tool'), recentes = new Set(respostas.slice(-4).map(x => x.tool_call_id));
-  for (const x of respostas)
-    if (!recentes.has(x.tool_call_id) && x.content.length > 300) x.content = '(resultado antigo, retirado; use a ferramenta de novo se precisar)';
-  for (const uso of conversa.flatMap(x => x.tool_calls || [])) {
-    if (recentes.has(uso.id) || uso.function.arguments.length < 600) continue;
-    try { uso.function.arguments = JSON.stringify({ ...JSON.parse(uso.function.arguments), texto: '(já gravado)' }); } catch (e) {}
-  }
+  const grupos = conversa.filter(x => x.tool_calls), saem = grupos.slice(0, -4);
+  if (!saem.length) return;
+  const ids = new Set(saem.flatMap(x => x.tool_calls.map(uso => uso.id)));
+  const linhas = saem.flatMap(x => x.tool_calls).map(uso => {
+    let dados = {};
+    try { dados = JSON.parse(uso.function.arguments || '{}'); } catch (e) {}
+    return `- ${uso.function.name} ${dados.caminho || dados.endereco || (uso.function.name === 'conferir' ? '' : dados.texto) || ''}`.trim();
+  });
+  const onde = conversa.findIndex(x => x.tool_calls);
+  const antes = conversa.find(x => x.role === 'user' && String(x.content).startsWith(JA_FEITO));
+  if (antes) antes.content += '\n' + linhas.join('\n');
+  else conversa.splice(onde, 0, { role: 'user', content: JA_FEITO + '\n' + linhas.join('\n') });
+  const ficam = conversa.filter(x => !saem.includes(x) && !ids.has(x.tool_call_id));
+  conversa.splice(0, conversa.length, ...ficam);
 }
 
 // ---------- pesquisar na internet ----------
@@ -1223,8 +1254,15 @@ $('btnMotor').onclick = async () => {
   const [j, d] = await Promise.all(['motores', 'downloads'].map(async x => (await fetch('/api/' + x)).json()));
   const baixar = d.andamento ? [{ nome: 'Cancelar o download', desenho: 'nao', fazer: () => pedirDownload('cancelar') }]
     : d.opcoes.map(o => ({ nome: o.nome, desenho: 'baixar', fazer: () => pedirDownload(o.id) }));
-  menu($('btnMotor'), j.nomes.map(nome => ({ nome, desenho: nome === j.escolhido ? 'sim' : '', fazer: () => trocarMotor(nome, j.escolhido) })).concat(baixar));
+  menu($('btnMotor'), j.nomes.map(nome => ({ nome, desenho: nome === j.escolhido ? 'sim' : '', fazer: () => trocarMotor(nome, j.escolhido) })).concat(baixar, { nome: 'Copiar diagnóstico', desenho: 'copiar', fazer: copiarDiagnostico }));
 };
+
+async function copiarDiagnostico() {
+  try {
+    await navigator.clipboard.writeText((await (await fetch('/api/diagnostico')).json()).texto);
+    recado('Diagnóstico copiado.');
+  } catch (e) { recado('Não foi possível copiar.', true); }
+}
 
 async function pedirDownload(id) {
   recado('');
