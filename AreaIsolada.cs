@@ -97,7 +97,7 @@ public static class AreaIsolada
                 || !UpdateProcThreadAttribute(lista, 0, DasSaidas, saidas, 24, 0, 0)
                 || !UpdateProcThreadAttribute(lista, 0, DoGrupo, grupos, 8, 0, 0))
                 throw new Win32Exception();
-            var inicio = new Inicio { Tamanho = Marshal.SizeOf<Inicio>(), Area = AreaSemTela(), Opcoes = UsarSaidas, Entrada = trio[0], Saida = trio[1], Erro = trio[2], Lista = lista };
+            var inicio = new Inicio { Tamanho = Marshal.SizeOf<Inicio>(), Area = AreaSemTela(nome), Opcoes = UsarSaidas, Entrada = trio[0], Saida = trio[1], Erro = trio[2], Lista = lista };
             if (!CreateProcessW(programa, [.. linha, '\0'], 0, 0, true, SemJanelaPreta | AmbienteUnicode | ComAtributos, Ambiente(lugar), lugar, ref inicio, out var aberto))
                 throw new Win32Exception();
             WaitForSingleObject(aberto.Processo, SempreEsperar);
@@ -115,11 +115,12 @@ public static class AreaIsolada
     private static nint Sid(string nome) => DeriveAppContainerSidFromAppContainerName(nome, out nint sid) is var erro && erro == 0 ? sid : throw new Win32Exception(erro);
 
     // As janelas que o script abrir ficam numa área de trabalho que ninguém vê; ela some com esta cópia
-    private static nint AreaSemTela()
+    private static nint AreaSemTela(string perfil)
     {
         string nome = $"DevJR-{Guid.NewGuid():N}";
-        // Só a pessoa e os programas isolados (AC), que rodam no nível baixo (LW)
-        string quem = $"D:(A;;GA;;;{WindowsIdentity.GetCurrent().User})(A;;GA;;;AC)S:(ML;;NW;;;LW)";
+        using var pessoa = WindowsIdentity.GetCurrent();
+        // O script (nível baixo, LW) só cria e usa janelas: não pode pôr esta área na frente da pessoa nem mudar as permissões dela
+        string quem = $"D:(A;;GA;;;{pessoa.User})(A;;0x200C7;;;{new SecurityIdentifier(Sid(perfil))})S:(ML;;NW;;;LW)";
         if (!ConvertStringSecurityDescriptorToSecurityDescriptorW(quem, 1, out nint permissoes, 0))
             throw new Win32Exception();
         var seguranca = new Seguranca { Tamanho = Marshal.SizeOf<Seguranca>(), Permissoes = permissoes };
@@ -147,6 +148,10 @@ public static class AreaIsolada
         nint grupo = CreateJobObjectW(0, null);
         var limites = new Limites { Opcoes = 0x2000 | 0x8 | 0x200, Programas = MaximoDeProgramas, MemoriaDoGrupo = (nuint)MaiorMemoria };
         if (!SetInformationJobObject(grupo, 9, ref limites, Marshal.SizeOf<Limites>()))
+            throw new Win32Exception();
+        // Nem as janelas e a área de transferência da pessoa, nem a resolução, os ajustes, a troca de área ou desligar o computador
+        int tela = 0xFF;
+        if (!SetInformationJobObject(grupo, 4, ref tela, sizeof(int)))
             throw new Win32Exception();
         return grupo;
     }
@@ -189,6 +194,7 @@ public static class AreaIsolada
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)] private static extern nint CreateJobObjectW(nint seguranca, string? nome);
     [DllImport("kernel32.dll")] private static extern bool TerminateJobObject(nint grupo, uint codigo);
     [DllImport("kernel32.dll", SetLastError = true)] private static extern bool SetInformationJobObject(nint grupo, int classe, ref Limites dados, int tamanho);
+    [DllImport("kernel32.dll", SetLastError = true)] private static extern bool SetInformationJobObject(nint grupo, int classe, ref int dados, int tamanho);
     [DllImport("kernel32.dll", SetLastError = true)] private static extern bool InitializeProcThreadAttributeList(nint lista, int quantos, int opcoes, ref nint tamanho);
     [DllImport("kernel32.dll", SetLastError = true)] private static extern bool UpdateProcThreadAttribute(nint lista, uint opcoes, nint qual, nint valor, nint tamanho, nint antes, nint devolvido);
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]

@@ -25,14 +25,48 @@ public static partial class ScriptsDoProjeto
     [GeneratedRegex(@"^[ \t]*@?(rem\b|::|echo\b).*$", RegexOptions.IgnoreCase | RegexOptions.Multiline)]
     private static partial Regex SoTexto();
 
+    [GeneratedRegex(@"^[ \t]*@?(rem\b|::).*$", RegexOptions.IgnoreCase | RegexOptions.Multiline)]
+    private static partial Regex Comentario();
+
+    [GeneratedRegex(@"\bfor\b[^\n]*?(?<![%\w])%(?<letra>[A-Za-z])\s+in\s*\(", RegexOptions.IgnoreCase)]
+    private static partial Regex LacoDaJanela();
+
+    [GeneratedRegex(@"^[ \t]*@?setlocal(?:[ \t]+(?:Enable|Disable)(?:Extensions|DelayedExpansion))*[ \t]+(?!(?:Enable|Disable)(?:Extensions|DelayedExpansion)\b)(?<nome>[A-Za-z]+)", RegexOptions.IgnoreCase | RegexOptions.Multiline)]
+    private static partial Regex OpcaoDoSetlocal();
+
+    // echo Uso: copiar <origem>, fora de aspas
+    [GeneratedRegex(@"\becho\b(?:[^""\n&|<>]|""[^""\n]*"")*(?<!\^)(?<sinal><\w+>)", RegexOptions.IgnoreCase)]
+    private static partial Regex EcoComSinal();
+
+    [GeneratedRegex(@"\bif\s+(?:/i\s+)?(?:not\s+)?(?:(?:exist|defined|errorlevel)\s+(?:""[^""\n]*""|[^\s""]\S*)|(?:""[^""\n]*""|[^\s=""]+)\s*==\s*(?:""[^""\n]*""|[^\s""]\S*))\s+then\b", RegexOptions.IgnoreCase)]
+    private static partial Regex SeComThen();
+
+    [GeneratedRegex(@"\bset\s+""?(?<nome>\w+)=[%!]+\k<nome>[%!]+\s*\+\s*\d", RegexOptions.IgnoreCase)]
+    private static partial Regex SomaSemConta();
+
+    [GeneratedRegex(@"\bset\s+(?:/\w\s+)?""?(?<nome>\w+)\s*[-+*/]?=", RegexOptions.IgnoreCase)]
+    private static partial Regex Mudada();
+
+    [GeneratedRegex(@"(?<=[\s{(;=])\\\$\w")]
+    private static partial Regex CifraoComBarra();
+
+    [GeneratedRegex(@"\b(powershell|pwsh)\b", RegexOptions.IgnoreCase)]
+    private static partial Regex ChamaPowerShell();
+
+    [GeneratedRegex(@"\bif\s+(?:/i\s+)?(?:not\s+)?""?%(?<nome>[A-Za-z_]\w*)%", RegexOptions.IgnoreCase)]
+    private static partial Regex SeComVariavel();
+
+    [GeneratedRegex(@"\\%%~f(?<letra>[A-Za-z])(?![A-Za-z])")]
+    private static partial Regex CaminhoDentroDeOutro();
+
     [GeneratedRegex(@"!(?<nome>\w+)!")]
     private static partial Regex ComExclamacao();
 
     // A letra do laço, e quantas ele cria: com tokens, também as seguintes
-    [GeneratedRegex(@"\bfor\b(?<opcoes>[^\n%]*)%%(?<letra>[A-Za-z])\s+in\b", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"\bfor\b(?<opcoes>[^\n]*?)%%(?<letra>[A-Za-z])\s+in\b", RegexOptions.IgnoreCase)]
     private static partial Regex Laco();
 
-    [GeneratedRegex(@"%%~[fdpnxsatz]*(?<letra>[A-Za-z])(?![A-Za-z])", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"%%~(?<corpo>[A-Za-z]+)")]
     private static partial Regex ParteDoLaco();
 
     [GeneratedRegex(@"^[A-Za-z][\w.-]{0,60}$")]
@@ -103,6 +137,47 @@ public static partial class ScriptsDoProjeto
         string Nome(FileInfo a) => Path.GetRelativePath(raiz, a.FullName);
     }
 
+    public static List<string> ArmadilhasDoBat(string arquivo) =>
+        Path.GetExtension(arquivo).ToLowerInvariant() is ".bat" or ".cmd" && new FileInfo(arquivo) is { Exists: true } achado ? [.. DoBat(achado), .. DicasDoBat(Comentario().Replace(File.ReadAllText(achado.FullName), ""))] : [];
+
+    public static bool BatComPowerShell(string arquivo) =>
+        Path.GetExtension(arquivo).ToLowerInvariant() is ".bat" or ".cmd" && File.Exists(arquivo) && ChamaPowerShell().IsMatch(Comentario().Replace(File.ReadAllText(arquivo), ""));
+
+    private static readonly HashSet<string> DoCmd = new(["errorlevel", "cd", "date", "time", "random"], StringComparer.OrdinalIgnoreCase);
+
+    // Podem ser de propósito: só ajudam quando o teste já deu errado
+    private static IEnumerable<string> DicasDoBat(string texto)
+    {
+        if (SomaSemConta().Match(texto) is { Success: true } soma)
+            yield return $"somar pede set /a {soma.Groups["nome"].Value}+=1; sem /a, o set guarda o texto";
+        var postas = Mudada().Matches(texto).Select(m => m.Groups["nome"].Value).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        if (SeComVariavel().Matches(texto).Select(m => m.Groups["nome"].Value).FirstOrDefault(n => !postas.Contains(n) && Environment.GetEnvironmentVariable(n) is null && !DoCmd.Contains(n)) is { } vazia)
+            yield return $"%{vazia}% não existe: o if fica sem um dos lados. Os argumentos são %~1, %~2..., e a falta de um se vê com if \"%~2\"==\"\"";
+        if (CaminhoDentroDeOutro().Match(texto) is { Success: true } inteiro)
+            yield return $"%%~f{inteiro.Groups["letra"].Value} é o caminho inteiro e não cabe depois de uma pasta; só o nome com a extensão é %%~nx{inteiro.Groups["letra"].Value}";
+        if (CifraoComBarra().IsMatch(texto))
+            yield return "no .bat, o $ do PowerShell não leva \\ antes: $_.Name, e não \\$_.Name";
+        HashSet<string> mudadas = new(StringComparer.OrdinalIgnoreCase);
+        int dentro = 0;
+        List<string> bloco = [];
+        foreach (string linha in texto.Split('\n').Select(l => l.Trim()))
+        {
+            bool fecha = linha.StartsWith(')'), abre = linha.EndsWith('(');
+            if (dentro == 0 && !(abre && linha.Contains("for ", StringComparison.OrdinalIgnoreCase)))
+                continue;
+            dentro += (abre ? 1 : 0) - (fecha ? 1 : 0);
+            bloco.Add(linha);
+            foreach (Match m in Mudada().Matches(linha))
+                mudadas.Add(m.Groups["nome"].Value);
+            if (dentro > 0)
+                continue;
+            if (mudadas.FirstOrDefault(n => bloco.Skip(1).Any(l => l.Contains($"%{n}%", StringComparison.OrdinalIgnoreCase))) is { } lida)
+                yield return $"dentro do laço, %{lida}% ainda tem o valor de antes dele; use !{lida}!, com setlocal EnableDelayedExpansion no começo";
+            mudadas.Clear();
+            bloco.Clear();
+        }
+    }
+
     private static IEnumerable<string> DoBat(FileInfo arquivo)
     {
         byte[] bytes = File.ReadAllBytes(arquivo.FullName);
@@ -114,9 +189,18 @@ public static partial class ScriptsDoProjeto
             yield return "tem linhas terminadas só em LF, e goto e call podem não achar a marca. Grave com CRLF";
         foreach (string nome in Pulo().Matches(codigo).Select(m => m.Groups["nome"].Value).Distinct(StringComparer.OrdinalIgnoreCase).Where(n => !n.Equals("eof", StringComparison.OrdinalIgnoreCase) && !marcas.Contains(n)))
             yield return $"vai para :{nome}, que não existe no arquivo";
+        string semComentario = Comentario().Replace(texto, "");
+        if (LacoDaJanela().Match(semComentario) is { Success: true } laco1)
+            yield return $"num arquivo, o for usa %%{laco1.Groups["letra"].Value}, com dois %, no for e dentro dele";
+        if (SeComThen().IsMatch(semComentario))
+            yield return "o if do .bat não tem then: if \"%~1\"==\"\" (comandos) else (outros), com os parênteses";
+        if (OpcaoDoSetlocal().Match(semComentario) is { Success: true } opcao)
+            yield return $"setlocal não conhece \"{opcao.Groups["nome"].Value}\"; as opções são uma palavra só: EnableExtensions EnableDelayedExpansion";
+        if (EcoComSinal().Match(semComentario) is { Success: true } eco)
+            yield return $"no echo, {eco.Groups["sinal"].Value} redireciona a saída: escreva ^{eco.Groups["sinal"].Value.Replace(">", "^>")}";
         // Sem isto, o cmd não acusa nada: usa o texto como está, e o script só dá o resultado errado
-        if (!texto.Contains("EnableDelayedExpansion", StringComparison.OrdinalIgnoreCase)
-            && ComExclamacao().Matches(texto).Select(m => m.Groups["nome"].Value).FirstOrDefault(n => Regex.IsMatch(texto, $@"\bset\s+(/\w\s+)?""?{n}\s*[-+*/]?=", RegexOptions.IgnoreCase)) is { } variavel)
+        if (!texto.Contains("EnableDelayedExpansion", StringComparison.OrdinalIgnoreCase) && !texto.Contains("/v", StringComparison.OrdinalIgnoreCase)
+            && ComExclamacao().Matches(semComentario).Select(m => m.Groups["nome"].Value).FirstOrDefault(n => Regex.IsMatch(texto, $@"\bset\s+(/\w\s+)?""?{n}\s*[-+*/]?=", RegexOptions.IgnoreCase)) is { } variavel)
             yield return $"!{variavel}! só vale com setlocal EnableDelayedExpansion no começo; sem ele, sai como texto";
         var letras = new HashSet<char>();
         foreach (Match laco in Laco().Matches(codigo))
@@ -124,8 +208,11 @@ public static partial class ScriptsDoProjeto
             char letra = laco.Groups["letra"].Value[0];
             letras.UnionWith(Enumerable.Range(letra, laco.Groups["opcoes"].Value.Contains("tokens", StringComparison.OrdinalIgnoreCase) ? 26 : 1).Select(i => (char)i));
         }
-        if (letras.Count > 0 && ParteDoLaco().Matches(codigo).FirstOrDefault(m => !letras.Contains(m.Groups["letra"].Value[0])) is { } parte)
+        if (letras.Count > 0 && ParteDoLaco().Matches(codigo).FirstOrDefault(m => !TemALetra(m.Groups["corpo"].Value)) is { } parte)
             yield return $"{parte.Value} não tem a letra de nenhum for deste arquivo (maiúscula e minúscula são diferentes). Com for %%f, o nome é %%~nf e a extensão, %%~xf";
+
+        // Depois da letra pode vir texto: em %%~dpfdados, o laço é f
+        bool TemALetra(string corpo) => corpo.Select((c, i) => letras.Contains(c) && corpo[..i].All(x => "fdpnxsatz".Contains(char.ToLowerInvariant(x)))).Any(serve => serve);
     }
 
     /// <summary>A ajuda do próprio sistema. O comando perguntado nunca é executado.</summary>

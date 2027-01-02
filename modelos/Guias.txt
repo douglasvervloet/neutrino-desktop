@@ -83,6 +83,25 @@ Arquivo .bat e .cmd
 - Comece com @echo off e setlocal EnableExtensions. Se usa !VAR!, setlocal EnableExtensions EnableDelayedExpansion: sem isso o ! sai como texto.
 - Dentro de ( ) o %VAR% vale o de antes do bloco: use setlocal EnableDelayedExpansion e !VAR!. Com ele ligado, o ! some dos textos.
 - set "NOME=valor", com as aspas em volta de tudo e sem espaço no =. Conta: set /a N+=1.
+- Percorrer arquivos: for %%f in ("%~1\*.log") do set /a N+=1. O argumento já vem sem aspas em %~1; "%1\*.log" falha quando ele tem aspas.
+- Faça com os comandos do cmd (for, if exist, copy, set /a). PowerShell dentro do .bat traz aspas e escapes difíceis e não roda no teste isolado.
+- Modelo com argumento, laço e conta:
+@echo off
+setlocal EnableDelayedExpansion
+if "%~1"=="" (
+  echo Uso: grandes.bat ^<pasta^>
+  exit /b 2
+)
+set /a GRANDES=0
+for %%f in ("%~1\*.log") do (
+  if %%~zf gtr 1000 (
+    set /a GRANDES+=1
+    echo !GRANDES!: %%~nxf
+  )
+)
+echo Grandes: %GRANDES%
+exit /b 0
+- Uso com sinais: echo Uso: nome.bat ^<pasta^>. O texto de uso termina com exit /b 2, e o caminho normal termina antes dele com exit /b 0.
 - for num arquivo usa %%f; digitado na janela, %f. Partes dele: nome %%~nf, extensão %%~xf, nome com extensão %%~nxf; a última letra é sempre a do for. Linhas de um arquivo: for /f "usebackq delims=" %%l in ("%arq%") do ...
 - Pasta do script: %~dp0, já com a barra no fim. Argumento sem aspas: %~1. Caminhos sempre entre aspas.
 - Erro: if errorlevel 1 quer dizer 1 ou mais; ou if %errorlevel% neq 0. Termine com exit /b 1.

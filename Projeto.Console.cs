@@ -179,8 +179,12 @@ public sealed partial class Projeto
             defeitos.Add($"devia apagar [{string.Join(", ", certos.Order())}], e apagou [{string.Join(", ", apagados)}]");
         if (defeitos.Count == 0)
             return (true, relato);
+        // As mensagens do cmd não dizem o que está errado ("f foi inesperado neste momento"); a leitura do arquivo diz
+        string script = isolado ? Path.Combine(raiz, QualScript(caso, jeito!) ?? jeito!.Programa) : "";
+        if (isolado && ScriptsDoProjeto.ArmadilhasDoBat(script) is { Count: > 0 } armadilhas)
+            return (false, $"ERRADO: {string.Join("; ", defeitos)}\nNo arquivo, conserte primeiro: {string.Join("; ", armadilhas)}\n{relato}");
         return (false, isolado && !quebrouMesmo && ScriptIsolado.Barrado().IsMatch(quebrou + escrito)
-            ? $"{Inconclusivo}: o script roda isolado, só com a pasta de teste: sem rede, sem serviços, sem registro e sem as outras pastas do computador. Ele pediu algo disso, ou recebeu um caminho de fora. Se dá para provar com arquivos da pasta de teste, mande outro caso; se não dá, diga à pessoa que essa parte não foi provada\n{string.Join("; ", defeitos)}\n{relato}"
+            ? $"{Inconclusivo}: o script roda isolado, só com a pasta de teste: sem rede, sem serviços, sem registro e sem as outras pastas do computador. Ele pediu algo disso, ou recebeu um caminho de fora. Se dá para provar com arquivos da pasta de teste, mande outro caso; se não dá, diga à pessoa que essa parte não foi provada{(ScriptsDoProjeto.BatComPowerShell(script) ? ". O PowerShell chamado por um .bat não abre a pasta de teste: com os comandos do próprio cmd, dá para provar" : "")}\n{string.Join("; ", defeitos)}\n{relato}"
             : $"ERRADO: {string.Join("; ", defeitos)}\n{relato}");
 
         string SemPasta(string texto) => texto.Replace(lugar + Path.DirectorySeparatorChar, "", StringComparison.OrdinalIgnoreCase).Replace(lugar, ".", StringComparison.OrdinalIgnoreCase).Replace(ScriptIsolado.PastaNoPowerShell, "").Replace(ScriptIsolado.PastaNoLinux, "");
@@ -188,13 +192,16 @@ public sealed partial class Projeto
         static string Lista(string oque, string[] nomes) => nomes.Length == 0 ? "" : $"\n{oque}: {string.Join(", ", nomes.Order().Take(MaximoDeNomes))}{(nomes.Length > MaximoDeNomes ? $" e mais {nomes.Length - MaximoDeNomes}" : "")}";
     }
 
+    // Com vários scripts, o primeiro argumento diz qual; só os do projeto, e não um arquivo do caso
+    private static string? QualScript(Caso caso, DevJR.ProgramaDeConsole.Jeito jeito) =>
+        caso.Argumentos is [var primeiro, ..] ? jeito.Scripts.Find(s => Barras(s).Equals(Barras(primeiro), StringComparison.OrdinalIgnoreCase)) : null;
+
     private static ProcessStartInfo ComoAbrir(Caso caso, string lugar, DevJR.ProgramaDeConsole.Jeito? jeito)
     {
         string[] argumentos = caso.Argumentos ?? [];
         if (jeito is { Isolado: true })
         {
-            // Com vários scripts, o primeiro argumento diz qual; só os do projeto, e não um arquivo do caso
-            string? dito = argumentos is [var primeiro, ..] ? jeito.Scripts.Find(s => Barras(s).Equals(Barras(primeiro), StringComparison.OrdinalIgnoreCase)) : null;
+            string? dito = QualScript(caso, jeito);
             return ScriptIsolado.Preparar(lugar, dito ?? jeito.Programa, dito is null ? argumentos : argumentos[1..]);
         }
         string programa = jeito?.Programa ?? "dotnet", montado = Path.Combine(lugar, programa);

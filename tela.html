@@ -2106,6 +2106,7 @@ async function lerEstado() {
     L.motivo = j.motivo || '';
     L.motor = j.motor;
     L.fotos = j.fotos;
+    if (!j.baixando !== !L.baixando && $('ajustes').open) lerMotores().catch(() => {});     // começou ou acabou com a aba Motor aberta
     L.baixando = j.baixando;
     if (j.reiniciar && !L.resposta && !L.pedidos.length && !mexido() && !L.reiniciando) { L.reiniciando = true; mandar('/api/reiniciar').catch(() => {}); }     // versão nova instalada: espera a resposta terminar
     if (j.contexto !== L.contexto) { L.contexto = j.contexto; mostrarUso(); }
@@ -2135,16 +2136,23 @@ $('btnMotor').onclick = () => abrirAjustes('Motor');
 
 async function lerMotores() {
   const [j, d] = await Promise.all(['motores', 'downloads'].map(async x => (await fetch('/api/' + x)).json()));
-  $('motores').innerHTML = j.lista.map(m => `<label><span><span translate="no">${esc(t(m.nome))}</span><small>${esc(m.descricao)}</small></span><input type="radio" name="motor" value="${esc(m.nome)}"${m.nome === j.escolhido ? ' checked' : ''}></label>`).join('');
+  $('motores').innerHTML = j.lista.map(m => `<label><span><span>${esc(m.nome)}</span><small>${esc(m.descricao)}</small></span><input type="radio" name="motor" value="${esc(m.nome)}"${m.nome === j.escolhido ? ' checked' : ''}></label>`).join('');
   $('motorBaixar').innerHTML = (d.andamento ? [{ id: 'cancelar', nome: 'Cancelar o download' }] : d.opcoes).map(o => {
     const atualiza = o.nome.startsWith('Atualizar'), cancela = o.id === 'cancelar';
     return `<label>${esc(o.nome)}<button type="button" data-baixar="${o.id}">${icone(cancela ? 'nao' : 'baixar')}${cancela ? 'Cancelar' : atualiza ? 'Atualizar' : 'Baixar'}</button></label>`;
   }).join('');
 }
-$('motores').onchange = async e => { await trocarMotor(e.target.value); await lerMotores(); };
+$('motores').onchange = async e => {
+  for (const x of $('motores').querySelectorAll('input')) x.disabled = true;      // desligar o motor de antes demora
+  await trocarMotor(e.target.value);
+  try {
+    await lerMotores();
+    $('linhaMemoria').hidden = (await (await fetch('/api/ajustes')).json()).memoria === null;
+  } catch (x) { recado('Sem conexão com o DevJR.', true); }
+};
 $('motorBaixar').onclick = async e => {
   const b = e.target.closest('[data-baixar]');
-  if (b) { b.disabled = true; await pedirDownload(b.dataset.baixar); await lerMotores(); }
+  if (b) { b.disabled = true; await pedirDownload(b.dataset.baixar); await lerMotores().catch(() => { b.disabled = false; }); }
 };
 $('btnDiagnostico').onclick = copiarDiagnostico;
 
@@ -2194,13 +2202,14 @@ async function verNovidades(acao) {
   return j;
 }
 async function listarNovidades(acao) {
-  const j = await verNovidades(acao);
+  let j;
+  try { j = await verNovidades(acao); } catch (e) { return recado('Sem conexão com o DevJR.', true); }
   const novas = j.itens.filter(i => i.nova), feitas = novas.map(i => ({
     nome: `${i.nome}: versão nova`, desenho: i.baixar ? 'baixar' : 'link',
     fazer: () => i.baixar === 'aplicativo' ? pedirDownload(i.baixar) : i.baixar ? abrirAjustes('Motor') : window.open(i.link, '_blank', 'noopener')
   }));
   menu($('btnNovidades'), (novas.length ? feitas : [{ nome: 'Nada novo', desenho: 'sim', fazer() {} }]).concat({ nome: 'Verificar agora', desenho: 'refazer', fazer: () => listarNovidades('verificar') }));
-  verNovidades('vistas');
+  verNovidades('vistas').catch(() => {});
 }
 $('btnNovidades').onclick = () => listarNovidades();
 
