@@ -110,7 +110,7 @@ public static partial class ScriptIsolado
         OperatingSystem.IsWindows() ? new(Wsl, [.. pasta is null ? Array.Empty<string>() : ["--cd", pasta], "-e", .. comando]) : new(comando[0], comando[1..]);
 
     // Na primeira vez o WSL pode demorar a ligar, e a pessoa pode instalar o que falta: o "não" vale por um minuto
-    private static bool ComBubblewrap()
+    internal static bool ComBubblewrap()
     {
         lock (Vez)
         {

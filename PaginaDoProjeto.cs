@@ -273,6 +273,8 @@ public static partial class PaginaDoProjeto
     /// <summary>Liga uma cópia do servidor do projeto, sem os dados da pessoa, e a fecha no fim. "usar" recebe o endereço e o que o servidor escreveu.</summary>
     internal static async Task<ResultadoDaAcao> LigarAsync(string raiz, Jeito jeito, IEnumerable<FileInfo> arquivos, string copia, bool semInternet, Func<string, Func<string>, Task<ResultadoDaAcao>> usar, CancellationToken cancelado)
     {
+        if (!ProgramaProtegido.Pronto)
+            return new(true, ProgramaProtegido.Falta);
         string site = Path.Combine(copia, "site");
         foreach (var arquivo in arquivos.Where(a => !Dados.Contains(a.Extension.ToLowerInvariant())))
             Copiar(arquivo.FullName);
@@ -302,6 +304,7 @@ public static partial class PaginaDoProjeto
                 inicio.Environment[nome] = "http://127.0.0.1:9";
             (inicio.Environment["NO_PROXY"], inicio.Environment["NODE_USE_ENV_PROXY"]) = ("localhost,127.0.0.1", "1");
         }
+        using var casa = ProgramaProtegido.Levar(inicio);
         using var processo = Process.Start(inicio)!;
         Processos.FecharJunto(processo);
         var saida = new System.Collections.Concurrent.ConcurrentQueue<string>();
@@ -336,7 +339,7 @@ public static partial class PaginaDoProjeto
         string Escrito()
         {
             string tudo = string.Join('\n', saida).Replace(site + Path.DirectorySeparatorChar, "", StringComparison.OrdinalIgnoreCase);
-            return tudo == "" ? "Não escreveu nenhum erro." : tudo.Length > 2500 ? tudo[^2500..] : tudo;
+            return tudo == "" ? "Não escreveu nenhum erro." : ProgramaProtegido.Explicar(tudo.Length > 2500 ? tudo[^2500..] : tudo);
         }
 
         void Copiar(string arquivo)

@@ -15,23 +15,25 @@ Janela para conversar com o Neutrino-2 no próprio computador, no Windows e no L
 - **Opções da pasta** (os três pontos): mudar o comando, ver e corrigir o plano antes de começar, gravar no Git cada etapa pronta (só os arquivos que o modelo mudou), **enviar ao GitHub** e escrever as regras da pasta, num `DEVJR.md` lido em todo pedido (um `AGENTS.md` que já exista também serve).
 - **Corrigir apontando**: em Ver mudanças, clique numa linha e diga o que mudar. Na foto de uma tela, clique no defeito: o modelo recebe o nome do controle e, com o leitor de fotos, a foto marcada.
 - **Editor**: abre os arquivos da pasta ao lado da conversa, com cores. Selecione um trecho para pedir uma mudança só nele. O modelo fica sabendo do que você salvou, e nada é gravado por cima de um arquivo que mudou no disco.
-- **Programas de console**: com a opção Abrir, ele roda uma cópia com os argumentos, os arquivos e as respostas de cada caso e compara a saída com a que o pedido exige. Reconhece C#, VB .NET, Python, JavaScript, TypeScript (com `node` no `package.json`), Java sem Maven nem Gradle, Go, Rust, C e C++ sem CMake, Ruby, PHP e Dart, quando o que os roda está instalado. Bancos de dados e arquivos de mais de 20 MB não vão para a cópia.
+- **Programas de console**: com a opção Abrir, ele roda uma cópia com os argumentos, os arquivos e as respostas de cada caso e compara a saída com a que o pedido exige. Reconhece C#, VB .NET, F#, Python, JavaScript, TypeScript (com `node` no `package.json`), Java sem Maven nem Gradle, Go, Rust, C e C++ sem CMake nem Makefile, Ruby, PHP, Dart, Kotlin, Perl, Lua e R, quando o que os roda está instalado. Bancos de dados e arquivos de mais de 20 MB não vão para a cópia.
 - **APIs**: um servidor sem página em ASP.NET (C# ou VB .NET), Python ou Node é ligado numa cópia com os dados vazios. Ele faz os pedidos em sequência e confere o status e a resposta. A cópia recebe a ordem de não sair para a internet, mas um programa pode ignorá-la.
 - **Solução com vários projetos**: se o programa não está na pasta escolhida, ele é procurado até duas pastas abaixo. Entre vários, vale o de janelas, depois a API, a página e o de console.
 - **Apagar**: o modelo só apaga arquivos que ele mesmo criou no pedido. Os seus, nunca.
 - **Banco num servidor**: se o projeto fala de SQL Server, Oracle, PostgreSQL, MySQL ou MongoDB, o programa não é aberto nem testado, porque o teste gravaria nos dados de verdade. Ele só compila.
 - **Scripts**: numa pasta de PowerShell, bash ou .bat, a conferência lê os arquivos sem executar e aponta erro de escrita, parâmetro que o cmdlet não tem, marca que falta e fim de linha errado. Com a opção Abrir, ele também roda o script de verdade, isolado: só numa pasta de teste, sem rede, sem registro, sem serviços e sem ver os seus arquivos. No Windows, PowerShell e .bat usam o AppContainer do próprio sistema; bash, e tudo no Linux, usa o `bubblewrap` (no Windows, dentro do WSL). O que precisa do computador de verdade aparece como não provado.
-- **Guias e ajuda**: guias curtos de SQL Server, Oracle, PostgreSQL, PowerShell, bash, .bat, ASP clássico, VB .NET e React vêm no aplicativo, e a ajuda dos comandos vem do próprio computador. Nada disso usa a internet.
-- **Linguagens**: reconhece .NET, Java, JavaScript, TypeScript, Python, Go, Rust, C e C++, PHP, Ruby, Dart e Swift, sugere o comando de costume e avisa se o programa dele não está instalado. O teste das classes é só do C#, e a consulta às bibliotecas, do .NET; usar as telas, do Windows Forms e da web.
+- **Guias e ajuda**: guias curtos de SQL Server, Oracle, PostgreSQL, PowerShell, bash, .bat, ASP clássico, VB .NET, F#, C e C++, Unity e React vêm no aplicativo, e a ajuda dos comandos vem do próprio computador. Nada disso usa a internet.
+- **Programas protegidos**: o programa em teste roda numa cópia da pasta e só grava ali. O Windows (ou o `bubblewrap`, no Linux) recusa apagar, mudar ou criar arquivos em outros lugares, gravar no registro e criar tarefas. Ele ainda pode ler o computador e usar a rede, de que precisa para funcionar. Nos programas com janelas do Windows, nos em VB .NET e quando o Python ou o Node está instalado só para a sua conta, ou se o DevJR está dentro da sua pasta de usuário, a proteção é menor: o programa ainda pode fechar outros programas seus. No Windows, pendrives e discos em FAT32 ou exFAT ficam sem proteção: esses formatos não guardam permissões. O comando de conferência (`dotnet build`, `npm test`...) roda na própria pasta do projeto, sem essa proteção.
+- **Linguagens**: reconhece as da tabela abaixo, sugere o comando de costume e avisa se o programa dele não está instalado. O teste das classes é só do C#, e a consulta às bibliotecas, do .NET; usar as telas, do Windows Forms e da web.
+- **Unity**: reconhece o projeto, deixa de fora o que o Unity gera e confere os scripts sem abrir o Unity: a sintaxe no C# 9, nome de método que ele nunca chamaria, `new` num MonoBehaviour, arquivo com outro nome, pacote que falta. Se um nome da biblioteca do Unity existe, só lá dentro.
 - **Páginas da web**: com a opção Abrir, ele abre a página num navegador escondido (Edge ou Chrome, com perfil vazio), procura erros, botões cobertos e texto cortado no tamanho de computador e no de celular, e usa a página como uma pessoa. Serve para páginas só de arquivos e para servidores em ASP.NET, Python e Node; também para React montado com Vite ou Create React App, com as bibliotecas já instaladas: o servidor de dados não é ligado, e o roteiro diz o que ele responderia. Next e Angular ainda não.
 - **Usar as telas**: em Windows Forms, com a opção Abrir, ele preenche, clica e confere o resultado numa cópia do programa com dados vazios.
-- **Abrir e testar** (só .NET, desligado de início): ligue **Abrir** ao lado do comando da pasta. Quando o código compila, o aplicativo roda um teste curto escrito pelo modelo, numa pasta à parte. Se o programa tem janelas, abre antes uma cópia dele, entra nas telas pelos botões da primeira (menos os de apagar, enviar e parecidos) e aponta erro, controle cortado ou fora da área (Windows Forms). Se o pedido mexeu em tela e o leitor de fotos está instalado, o modelo também vê as telas. É código escrito pelo modelo, rodando com as suas permissões.
+- **Abrir e testar** (desligado de início; o teste das classes é só do .NET): ligue **Abrir** ao lado do comando da pasta. Quando o código compila, o aplicativo roda um teste curto escrito pelo modelo, numa pasta à parte. Se o programa tem janelas, abre antes uma cópia dele, entra nas telas pelos botões da primeira (menos os de apagar, enviar e parecidos) e aponta erro, controle cortado ou fora da área (Windows Forms). Se o pedido mexeu em tela e o leitor de fotos está instalado, o modelo também vê as telas. É código escrito pelo modelo, com os limites de **Programas protegidos**.
 - **Lições**: quando um erro é consertado e tudo passa, o modelo anota uma regra curta para não repeti-lo. O peso sobe quando o erro volta ou a lição ajuda, e desce quando não ajuda; as mais pesadas vão no começo de cada pedido. Nas Configurações dá para corrigir, apagar e mudar o peso (0 desliga). Ficam só no seu computador.
-- **Fotos**: anexe, arraste ou cole uma foto e pergunte sobre ela. Precisa do leitor de fotos (607 MB, parte do [Inkling-2-Mini](https://huggingface.co/thinkingmachines/Inkling-2-Mini), Apache-2.0): em Configurações, aba Motor, escolha **Baixar o leitor de fotos**. Não ocupa mais memória da placa. Ele erra detalhes: confira o que for importante.
+- **Fotos**: anexe, arraste ou cole uma foto e pergunte sobre ela. Precisa do leitor de fotos (636 MB, parte do [Inkling-2-Mini](https://huggingface.co/thinkingmachines/Inkling-2-Mini), Apache-2.0): em Configurações, aba Motor, clique em **Baixar** na linha **Leitor de fotos**. Não ocupa mais memória da placa. Ele erra detalhes: confira o que for importante.
 - **Internet**: o botão do globo deixa o modelo pesquisar naquela conversa (pelo DuckDuckGo) e ler as páginas achadas. Vem desligado: ligado, o que ele pesquisa sai do seu computador. Com uma pasta aberta, não liga.
 - **Sites confiáveis**: programando numa pasta, se o mesmo erro aparece duas vezes, o aplicativo pergunta se pode pesquisá-lo. Você vê o texto antes (o código do erro e os nomes citados, sem os que ele reconhece como do seu projeto), pode mudá-lo ou recusar, e só os sites da lista são lidos. Erros de .NET vão para a busca oficial da Microsoft, e os outros para o DuckDuckGo. A lista se muda nas Configurações; vazia, ele nunca pergunta.
 - **Conversa longa**: quando passa de 70% do que cabe, o começo vira um resumo e a conversa continua.
-- **PDF e texto**: anexe ou arraste um PDF ou um arquivo de texto. Do PDF vai o texto das páginas que couberem; digitalizado (só imagem) não serve.
+- **PDF, Office e texto**: anexe ou arraste um PDF, um documento do Word, do Excel ou do PowerPoint (.docx, .xlsx, .pptx) ou um arquivo de texto. Vai o texto que couber: das planilhas, também as fórmulas; dos slides, também as notas. Os que estão na pasta do projeto ele lê sozinho. Digitalizado (só imagem), com senha ou no formato antigo (.doc, .xls, .ppt) não serve.
 - **Tokens**: embaixo de cada resposta, o total do pedido, com todas as idas ao modelo; com o mouse em cima, quantos foram lidos, escritos e reaproveitados.
 - **Círculo da conversa**: enche conforme a conversa ocupa a memória do modelo. Clique nele para ver os números e compactar: o começo vira um resumo, e a última pergunta e a resposta ficam inteiras. Passando de 70%, isso acontece sozinho.
 - **Configurações** (Ctrl+,): uma chave para cada recurso. Veja a [lista completa](#configurações).
@@ -64,7 +66,8 @@ Abra pelo botão ao lado do lápis ou com Ctrl+vírgula. Cada opção vale na ho
 | Geral | Avisar de versão nova ao abrir | Se saiu versão nova do aplicativo ou do motor, pergunta se pode atualizar |
 | Geral | Pausar com a placa quente | Com 87 °C por 30 segundos, o motor para; aos 78 °C, continua de onde estava |
 | Motor | Lista de motores | Escolhe qual motor abre o modelo, com uma descrição de cada um |
-| Motor | Baixar e Atualizar | O que falta ou tem versão nova: motor, modelo, leitor de fotos e modelo auxiliar |
+| Motor | Downloads | Motor, modelo, modelo auxiliar e leitor de fotos, com o tamanho de cada um: baixar, atualizar ou cancelar |
+| Motor | Pasta do modelo | Onde ficam os arquivos do modelo. Se você já os tem, escolha a pasta deles |
 | Motor | Diagnóstico | Copia a placa, as versões e o que houve de errado, sem as suas conversas |
 | Internet | Pesquisar na internet | Mostra o botão do globo. Com ele ligado numa conversa, o modelo pesquisa e lê páginas |
 | Internet | Pesquisar erros repetidos | Se o mesmo erro aparece duas vezes, mostra o texto e pergunta se pode pesquisá-lo nos sites confiáveis |
@@ -82,6 +85,25 @@ Abra pelo botão ao lado do lápis ou com Ctrl+vírgula. Cada opção vale na ho
 | IAs | Chave e Modelo | A chave fica só neste computador, fora do `neutrino.json`: no Windows, cifrada para a sua conta; no Linux, num arquivo que só você lê |
 | IAs | Testar | Envia uma frase curta para ver se a IA responde |
 
+## Linguagens testadas
+
+O que foi rodado de verdade no aplicativo, na versão 1.14.0:
+
+| Linguagem | Situação |
+|---|---|
+| C#, VB .NET, F# | Compila e roda os casos de teste. Em C#, também testa as classes |
+| Windows Forms (C#) | Usa as telas: preenche, clica e confere |
+| ASP.NET (C# e VB .NET), Flask, Node | Liga uma cópia do servidor e confere as respostas |
+| Python, JavaScript, TypeScript, Java | Roda os casos de teste |
+| C e C++ | Roda os casos de teste. Provado com o Clang; com o Visual Studio, não |
+| HTML, React (Vite e Create React App) | Abre a página, procura erros e usa como uma pessoa |
+| PowerShell, .bat, bash | Confere sem executar e roda isolado |
+| Unity | Confere os scripts sem o Unity; o jogo, só abrindo lá |
+| Perl | Confere no Windows. Roda no Linux; o que vem com o Git não roda na proteção do Windows |
+| Go, Rust, PHP, Ruby, Dart, Swift, Kotlin, Lua, R | Reconhece e, menos em R, sugere o comando; **ainda não rodadas** |
+| SQL Server, Oracle, PostgreSQL, ASP clássico | Só o guia, sem conferência |
+| Word, Excel, PowerPoint (.docx, .xlsx, .pptx) | Lê o texto, as tabelas e as fórmulas. Não edita |
+
 ## Usar
 
 **[Baixar a versão mais nova](../../releases/latest)**
@@ -89,10 +111,10 @@ Abra pelo botão ao lado do lápis ou com Ctrl+vírgula. Cada opção vale na ho
 1. Precisa de uma placa NVIDIA da série RTX 30 com 6 GB ou mais, do driver atualizado e de uns 6 GB livres no disco.
 2. **Windows**: extraia o `DevJR-windows.zip` numa pasta sua (fora de `Arquivos de Programas`) e abra o `DevJR.exe`. O aviso de programa desconhecido aparece porque ele não é assinado.
    **Linux**: ponha o `DevJR-x86_64.AppImage` numa pasta só dele, marque como executável e abra. Precisa do WebKitGTK (Ubuntu: `sudo apt install libwebkit2gtk-4.1-0`).
-3. Clique no estado, no pé da barra lateral: abre a aba Motor das Configurações. Escolha **Baixar o motor** e depois **Baixar o modelo** (4,8 GB).
-4. Escreva. A primeira mensagem liga o modelo, em uns 10 segundos.
+3. Na primeira vez, a tela mostra o que falta e um botão: **Baixar tudo** (5 GB). Se a internet cair, ele espera e continua de onde parou. Se você já tem o modelo, use **Mudar a pasta**.
+4. Quando termina, o modelo liga sozinho, em uns 10 segundos. Escreva.
 
-Para escrever mais rápido, escolha também **Baixar o modelo auxiliar** (138 MB, da Fermion): ele adianta palavras, e o modelo só confere. As respostas não mudam.
+O modelo auxiliar (138 MB, da Fermion) vem junto: ele adianta palavras, e o modelo só confere. A escrita fica mais rápida e as respostas não mudam. O leitor de fotos (636 MB) é opcional. Tudo também se baixa depois, em Configurações, na aba Motor.
 
 Numa RTX 3060 de 6 GB, com a placa livre:
 
@@ -180,6 +202,10 @@ Para usar: `sudo apt install libwebkit2gtk-4.1-0`.
 | `TesteDeUso.cs` | Monta, fora da pasta da pessoa, o teste que o modelo escreveu |
 | `Licoes.cs` | O caderno de lições e os pesos |
 | `LeitorDePdf.cs` | O texto do PDF, com o [PdfPig](https://github.com/UglyToad/PdfPig) (Apache-2.0) |
+| `LeitorDoOffice.cs` | O texto dos documentos do Word, do Excel e do PowerPoint |
+| `ProgramaProtegido.cs` | Como rodar o programa em teste sem que ele grave fora da cópia |
+| `ProjetoUnity.cs` | A conferência dos scripts do Unity sem o Unity |
+| `CompiladorDeC.cs` | O compilador de C e C++ que houver no computador |
 | `GuardaTermico.cs` | Para o motor com a placa quente e solta quando esfria |
 | `ZoomDaTela.cs` | O tamanho da tela, pedido ao WebView2 ou ao WebKit |
 | `idiomas.js` | A tela em inglês e espanhol: um texto novo ganha uma linha em `TEXTOS` |

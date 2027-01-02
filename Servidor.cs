@@ -75,7 +75,7 @@ public sealed partial class Servidor(Configuracao config, Motor motor, Atualizac
         app.MapGet("/api/estado", async () =>
         {
             var (estado, motivo, placa) = await motor.EstadoAsync();
-            return new { estado, motivo, usada_mb = placa.UsadaMb, total_mb = placa.TotalMb, uso = placa.Uso, graus = placa.Graus, placa = placa.Modelo, motor = config.Motor.Nome, contexto = motor.Contexto(placa), escreve = await motor.EscrevendoAsync(), fotos = config.LeFotos, resfriando = motor.Calor.Resfriando, baixando = baixador.Andamento, erro_do_download = baixador.Erro, reiniciar = baixador.Reiniciar };
+            return new { estado, motivo, usada_mb = placa.UsadaMb, total_mb = placa.TotalMb, uso = placa.Uso, graus = placa.Graus, placa = placa.Modelo, motor = config.Motor.Nome, preparar = config.FaltaPreparar, contexto = motor.Contexto(placa), escreve = await motor.EscrevendoAsync(), fotos = config.LeFotos, resfriando = motor.Calor.Resfriando, baixando = baixador.Andamento, erro_do_download = baixador.Erro, reiniciar = baixador.Reiniciar };
         });
         app.MapPost("/api/ligar", async () => Resposta(await motor.LigarAsync()));
         app.MapPost("/api/preparar", async (TamanhoDaConversa conversa) =>
@@ -98,7 +98,22 @@ public sealed partial class Servidor(Configuracao config, Motor motor, Atualizac
 
         app.MapGet("/api/diagnostico", async () => new { texto = await motor.DiagnosticoAsync() });
 
-        app.MapGet("/api/downloads", () => new { andamento = baixador.Andamento, opcoes = baixador.Opcoes(atualizacoes) });
+        app.MapGet("/api/downloads", () => baixador.Situacao(atualizacoes));
+        // Quem já tem o modelo aponta a pasta dele, e não baixa de novo
+        app.MapPost("/api/downloads/pasta", async () =>
+        {
+            if (baixador.Andamento != "")
+                return Resposta("Espere o download terminar");
+            if (await EscolherPasta() is { } pasta && pasta != config.PastaDoModelo)
+            {
+                if (baixador.Andamento != "")      // começou enquanto a pessoa escolhia
+                    return Resposta("Espere o download terminar");
+                config.Modelo.Pasta = pasta;
+                config.Salvar();
+                await motor.DesligarAsync();      // na próxima pergunta ele abre com o da pasta nova
+            }
+            return Resposta("");
+        });
         app.MapPost("/api/downloads/cancelar", () =>
         {
             baixador.Cancelar();
@@ -212,11 +227,11 @@ public sealed partial class Servidor(Configuracao config, Motor motor, Atualizac
             config.Salvar();
             return Resposta("");
         });
-        app.MapPost("/api/pdf", async (HttpRequest pedido, int letras) =>
+        app.MapPost("/api/documento", async (HttpRequest pedido, string nome, int letras) =>
         {
             using var dados = new MemoryStream();
             await pedido.Body.CopyToAsync(dados);
-            return LeitorDePdf.Ler(dados.ToArray(), letras);
+            return LeitorDoOffice.Serve(nome) ? LeitorDoOffice.Ler(dados.ToArray(), letras) : LeitorDePdf.Ler(dados.ToArray(), letras);
         });
         app.MapPost("/api/exportar", async (Texto texto) =>
         {

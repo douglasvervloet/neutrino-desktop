@@ -147,6 +147,57 @@ ASP clássico (.asp, VBScript)
 - Comparar texto: StrComp(a, b, vbTextCompare) = 0. Número conforme o país: cuidado com CDbl("1.5") em português.
 - ASP.NET (.aspx, .cshtml) é outra coisa: lá valem C# ou VB .NET.
 
+### unity
+Unity (scripts em C#, dentro de Assets)
+- C# 9 (do Unity 2021.2 ao 6; o 2020 é C# 8): sem namespace de arquivo (namespace X;), sem global using, sem record struct, sem """texto""". Propriedade com set ou private set, não init; nem record X(int A);
+- Um MonoBehaviour por arquivo, e o arquivo com o nome da classe: Jogador.cs tem public class Jogador : MonoBehaviour.
+- Nunca new Jogador(): gameObject.AddComponent<Jogador>() ou Instantiate(prefab).
+- O Unity chama pelo nome exato: Awake, Start, Update, FixedUpdate, LateUpdate, OnEnable, OnDisable, OnDestroy. Errou uma letra, o método nunca roda e nada avisa.
+- Colisão: OnCollisionEnter(Collision c) e OnTriggerEnter(Collider c); no 2D, OnCollisionEnter2D(Collision2D c) e OnTriggerEnter2D(Collider2D c).
+- Campo para ajustar no editor: [SerializeField] private float velocidade = 5f;
+- Movimento sem física: transform.position += direcao * velocidade * Time.deltaTime no Update. transform.Translate anda pelos eixos do próprio objeto; para os do mundo, Translate(..., Space.World). Com Rigidbody: forças e velocidade no FixedUpdate; leia as teclas no Update.
+- Velocidade do Rigidbody: linearVelocity no Unity 6 (6000), velocity nos anteriores. A versão está em ProjectSettings/ProjectVersion.txt.
+- GetComponent uma vez, no Awake, e guarde; nunca Find nem GetComponent dentro do Update.
+- Teclas: Input.GetAxis("Horizontal") só se o projeto aceita a entrada antiga. Em ProjectSettings.asset, activeInputHandler: 0 é a antiga, 1 é o Input System, 2 aceita as duas. No Input System, Keyboard.current (nulo sem teclado: confira) ou InputAction.
+- Esperar: IEnumerator com yield return new WaitForSeconds(2f), chamado por StartCoroutine(Nome()). Nunca Thread.Sleep.
+- Conta que dá para provar sem o jogo (pontos, vida, regras): numa classe comum, fora do MonoBehaviour.
+- Não escreva .meta, .unity nem .prefab à mão: o Unity os cria. Diga à pessoa em que objeto pôr o script e o que arrastar para cada campo.
+- UnityEditor só em pasta Editor, num .asmdef só do Editor ou entre #if UNITY_EDITOR e #endif.
+
+### cpp
+C e C++
+- Um só main na pasta: int main(int argc, char* argv[]). argc e argv só existem dentro do main: passe para as funções o que elas usam.
+- Número vindo de texto: std::stod(texto, &usados) lança std::invalid_argument ou std::out_of_range; usados é size_t. Sobrou letra quando usados != texto.size().
+  bool lerNumero(const std::string& texto, double& valor) {
+      try { size_t usados = 0; valor = std::stod(texto, &usados); return usados == texto.size(); }
+      catch (const std::exception&) { return false; }
+  }
+- Ler linhas: std::ifstream arquivo(nome); if (!arquivo) { std::cerr << "..."; return 1; } while (std::getline(arquivo, linha)). Arquivo do Windows deixa \r no fim: if (!linha.empty() && linha.back() == '\r') linha.pop_back();
+- Separar por ";": std::stringstream partes(linha); while (std::getline(partes, campo, ';')). Um campo vazio no fim não aparece.
+- Casas decimais: std::cout << std::fixed << std::setprecision(2) << valor, com <iomanip>.
+- Cabeçalhos: <string>, <vector>, <fstream>, <sstream>, <iostream>, <iomanip> (setprecision), <algorithm>, <map>, <stdexcept>.
+- Em C: fgets(linha, sizeof linha, arquivo) em vez de gets; strtod(texto, &fim) e confira *fim; todo malloc com free.
+- Comparar tamanho: size_t não fica negativo; use i + 1 < v.size(), não i < v.size() - 1.
+
+### fsharp
+F#
+- O arquivo de projeto é .fsproj, e lista cada .fs na ordem em que um usa o outro; o do começo fica por último:
+  <Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework></PropertyGroup><ItemGroup><Compile Include="Program.fs" /></ItemGroup></Project>
+- Modelo de console (Program.fs). O main tem [<EntryPoint>], é a última função do arquivo e devolve o código de saída:
+  open System
+  [<EntryPoint>]
+  let main args =
+      match args with
+      | [| texto |] ->
+          match Int32.TryParse texto with
+          | true, n when n > 1 -> printfn "%d" n; 0
+          | _ -> printfn "Uso: programa N"; 2
+      | _ -> printfn "Uso: programa N"; 2
+- TryParse devolve (bool, valor): | true, n -> e | _ ->. Nunca Some e None.
+- Função que chama a si mesma: let rec. Igual é =, diferente é <>, mudar é <- (e pede let mutable).
+- Juntar textos: String.Join(" ", lista) ou String.concat " " (lista |> List.map string).
+- Todos os ramos do if e do match devolvem o mesmo tipo. O recuo é com espaços e define o bloco.
+
 ### vbnet
 VB .NET
 - O arquivo de projeto é .vbproj, com o nome do programa, e sempre com o Sdk:

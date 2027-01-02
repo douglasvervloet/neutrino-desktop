@@ -39,6 +39,9 @@ public static partial class TesteDeUso
         File.WriteAllText(Path.Combine(pasta, "ApagarNoTeste.cs"), ApagarNoTeste);
     }
 
+    /// <summary>Os arquivos que o projeto lista, na ordem dele: em F# ela importa, e nada entra sozinho.</summary>
+    public static List<string> NaOrdem(string projeto) => [.. XDocument.Load(projeto).Descendants().Where(e => e.Name.LocalName == "Compile").Select(e => (string?)e.Attribute("Include")).OfType<string>().Select(f => Path.GetFullPath(f.Replace('\\', Path.DirectorySeparatorChar), Path.GetDirectoryName(projeto)!))];
+
     /// <summary>O programa inteiro, como ele é.</summary>
     public static void MontarInteiro(string pasta, string csproj, IEnumerable<string> fontes) => CriarProjeto(pasta, csproj, fontes);
 

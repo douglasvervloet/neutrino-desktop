@@ -24,11 +24,26 @@ public static partial class ProgramaDeConsole
     [GeneratedRegex(@"\bprocess\.(argv|stdin)|\brequire\.main\b|\breadline\b|^console\.log\(|^main\(", RegexOptions.Multiline)]
     private static partial Regex ComecoEmNode();
 
-    [GeneratedRegex(@"\$0|\$PROGRAM_NAME|\bARGV\b|\bgets\b")]
+    [GeneratedRegex(@"\$0|\$PROGRAM_NAME|\bARGV\b|\bgets\b|\$stdin\b|\bSTDIN\b|^puts\b", RegexOptions.Multiline)]
     private static partial Regex ComecoEmRuby();
 
-    [GeneratedRegex(@"\$argv\b|\bSTDIN\b|\bPHP_SAPI\b|\breadline\s*\(")]
+    [GeneratedRegex(@"\$argv\b|\bSTDIN\b|php://stdin|\bPHP_SAPI\b|\breadline\s*\(|\bgetopt\s*\(")]
     private static partial Regex ComecoEmPhp();
+
+    [GeneratedRegex(@"@ARGV|\$ARGV\b|<STDIN>|<>|^\s*(print|say|printf)\b", RegexOptions.Multiline)]
+    private static partial Regex ComecoEmPerl();
+
+    [GeneratedRegex(@"\barg\s*\[|\bio\.(read|write|stdin|lines)\b|^print\s*\(", RegexOptions.Multiline)]
+    private static partial Regex ComecoEmLua();
+
+    [GeneratedRegex(@"\bcommandArgs\s*\(|\bfile\(\s*[""']stdin|^(cat|print)\s*\(", RegexOptions.Multiline)]
+    private static partial Regex ComecoEmR();
+
+    [GeneratedRegex(@"^\s*fun\s+main\s*\(", RegexOptions.Multiline)]
+    private static partial Regex ComecoEmKotlin();
+
+    [GeneratedRegex(@"^\s*func\s+main\s*\(\s*\)", RegexOptions.Multiline)]
+    private static partial Regex ComecoEmGo();
 
     [GeneratedRegex(@"\bstatic\s+(final\s+)?void\s+main\s*\(")]
     private static partial Regex ComecoEmJava();
@@ -42,12 +57,12 @@ public static partial class ProgramaDeConsole
     [GeneratedRegex(@"^\s*node\s+(?<arquivo>[^\s-]\S*)")]
     private static partial Regex ScriptDoNode();
 
-    [GeneratedRegex(@"^\s*name\s*=\s*""(?<nome>[\w-]+)""", RegexOptions.Multiline)]
+    [GeneratedRegex(@"^\[(?:package|\[bin\])\](?:\s*\n(?!\[).*)*?\s*\n\s*name\s*=\s*[""'](?<nome>[\w-]+)[""']", RegexOptions.Multiline)]
     private static partial Regex NomeNoCargo();
 
     // Os nomes vão para uma linha de comando: um "$(...)" ou um "%...%" no nome seria executado
     [GeneratedRegex(@"^-|[^\w .()+/\\-]")]
-    private static partial Regex NomeEstranho();
+    internal static partial Regex NomeEstranho();
 
     // Com janela ou servidor, o programa ficaria esperando alguém
     [GeneratedRegex(@"\b(tkinter|PyQt\d|PySide\d|pygame|kivy|wxPython|streamlit|javax\.swing|java\.awt|javafx|electron|createServer|document\.(getElementById|querySelector|createElement)|ListenAndServe|HttpListener)\b|\bFlask\s*\(|\bFastAPI\s*\(|\bexpress\s*\(|\.listen\s*\(")]
@@ -58,10 +73,24 @@ public static partial class ProgramaDeConsole
     {
         if (Linguagens.Achar(raiz) is "PowerShell" or "bash" or "bat")
             return ScriptIsolado.Achar(raiz, arquivos) is [var script, ..] scripts ? new("", script) { Scripts = scripts } : null;
-        if (Reconhecer(raiz, arquivos) is not { } jeito || jeito.Montar.Contains('"') && arquivos.Any(a => a.Extension is ".java" or ".go" or ".c" or ".cc" or ".cpp" && (NomeEstranho().IsMatch(Path.GetRelativePath(raiz, a.FullName)) || !OperatingSystem.IsWindows() && a.FullName.Contains('\\'))))
+        if (Reconhecer(raiz, arquivos) is not { } jeito || jeito.Montar.Contains('"') && arquivos.Any(a => a.Extension is ".java" or ".kt" or ".go" or ".c" or ".cc" or ".cpp" && (NomeEstranho().IsMatch(Path.GetRelativePath(raiz, a.FullName)) || !OperatingSystem.IsWindows() && a.FullName.Contains('\\'))))
             return null;
         string precisa = jeito.Montar == "" ? jeito.Programa : jeito.Montar.Split(' ')[0];
-        return File.Exists(precisa) || Linguagens.Onde(raiz, precisa) is not null ? jeito : null;
+        return precisa == "call" || File.Exists(precisa) || Linguagens.Onde(raiz, precisa) is not null ? jeito : null;
+    }
+
+    /// <summary>O que impede de rodar, dito de um jeito que dê para consertar.</summary>
+    public static string PorQueNao(string raiz, IEnumerable<FileInfo> arquivos)
+    {
+        var todos = arquivos.ToList();
+        if (todos.Find(a => a.Extension.EndsWith("proj", StringComparison.OrdinalIgnoreCase) && a.Extension.ToLowerInvariant() is not (".csproj" or ".vbproj" or ".fsproj" or ".vcxproj" or ".proj")) is { } torto)
+            return $"{torto.Name} tem o final errado: é .csproj em C#, .vbproj em VB .NET e .fsproj em F#. Crie com o nome certo e apague este";
+        var comecos = todos.Where(a => a.Length < MaiorFonte && !DeTeste(a.Name) && (a.Extension is ".c" or ".cpp" or ".cc" && ComecoEmC().IsMatch(Ler(a)) || a.Extension == ".kt" && ComecoEmKotlin().IsMatch(Ler(a)))).ToList();
+        if (comecos.Count > 1)
+            return $"há mais de um main ({string.Join(", ", comecos.Select(a => a.Name))}), e o programa só pode ter um: apague o que sobra";
+        if (Reconhecer(raiz, todos) is { } jeito && (jeito.Montar == "" ? jeito.Programa : jeito.Montar.Split(' ')[0]) is var precisa && precisa != "call" && !File.Exists(precisa) && Linguagens.Onde(raiz, precisa) is null)
+            return $"falta instalar: {precisa}. Não dá para rodar aqui; confira a lógica relendo o código e diga isso à pessoa";
+        return "não achei um programa de console para rodar: só serve para os que começam num arquivo da pasta do projeto e escrevem no terminal";
     }
 
     private static Jeito? Reconhecer(string raiz, IEnumerable<FileInfo> arquivos)
@@ -80,22 +109,33 @@ public static partial class ProgramaDeConsole
             case "Ruby":
                 return Comeco(raiz, fontes, [".rb"], ["main.rb", "app.rb"], ComecoEmRuby()) is { } ruby ? new("", "ruby", ruby) : null;
             case "PHP":
-                return Comeco(raiz, fontes, [".php"], ["main.php"], ComecoEmPhp()) is { } php ? new("", "php", php) : null;
+                return Comeco(raiz, fontes, [".php"], ["main.php", "index.php", "cli.php", "app.php"], ComecoEmPhp()) is { } php ? new("", "php", php) : null;
+            case "Perl":
+                return Comeco(raiz, fontes, [".pl"], ["main.pl", "app.pl"], ComecoEmPerl()) is { } perl ? new("", "perl", perl) : null;
+            case "Lua":
+                return Comeco(raiz, fontes, [".lua"], ["main.lua", "app.lua", "init.lua"], ComecoEmLua()) is { } lua ? new("", "lua", lua) : null;
+            case "R":
+                return Comeco(raiz, fontes, [".R", ".r"], ["main.R", "app.R"], ComecoEmR()) is { } r ? new("", "Rscript", r) : null;
+            case "Kotlin":
+                var kotlin = fontes.Where(a => a.Extension == ".kt" && !DeTeste(a.Name)).ToList();
+                return kotlin.Count(a => ComecoEmKotlin().IsMatch(Ler(a))) == 1 && !TemTela(kotlin, [".kt"])
+                    ? new($"kotlinc {Nomes(raiz, kotlin)} -include-runtime -d programa.jar", "java", "-Dstdout.encoding=UTF-8", "-Dstderr.encoding=UTF-8", "-jar", "programa.jar") : null;
             case "Dart":
                 return Directory.Exists(Path.Combine(raiz, "bin")) && Directory.GetFiles(Path.Combine(raiz, "bin"), "*.dart") is [var dart] ? new("", "dart", "run", "bin/" + Path.GetFileName(dart)) : null;
             case "Go":
                 var go = fontes.Where(a => a.Extension == ".go" && a.DirectoryName == raiz && !DeTeste(a.Name)).ToList();
+                if (go.Count == 0 && fontes.Where(a => a.Extension == ".go" && a.Directory!.Parent!.FullName == Path.Combine(raiz, "cmd") && ComecoEmGo().IsMatch(Ler(a))).ToList() is [var unico] && !NomeEstranho().IsMatch(unico.Directory!.Name))
+                    return new($"go build -o programa{Exe} ./cmd/{unico.Directory!.Name}", "programa" + Exe);
                 string oque = File.Exists(Path.Combine(raiz, "go.mod")) ? "." : Nomes(raiz, go);
-                return go.Any(a => ComecoEmC().IsMatch(Ler(a))) && !TemTela(fontes, [".go"]) ? new($"go build -o programa{Exe} {oque}", "programa" + Exe) : null;
+                return go.Any(a => ComecoEmGo().IsMatch(Ler(a))) && !TemTela(fontes, [".go"]) ? new($"go build -o programa{Exe} {oque}", "programa" + Exe) : null;
             case "Rust":
-                return File.Exists(Path.Combine(raiz, "src", "main.rs")) && NomeNoCargo().Match(File.ReadAllText(Path.Combine(raiz, "Cargo.toml"))) is { Success: true } cargo
+                return File.Exists(Path.Combine(raiz, "src", "main.rs")) && (NomeNoCargo().Matches(File.ReadAllText(Path.Combine(raiz, "Cargo.toml")).ReplaceLineEndings("\n")) is { Count: > 0 } nomes ? nomes.FirstOrDefault(n => n.Value.StartsWith("[[")) ?? nomes[0] : Match.Empty) is { Success: true } cargo
                     ? new("cargo build --quiet --target-dir ../alvo", Path.Combine("..", "alvo", "debug", cargo.Groups["nome"].Value + Exe)) : null;
             case "Java" or "Geral" when !File.Exists(Path.Combine(raiz, "pom.xml")) && !fontes.Any(a => a.Name.StartsWith("build.gradle")):
                 return EmJava(raiz, fontes);
             case "C++" when !File.Exists(Path.Combine(raiz, "CMakeLists.txt")) && !File.Exists(Path.Combine(raiz, "Makefile")):
-                var c = fontes.Where(a => a.Extension is ".c" or ".cpp" or ".cc").ToList();
-                string compilador = c.All(a => a.Extension == ".c") ? "gcc" : "g++";
-                return c.Count(a => ComecoEmC().IsMatch(Ler(a))) == 1 ? new($"{compilador} -o programa{Exe} {Nomes(raiz, c)} -lm", "programa" + Exe) : null;
+                var c = fontes.Where(a => a.Extension is ".c" or ".cpp" or ".cc" && !DeTeste(a.Name)).ToList();
+                return c.Count(a => ComecoEmC().IsMatch(Ler(a))) == 1 && CompiladorDeC.Montar(raiz, Nomes(raiz, c), c.All(a => a.Extension == ".c"), "programa" + Exe) is { Length: > 0 } compilar ? new(compilar, "programa" + Exe) : null;
             default:
                 return null;
         }

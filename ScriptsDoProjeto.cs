@@ -69,7 +69,7 @@ public static partial class ScriptsDoProjeto
     [GeneratedRegex(@"%%~(?<corpo>[A-Za-z]+)")]
     private static partial Regex ParteDoLaco();
 
-    [GeneratedRegex(@"^[A-Za-z][\w.-]{0,60}$")]
+    [GeneratedRegex(@"^[A-Za-z][\w.+-]{0,60}$")]
     private static partial Regex NomeDeComando();
 
     // O "man" separa o negrito com letras apagadas
@@ -260,7 +260,7 @@ public static partial class ScriptsDoProjeto
         using var recurso = new StreamReader(typeof(ScriptsDoProjeto).Assembly.GetManifestResourceStream("Guias.txt")!);
         var guias = recurso.ReadToEnd().ReplaceLineEndings("\n").Split("### ", StringSplitOptions.RemoveEmptyEntries).ToDictionary(g => g[..g.IndexOf('\n')].Trim(), g => g[(g.IndexOf('\n') + 1)..].Trim());
         // "ASP.NET (API em C#)" e "postgres" também servem; entre asp e aspnet, vale o nome mais comprido
-        string pedido = string.Concat(nome.ToLowerInvariant().Where(char.IsLetter));
+        string pedido = string.Concat(nome.ToLowerInvariant().Replace("#", "sharp").Replace("+", "p").Where(char.IsLetter));
         string? chave = guias.Keys.OrderByDescending(k => k.Length).FirstOrDefault(pedido.StartsWith) ?? (pedido.Length > 2 ? guias.Keys.FirstOrDefault(k => k.StartsWith(pedido)) : null);
         return chave is not null && guias[chave] is var guia ? new(true, guia) : new(false, "os guias são: " + string.Join(", ", guias.Keys));
     }

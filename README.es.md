@@ -15,23 +15,25 @@ DevJR es una aplicación de escritorio para [Neutrino-2](https://huggingface.co/
 - **Opciones de la carpeta** (los tres puntos): cambiar el comando, ver y corregir el plan antes de empezar, guardar en Git cada etapa lista (solo los archivos que cambió el modelo), **enviar a GitHub** y escribir las reglas de la carpeta, en un `DEVJR.md` que se lee en cada pedido (un `AGENTS.md` que ya exista también sirve).
 - **Corregir señalando**: en Ver cambios, haz clic en una línea y di qué cambiar. En la foto de una pantalla, haz clic en el defecto: el modelo recibe el nombre del control y, con el lector de fotos, la foto marcada.
 - **Editor**: abre los archivos de la carpeta al lado del chat, con colores. Selecciona un trozo para pedir un cambio solo ahí. El modelo se entera de lo que guardaste, y nada se escribe encima de un archivo que cambió en el disco.
-- **Programas de consola**: con la opción Abrir, ejecuta una copia con los argumentos, los archivos y las respuestas de cada caso y compara la salida con la que exige el pedido. Reconoce C#, VB .NET, Python, JavaScript, TypeScript (con `node` en `package.json`), Java sin Maven ni Gradle, Go, Rust, C y C++ sin CMake, Ruby, PHP y Dart, cuando está instalado lo que los ejecuta. Las bases de datos y los archivos de más de 20 MB no van a la copia.
+- **Programas de consola**: con la opción Abrir, ejecuta una copia con los argumentos, los archivos y las respuestas de cada caso y compara la salida con la que exige el pedido. Reconoce C#, VB .NET, F#, Python, JavaScript, TypeScript (con `node` en `package.json`), Java sin Maven ni Gradle, Go, Rust, C y C++ sin CMake ni Makefile, Ruby, PHP, Dart, Kotlin, Perl, Lua y R, cuando está instalado lo que los ejecuta. Las bases de datos y los archivos de más de 20 MB no van a la copia.
 - **APIs**: un servidor sin página en ASP.NET (C# o VB .NET), Python o Node se enciende en una copia sin datos. Hace las solicitudes en secuencia y comprueba el estado y la respuesta. La copia recibe la orden de no salir a internet, pero un programa puede ignorarla.
 - **Solución con varios proyectos**: si el programa no está en la carpeta elegida, se busca hasta dos carpetas más abajo. Entre varios, vale el de ventanas, luego la API, la página y el de consola.
 - **Eliminar**: el modelo solo elimina archivos que él mismo creó en el pedido. Los tuyos, nunca.
 - **Base de datos en un servidor**: si el proyecto habla de SQL Server, Oracle, PostgreSQL, MySQL o MongoDB, el programa no se abre ni se prueba, porque la prueba escribiría en los datos reales. Solo se compila.
 - **Scripts**: en una carpeta de PowerShell, bash o .bat, la comprobación lee los archivos sin ejecutarlos y señala errores de escritura, parámetros que el cmdlet no tiene, etiquetas que faltan y fin de línea equivocado. Con la opción Abrir, también ejecuta el script de verdad, aislado: solo en una carpeta de prueba, sin red, sin registro, sin servicios y sin ver tus archivos. En Windows, PowerShell y .bat usan el AppContainer del propio sistema; bash, y todo en Linux, usa `bubblewrap` (en Windows, dentro de WSL). Lo que necesita la computadora real aparece como no probado.
-- **Guías y ayuda**: la aplicación trae guías cortas de SQL Server, Oracle, PostgreSQL, PowerShell, bash, .bat, ASP clásico, VB .NET y React, y la ayuda de los comandos viene de la propia computadora. Nada de esto usa internet.
-- **Lenguajes**: reconoce .NET, Java, JavaScript, TypeScript, Python, Go, Rust, C y C++, PHP, Ruby, Dart y Swift, sugiere el comando de costumbre y avisa si su programa no está instalado. La prueba de las clases es solo de C#, y la consulta a las bibliotecas, de .NET; usar las pantallas, de Windows Forms y de la web.
+- **Guías y ayuda**: la aplicación trae guías cortas de SQL Server, Oracle, PostgreSQL, PowerShell, bash, .bat, ASP clásico, VB .NET, F#, C y C++, Unity y React, y la ayuda de los comandos viene de la propia computadora. Nada de esto usa internet.
+- **Programas protegidos**: el programa en prueba se ejecuta en una copia de la carpeta y solo escribe allí. Windows (o `bubblewrap`, en Linux) rechaza borrar, cambiar o crear archivos en otros lugares, escribir en el registro y crear tareas. Todavía puede leer la computadora y usar la red, que necesita para funcionar. En los programas con ventanas de Windows, en los de VB .NET y cuando Python o Node está instalado solo para tu cuenta, o si DevJR está dentro de tu carpeta de usuario, la protección es menor: el programa todavía puede cerrar otros programas tuyos. En Windows, las unidades en FAT32 o exFAT quedan sin protección: esos formatos no guardan permisos. El comando de comprobación (`dotnet build`, `npm test`...) se ejecuta en la propia carpeta del proyecto, sin esa protección.
+- **Lenguajes**: reconoce los de la tabla de abajo, sugiere el comando de costumbre y avisa si su programa no está instalado. La prueba de las clases es solo de C#, y la consulta a las bibliotecas, de .NET; usar las pantallas, de Windows Forms y de la web.
+- **Unity**: reconoce el proyecto, deja fuera lo que Unity genera y comprueba los scripts sin abrir Unity: la sintaxis en C# 9, métodos que nunca llamaría, `new` en un MonoBehaviour, archivo con otro nombre, paquete que falta. Si un nombre de la biblioteca de Unity existe, solo se ve allí.
 - **Páginas web**: con la opción Abrir, abre la página en un navegador oculto (Edge o Chrome, con perfil vacío), busca errores, botones tapados y texto cortado en tamaño de computadora y de celular, y usa la página como una persona. Sirve para páginas solo de archivos y para servidores en ASP.NET, Python y Node; también para React montado con Vite o Create React App, con las bibliotecas ya instaladas: el servidor de datos no se enciende, y los pasos de prueba indican qué respondería. Next y Angular todavía no.
 - **Usar las pantallas**: en Windows Forms, con la opción Abrir, rellena, hace clic y comprueba el resultado en una copia del programa sin datos.
-- **Abrir y probar** (solo .NET, apagado al inicio): activa **Abrir** al lado del comando de la carpeta. Cuando el código compila, la aplicación ejecuta una prueba corta escrita por el modelo, en una carpeta aparte. Si el programa tiene ventanas, abre antes una copia, entra en las pantallas por los botones de la primera (menos los de eliminar, enviar y parecidos) y señala errores y controles cortados o fuera del área (Windows Forms). Si el pedido tocó una pantalla y el lector de fotos está instalado, el modelo también ve las pantallas. Es código escrito por el modelo, ejecutado con tus permisos.
+- **Abrir y probar** (apagado al inicio; la prueba de las clases es solo de .NET): activa **Abrir** al lado del comando de la carpeta. Cuando el código compila, la aplicación ejecuta una prueba corta escrita por el modelo, en una carpeta aparte. Si el programa tiene ventanas, abre antes una copia, entra en las pantallas por los botones de la primera (menos los de eliminar, enviar y parecidos) y señala errores y controles cortados o fuera del área (Windows Forms). Si el pedido tocó una pantalla y el lector de fotos está instalado, el modelo también ve las pantallas. Es código escrito por el modelo, con los límites de **Programas protegidos**.
 - **Lecciones**: cuando un error se corrige y todo pasa, el modelo anota una regla corta para no repetirlo. El peso sube cuando el error vuelve o la lección ayuda, y baja cuando no ayuda; las más pesadas van al comienzo de cada pedido. En la Configuración se pueden corregir, borrar y cambiar de peso (0 las desactiva). Se quedan solo en tu computadora.
-- **Fotos**: adjunta, arrastra o pega una foto y pregunta sobre ella. Necesita el lector de fotos (607 MB, parte de [Inkling-2-Mini](https://huggingface.co/thinkingmachines/Inkling-2-Mini), Apache-2.0): en Configuración, pestaña Motor, elige **Descargar el lector de fotos**. No ocupa más memoria de la tarjeta. Se equivoca en detalles: comprueba lo importante.
+- **Fotos**: adjunta, arrastra o pega una foto y pregunta sobre ella. Necesita el lector de fotos (636 MB, parte de [Inkling-2-Mini](https://huggingface.co/thinkingmachines/Inkling-2-Mini), Apache-2.0): en Configuración, pestaña Motor, haz clic en **Descargar** en la línea **Lector de fotos**. No ocupa más memoria de la tarjeta. Se equivoca en detalles: comprueba lo importante.
 - **Internet**: el botón del globo deja que el modelo busque en ese chat (por DuckDuckGo) y lea las páginas encontradas. Viene apagado: encendido, lo que busca sale de tu computadora. Con una carpeta abierta, no se enciende.
 - **Sitios de confianza**: al programar en una carpeta, si el mismo error aparece dos veces, la aplicación pregunta si puede buscarlo. Ves el texto antes (el código del error y los nombres citados, sin los que reconoce como de tu proyecto), puedes cambiarlo o rechazarlo, y solo se leen los sitios de la lista. Los errores de .NET van a la búsqueda oficial de Microsoft, y los demás a DuckDuckGo. La lista se cambia en la Configuración; vacía, nunca pregunta.
 - **Chat largo**: al pasar del 70% de lo que cabe, el comienzo se vuelve un resumen y el chat continúa.
-- **PDF y texto**: adjunta o arrastra un PDF o un archivo de texto. De un PDF se envía el texto de las páginas que quepan; escaneado (solo imagen) no sirve.
+- **PDF, Office y texto**: adjunta o arrastra un PDF, un documento de Word, Excel o PowerPoint (.docx, .xlsx, .pptx) o un archivo de texto. Se envía el texto que quepa: de las hojas de cálculo, también las fórmulas; de las diapositivas, también las notas. Los que están en la carpeta del proyecto los lee solo. Escaneado (solo imagen), con contraseña o en formato antiguo (.doc, .xls, .ppt) no sirve.
 - **Tokens**: debajo de cada respuesta, el total del pedido, con todas las idas al modelo; al pasar el ratón, cuántos se leyeron, escribieron y reutilizaron.
 - **Círculo del chat**: se llena a medida que el chat ocupa la memoria del modelo. Haz clic para ver los números y compactar: el comienzo se vuelve un resumen, y la última pregunta y la respuesta quedan enteras. Al pasar del 70%, ocurre solo.
 - **Configuración** (Ctrl+,): un interruptor para cada función. Mira la [lista completa](#configuración).
@@ -64,7 +66,8 @@ DevJR es una aplicación de escritorio para [Neutrino-2](https://huggingface.co/
 | General | Avisar de versión nueva al abrir | Si hay una versión nueva de la aplicación o del motor, pregunta si puede actualizar |
 | General | Pausar con la tarjeta caliente | Con 87 °C durante 30 segundos, el motor se detiene; a los 78 °C, sigue donde estaba |
 | Motor | Lista de motores | Elige qué motor abre el modelo, con una descripción de cada uno |
-| Motor | Descargar y Actualizar | Lo que falta o tiene versión nueva: motor, modelo, lector de fotos y modelo auxiliar |
+| Motor | Descargas | Motor, modelo, modelo auxiliar y lector de fotos, con el tamaño de cada uno: descargar, actualizar o cancelar |
+| Motor | Carpeta del modelo | Dónde están los archivos del modelo. Si ya los tienes, elige su carpeta |
 | Motor | Diagnóstico | Copia la tarjeta, las versiones y lo que falló, sin tus chats |
 | Internet | Buscar en internet | Muestra el botón del globo. Activado en un chat, el modelo busca y lee páginas |
 | Internet | Buscar errores repetidos | Si el mismo error aparece dos veces, muestra el texto y pregunta si puede buscarlo en los sitios de confianza |
@@ -82,6 +85,25 @@ DevJR es una aplicación de escritorio para [Neutrino-2](https://huggingface.co/
 | IAs | Clave y Modelo | La clave queda solo en esta computadora, fuera de `neutrino.json`: en Windows, cifrada para tu cuenta; en Linux, en un archivo que solo tú puedes leer |
 | IAs | Probar | Envía una frase corta para ver si la IA responde |
 
+## Lenguajes probados
+
+Lo que se ejecutó de verdad en la aplicación, en la versión 1.14.0:
+
+| Lenguaje | Situación |
+|---|---|
+| C#, VB .NET, F# | Compila y ejecuta los casos de prueba. En C#, también prueba las clases |
+| Windows Forms (C#) | Usa las pantallas: rellena, hace clic y comprueba |
+| ASP.NET (C# y VB .NET), Flask, Node | Abre una copia del servidor y comprueba las respuestas |
+| Python, JavaScript, TypeScript, Java | Ejecuta los casos de prueba |
+| C y C++ | Ejecuta los casos de prueba. Probado con Clang; con Visual Studio, no |
+| HTML, React (Vite y Create React App) | Abre la página, busca errores y la usa como una persona |
+| PowerShell, .bat, bash | Comprueba sin ejecutar y ejecuta aislado |
+| Unity | Comprueba los scripts sin Unity; el juego, solo allí |
+| Perl | Comprueba en Windows. Se ejecuta en Linux; el que viene con Git no se ejecuta con la protección de Windows |
+| Go, Rust, PHP, Ruby, Dart, Swift, Kotlin, Lua, R | Los reconoce y, menos en R, sugiere el comando; **aún no ejecutados** |
+| SQL Server, Oracle, PostgreSQL, ASP clásico | Solo la guía, sin comprobación |
+| Word, Excel, PowerPoint (.docx, .xlsx, .pptx) | Lee el texto, las tablas y las fórmulas. No edita |
+
 ## Empezar
 
 **[Descargar la versión más nueva](../../releases/latest)**
@@ -89,10 +111,10 @@ DevJR es una aplicación de escritorio para [Neutrino-2](https://huggingface.co/
 1. Necesitas una tarjeta NVIDIA de la serie RTX 30 con 6 GB o más, el controlador actualizado y unos 6 GB libres en el disco.
 2. **Windows**: extrae `DevJR-windows.zip` en una carpeta tuya (fuera de `Archivos de programa`) y abre `DevJR.exe`. El aviso de programa desconocido aparece porque no está firmado.
    **Linux**: pon `DevJR-x86_64.AppImage` en una carpeta solo para él, márcalo como ejecutable y ábrelo. Necesita WebKitGTK (Ubuntu: `sudo apt install libwebkit2gtk-4.1-0`).
-3. Haz clic en el estado, al pie de la barra lateral: abre la pestaña Motor de la Configuración. Elige **Descargar el motor** y luego **Descargar el modelo** (4,8 GB).
-4. Escribe. El primer mensaje enciende el modelo, en unos 10 segundos.
+3. La primera vez, la pantalla muestra lo que falta y un botón: **Descargar todo** (5 GB). Si se cae internet, espera y continúa desde donde quedó. Si ya tienes el modelo, usa **Cambiar la carpeta**.
+4. Cuando termina, el modelo se enciende solo, en unos 10 segundos. Escribe.
 
-Para escribir más rápido, elige también **Descargar el modelo auxiliar** (138 MB, de Fermion): adelanta palabras, y el modelo solo las comprueba. Las respuestas no cambian.
+El modelo auxiliar (138 MB, de Fermion) viene incluido: adelanta palabras, y el modelo solo las comprueba. La escritura es más rápida y las respuestas no cambian. El lector de fotos (636 MB) es opcional. Todo se puede descargar también después, en Configuración, en la pestaña Motor.
 
 En una RTX 3060 de 6 GB, con la tarjeta libre:
 

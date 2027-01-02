@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
+using System.Text.RegularExpressions;
 
 namespace DevJR;
 
@@ -13,26 +14,28 @@ namespace DevJR;
 public sealed class AreaEscondida : IDisposable
 {
     private const string Opcao = "--na-area-escondida";
-    private const uint TodosOsAcessos = 0x10000000, SemJanelaPreta = 0x08000000, SempreEsperar = uint.MaxValue;
+    private const uint SemJanelaPreta = 0x08000000, SempreEsperar = uint.MaxValue;
     private const int UsarSaidas = 0x100;
     private readonly nint _area;
-    private readonly string _nome = $"DevJR-{Guid.NewGuid():N}";
+    /// <summary>O nome pelo qual outro programa abre nesta área.</summary>
+    public string Nome { get; } = $"DevJR-{Guid.NewGuid():N}";
 
     public AreaEscondida()
     {
-        _area = CreateDesktopW(_nome, 0, 0, 0, TodosOsAcessos, 0);
-        if (_area == 0)
-            throw new Win32Exception();
+        _area = AreaIsolada.CriarArea(Nome, null);
     }
 
     /// <summary>Faz o programa abrir nesta área.</summary>
     public void Levar(ProcessStartInfo inicio)
     {
-        string argumentos = inicio.ArgumentList.Count > 0 ? string.Join(' ', inicio.ArgumentList.Select(a => $"\"{a}\"")) : inicio.Arguments;
+        string argumentos = inicio.ArgumentList.Count > 0 ? string.Join(' ', inicio.ArgumentList.Select(EntreAspas)) : inicio.Arguments;
         inicio.ArgumentList.Clear();
-        inicio.Arguments = $"{Opcao} {_nome} \"{inicio.FileName}\" {argumentos}";
+        inicio.Arguments = $"{Opcao} {Nome} \"{inicio.FileName}\" {argumentos}";
         inicio.FileName = Environment.ProcessPath!;
     }
+
+    // Pela regra do Windows, a barra antes de uma aspa vale em dobro
+    private static string EntreAspas(string argumento) => $"\"{Regex.Replace(argumento, @"(\\*)("")|(\\+)$", m => m.Groups[2].Success ? m.Groups[1].Value + m.Groups[1].Value + "\\\"" : m.Value + m.Value)}\"";
 
     /// <summary>Roda numa linha de execução presa a esta área: só assim ela enxerga as janelas daqui.</summary>
     public Task Dentro(Action fazer)
@@ -86,7 +89,6 @@ public sealed class AreaEscondida : IDisposable
 
     private struct Aberto { public nint Processo, Linha; public int Id, IdDaLinha; }
 
-    [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)] private static extern nint CreateDesktopW(string nome, nint tela, nint modo, uint opcoes, uint acesso, nint seguranca);
     [DllImport("user32.dll", SetLastError = true)] private static extern bool SetThreadDesktop(nint area);
     [DllImport("user32.dll")] private static extern bool CloseDesktop(nint area);
     [DllImport("kernel32.dll")] private static extern nint GetStdHandle(int qual);

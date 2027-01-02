@@ -48,7 +48,7 @@ public sealed record ArquivoMudado(string Caminho, bool Novo, string Antes, stri
 /// </summary>
 public sealed partial class Projeto(Configuracao config)
 {
-    private const int MaximoDeArquivos = 5000, MaximoDePastas = 60, ArquivosPorNome = 120, AchadosPorBusca = 40, MaiorNaBusca = 1 << 20, LinhasPorLeitura = 400, LetrasPorLeitura = 16000, LetrasDaSaida = 6000;
+    private const int MaximoDeArquivos = 5000, MaximoDePastas = 60, ArquivosPorNome = 120, AchadosPorBusca = 40, MaiorNaBusca = 1 << 20, LinhasPorLeitura = 400, LetrasPorLeitura = 16000, LetrasDoDocumento = 400_000, LetrasDaSaida = 6000;
     private static readonly TimeSpan PrazoDoComando = TimeSpan.FromMinutes(3), TempoAberto = TimeSpan.FromSeconds(8), TempoDasTelas = TimeSpan.FromSeconds(40), TempoDoTeste = TimeSpan.FromMinutes(1);
     private static readonly string[] Ignoradas = [".git", ".vs", ".idea", ".venv", "venv", "node_modules", "bin", "obj", "__pycache__", "dist", "target", "vendor", ".gradle", ".next", ".dart_tool"];
     internal static bool Ignorada(string nome) => Ignoradas.Contains(nome.ToLowerInvariant());
@@ -126,7 +126,7 @@ public sealed partial class Projeto(Configuracao config)
                 "rodar" => await RodarCasosAsync(pasta, acao, cancelado),
                 "usar_telas" => await UsarTelasAsync(pasta, acao, cancelado),
                 "chamar_api" => !pasta.Abrir ? new(false, "a opção Abrir está desligada") : await NaCopiaAsync(acao.Pedido, copia => ApiDoProjeto.ChamarAsync(pasta.Caminho, Arquivos(new DirectoryInfo(pasta.Caminho)), copia, acao.Texto, cancelado)),
-                "tipo" => new(true, $"{Tipo(pasta.Caminho)}|{Linguagens.Achar(pasta.Caminho)}|{(ProjetoUnico(pasta.Caminho) is null ? "" : "C#")}|{(pasta.Abrir ? DadosDeVerdade.Onde(pasta.Inteira, Arquivos(new DirectoryInfo(pasta.Inteira))) : null)}"),
+                "tipo" => new(true, $"{Tipo(pasta.Caminho)}|{Linguagens.Achar(pasta.Caminho)}|{(ProjetoUnico(pasta.Caminho) is null || ProjetoUnity.Serve(pasta.Caminho) ? "" : "C#")}|{(pasta.Abrir ? DadosDeVerdade.Onde(pasta.Inteira, Arquivos(new DirectoryInfo(pasta.Inteira))) : null)}"),
                 "modelo_de_tela" => ModeloDeTela(pasta.Caminho, acao.Texto),
                 "assinaturas" => new(true, Assinaturas(pasta.Caminho)),
                 "ponto" => MarcarPonto(pasta.Caminho, acao.Pedido),
@@ -158,16 +158,19 @@ public sealed partial class Projeto(Configuracao config)
     /// <summary>Os arquivos da pasta e das de dentro, sem entrar nas ignoradas nem em atalhos.</summary>
     private static IEnumerable<FileInfo> Arquivos(DirectoryInfo pasta)
     {
-        foreach (var arquivo in pasta.EnumerateFiles().Where(a => a.LinkTarget is null).OrderBy(a => a.Name))
+        foreach (var arquivo in pasta.EnumerateFiles().Where(a => a.LinkTarget is null && !DoUnity(a)).OrderBy(a => a.Name))
             yield return arquivo;
         foreach (var dentro in pasta.EnumerateDirectories().OrderBy(d => d.Name))
         {
-            if (dentro.LinkTarget is not null || Ignorada(dentro.Name))
+            if (dentro.LinkTarget is not null || Ignorada(dentro.Name) || ProjetoUnity.Ignorar(dentro))
                 continue;
             foreach (var arquivo in Arquivos(dentro))
                 yield return arquivo;
         }
     }
+
+    // O Unity põe um .meta ao lado de cada arquivo e de cada pasta
+    private static bool DoUnity(FileInfo arquivo) => arquivo.Extension == ".meta" && Path.Exists(arquivo.FullName[..^5]);
 
     // Projeto grande: em vez de milhares de nomes, as pastas e quantos arquivos há em cada uma
     private static ResultadoDaAcao Listar(string raiz, string caminho)
@@ -249,7 +252,20 @@ public sealed partial class Projeto(Configuracao config)
     {
         if (!File.Exists(arquivo))
             return new(false, "o arquivo não existe");
-        string[] linhas = LerTexto(arquivo).Split('\n');
+        string tudo;
+        if (LeitorDoOffice.Serve(arquivo) || Path.GetExtension(arquivo).Equals(".pdf", StringComparison.OrdinalIgnoreCase))
+        {
+            if (new FileInfo(arquivo).Length > 60L << 20)
+                return new(false, "o documento é grande demais para ler");
+            byte[] dados = File.ReadAllBytes(arquivo);
+            var documento = LeitorDoOffice.Serve(arquivo) ? LeitorDoOffice.Ler(dados, LetrasDoDocumento) : LeitorDePdf.Ler(dados, LetrasDoDocumento);
+            if (!documento.Ok)
+                return documento;
+            tudo = documento.Texto;
+        }
+        else
+            tudo = LerTexto(arquivo);
+        string[] linhas = tudo.Split('\n');
         int inicio = Math.Clamp(linha, 1, linhas.Length) - 1, fim = inicio;
         var texto = new StringBuilder();
         while (fim < linhas.Length && fim - inicio < LinhasPorLeitura && (texto.Length == 0 || texto.Length + linhas[fim].Length < LetrasPorLeitura))
@@ -679,13 +695,16 @@ public sealed partial class Projeto(Configuracao config)
     }
 
     // Abre o programa, guarda o que ele escreve e o fecha no fim do prazo ou quando acabar de olhar
-    private static async Task<(int Codigo, bool Venceu, string Texto)> AcompanharAsync(ProcessStartInfo inicio, TimeSpan prazo, Func<Process, AreaEscondida?, Task>? olhar, CancellationToken cancelado)
+    private static async Task<(int Codigo, bool Venceu, string Texto)> AcompanharAsync(ProcessStartInfo inicio, TimeSpan prazo, Func<Process, AreaEscondida?, Task>? olhar, CancellationToken cancelado, bool protegido = false)
     {
+        string lugar = inicio.WorkingDirectory;
         using var area = OperatingSystem.IsWindows() ? new AreaEscondida() : null;      // não atrapalha quem usa o PC
-        if (OperatingSystem.IsWindows())
+        using var casa = protegido ? ProgramaProtegido.Levar(inicio, area) : null;
+        if (OperatingSystem.IsWindows() && !protegido)
             area!.Levar(inicio);
         (inicio.CreateNoWindow, inicio.RedirectStandardInput, inicio.RedirectStandardOutput, inicio.RedirectStandardError) = (true, true, true, true);
-        inicio.StandardOutputEncoding = inicio.StandardErrorEncoding = Encoding.UTF8;
+        // O programa aberto direto escreve no alfabeto que quiser: um byte por letra, e cada linha se decifra depois
+        inicio.StandardOutputEncoding = inicio.StandardErrorEncoding = protegido ? Encoding.Latin1 : Encoding.UTF8;
         using var processo = Process.Start(inicio)!;
         Processos.FecharJunto(processo);
         var saida = new ConcurrentQueue<string>();
@@ -710,14 +729,14 @@ public sealed partial class Projeto(Configuracao config)
             await Processos.EncerrarAsync(processo);
         }
         await Task.Delay(300, CancellationToken.None);   // as últimas linhas chegam logo depois do fim
-        string raiz = Path.TrimEndingDirectorySeparator(inicio.WorkingDirectory) + Path.DirectorySeparatorChar;
+        string raiz = Path.TrimEndingDirectorySeparator(lugar) + Path.DirectorySeparatorChar;
         string texto = string.Join('\n', saida.Distinct()).Replace(raiz, "", Comparacao);
         return (processo.HasExited ? processo.ExitCode : -1, venceu, texto);
 
         void Anotar(string? linha)
         {
             if (!string.IsNullOrWhiteSpace(linha))
-                saida.Enqueue(linha.TrimEnd());
+                saida.Enqueue((protegido ? Decifrar(linha) : linha).Replace('\u001d', ' ').TrimEnd());      // o F# separa as partes da mensagem com ele
         }
     }
 
@@ -738,6 +757,8 @@ public sealed partial class Projeto(Configuracao config)
         var pronto = !Directory.Exists(bin) ? null : new DirectoryInfo(bin).EnumerateFiles("*.runtimeconfig.json", SearchOption.AllDirectories).MaxBy(a => a.LastWriteTimeUtc);
         if (pronto is null)
             return new(true, "");
+        if (!ProgramaProtegido.Pronto)
+            return new(true, ProgramaProtegido.Falta);
         string copia = Path.Combine(Testes, pedido + "-aberto"), dll = pronto.Name.Replace(".runtimeconfig.json", ".dll");
         try
         {
@@ -745,11 +766,11 @@ public sealed partial class Projeto(Configuracao config)
             var inicio = new ProcessStartInfo("dotnet", [Path.Combine(copia, dll)]) { WorkingDirectory = copia };
             if (!OperatingSystem.IsWindows())
             {
-                var (_, ficou, saida) = await AcompanharAsync(inicio, TempoAberto, null, cancelado);
+                var (_, ficou, saida) = await AcompanharAsync(inicio, TempoAberto, null, cancelado, protegido: true);
                 return ficou ? new(true, "") : Caiu(saida, "");
             }
             TelasDoPrograma? telas = null;
-            var (codigo, aberto, texto) = await AcompanharAsync(inicio, TempoDasTelas, (p, area) => OperatingSystem.IsWindows() ? area!.Dentro(() => (telas = new TelasDoPrograma(p)).Olhar(cancelado)) : Task.CompletedTask, cancelado);
+            var (codigo, aberto, texto) = await AcompanharAsync(inicio, TempoDasTelas, (p, area) => OperatingSystem.IsWindows() ? area!.Dentro(() => (telas = new TelasDoPrograma(p)).Olhar(cancelado)) : Task.CompletedTask, cancelado, protegido: true);
             // Um projeto que ainda não tem telas termina sozinho, e isso não é defeito
             if (!aberto && codigo == 0 && !Arquivos(new DirectoryInfo(pasta.Caminho)).Any(a => a.Extension == ".cs" && CodigoDeTela().IsMatch(File.ReadAllText(a.FullName))))
                 return new(true, "");
@@ -771,7 +792,7 @@ public sealed partial class Projeto(Configuracao config)
         }
 
         static ResultadoDaAcao Caiu(string texto, string apertado) =>
-            new(false, $"O programa fechou sozinho{(apertado == "" ? "" : $" ao apertar \"{apertado}\"")}.\n{(texto == "" ? "Não escreveu nenhum erro." : texto.Length > LetrasDaSaida ? texto[..LetrasDaSaida] : texto)}");
+            new(false, $"O programa fechou sozinho{(apertado == "" ? "" : $" ao apertar \"{apertado}\"")}.\n{(texto == "" ? "Não escreveu nenhum erro." : ProgramaProtegido.Explicar(texto.Length > LetrasDaSaida ? texto[..LetrasDaSaida] : texto))}");
     }
 
     [GeneratedRegex(@":\s*(Form|UserControl|Window)\b|Controls\.Add|Windows\.Forms")]
@@ -808,15 +829,15 @@ public sealed partial class Projeto(Configuracao config)
     }
 
     // Cada tipo de projeto tem as suas ferramentas de tela
-    private static string Tipo(string raiz) =>
+    private static string Tipo(string raiz) => ProjetoUnity.Serve(raiz) ? "" :
         ProjetoUnico(raiz) is { } projeto && ComWindowsForms().IsMatch(LerTexto(projeto)) ? "janelas"
         : ApiDoProjeto.Serve(raiz, Arquivos(new DirectoryInfo(raiz))) ? "api"
         : PaginaDoProjeto.Achar(raiz) is not null ? "pagina"
         : ConsoleDoNet(raiz) is not null || DevJR.ProgramaDeConsole.Achar(raiz, Arquivos(new DirectoryInfo(raiz))) is not null ? "console" : "";
 
-    // Em C# ou em VB .NET
+    // Em C#, em VB .NET ou em F#
     private static string? ConsoleDoNet(string raiz) =>
-        Directory.GetFiles(raiz, "*.??proj").Where(p => Path.GetExtension(p) is ".csproj" or ".vbproj").ToArray() is [var um] && ProgramaDeConsole().IsMatch(LerTexto(um)) ? um : null;
+        Directory.GetFiles(raiz, "*.??proj").Where(p => Path.GetExtension(p) is ".csproj" or ".vbproj" or ".fsproj").ToArray() is [var um] && ProgramaDeConsole().IsMatch(LerTexto(um)) ? um : null;
 
     private static async Task<ResultadoDaAcao> NaCopiaAsync(string pedido, Func<string, Task<ResultadoDaAcao>> fazer)
     {
@@ -876,12 +897,23 @@ public sealed partial class Projeto(Configuracao config)
         return await RodarCopiaAsync(pasta, acao, TesteDeUso.MontarComRoteiro, "O programa não compila", "O roteiro passou de 1 minuto e foi encerrado", cancelado);
     }
 
+    // Um projeto do .NET Framework não tem o .runtimeconfig.json: o .exe abre sozinho
+    private static ProcessStartInfo OMontado(string teste)
+    {
+        var bin = new DirectoryInfo(Path.Combine(teste, "bin"));
+        return bin.EnumerateFiles("Teste.runtimeconfig.json", SearchOption.AllDirectories).FirstOrDefault() is { } pronto
+            ? new("dotnet", [Path.Combine(pronto.DirectoryName!, "Teste.dll")]) { WorkingDirectory = teste }
+            : new(bin.EnumerateFiles("Teste.exe", SearchOption.AllDirectories).First().FullName) { WorkingDirectory = teste };
+    }
+
     private static async Task<ResultadoDaAcao> RodarCopiaAsync(PastaDeProjeto pasta, AcaoNoProjeto acao, Action<string, string, IEnumerable<string>, string> montar, string naoCompila, string demorado, CancellationToken cancelado)
     {
         if (!pasta.Abrir)
             return new(false, "a opção Abrir está desligada");
         if (ProjetoUnico(pasta.Caminho) is not { } projeto)
             return new(false, "só dá para testar com um único .csproj na pasta");
+        if (!ProgramaProtegido.Pronto)
+            return new(false, ProgramaProtegido.Falta);
         string teste = Path.Combine(Testes, acao.Pedido);
         try
         {
@@ -891,9 +923,9 @@ public sealed partial class Projeto(Configuracao config)
             var (compilou, demorou, texto) = await RodarAsync(teste, "dotnet build --nologo -v q", PrazoDoComando, cancelado);
             if (compilou != 0 || demorou)
                 return new(false, naoCompila + ":\n" + SaidaDoComando.Resumir(SemAPasta(texto), onde => LinhaDoErro(teste, onde)) + ChaveTorta(pasta.Caminho, SemAPasta(texto)));
-            (int codigo, demorou, texto) = await RodarAsync(teste, "dotnet run --no-build", TempoDoTeste, cancelado);
+            (int codigo, demorou, texto) = await AcompanharAsync(OMontado(teste), TempoDoTeste, null, cancelado, protegido: true);
             texto = SemAPasta(texto);
-            texto = texto.Length > LetrasDaSaida ? texto[..LetrasDaSaida] : texto;
+            texto = ProgramaProtegido.Explicar(texto.Length > LetrasDaSaida ? texto[..LetrasDaSaida] : texto);
             return demorou ? new(false, $"{texto}\n{demorado}") : new(codigo == 0 && !texto.Contains("o programa fechou antes do fim do roteiro"), texto == "" ? $"saída {codigo}" : texto);
         }
         finally
@@ -916,7 +948,7 @@ public sealed partial class Projeto(Configuracao config)
     }
 
     // Só apaga dentro da pasta de testes do próprio aplicativo; o que ainda estiver preso sai da próxima vez
-    private static void ApagarTeste(string pasta)
+    internal static void ApagarTeste(string pasta)
     {
         // O WSL e o antivírus seguram a pasta por um instante depois que o programa sai
         for (int vez = 0; vez < 5 && Directory.Exists(pasta); vez++)
@@ -1004,19 +1036,20 @@ public sealed partial class Projeto(Configuracao config)
     {
         if (pasta.Comando == "" || !pasta.Conferir)
             return new(false, "a conferência está desligada");
-        if (pasta.Comando == ScriptsDoProjeto.Comando)
+        if (pasta.Comando is ScriptsDoProjeto.Comando or ProjetoUnity.Comando)
         {
             string temporaria = Path.Combine(Testes, "scripts-" + Guid.NewGuid().ToString("N"));
             try
             {
-                return await ScriptsDoProjeto.ConferirAsync(pasta.Caminho, Arquivos(new DirectoryInfo(pasta.Caminho)), temporaria, cancelado);
+                var arquivos = Arquivos(new DirectoryInfo(pasta.Caminho));
+                return pasta.Comando == ProjetoUnity.Comando ? await ProjetoUnity.ConferirAsync(pasta.Caminho, arquivos, temporaria, cancelado) : await ScriptsDoProjeto.ConferirAsync(pasta.Caminho, arquivos, temporaria, cancelado);
             }
             finally
             {
                 ApagarTeste(temporaria);
             }
         }
-        var (codigo, venceu, texto) = await RodarAsync(pasta.Caminho, pasta.Comando, PrazoDoComando, cancelado);
+        var (codigo, venceu, texto) = await RodarAsync(pasta.Caminho, Linguagens.ComOsNomes(pasta.Caminho, pasta.Comando), PrazoDoComando, cancelado);
         string trecho = "", pesquisa = "";
         if (codigo == 0 && SemPrograma(pasta.Caminho))
             return new(false, $"Compila, mas não gera um programa: o Main nunca roda. Ponha <OutputType>Exe</OutputType> no PropertyGroup de {Relativo(pasta.Caminho, ProjetoUnico(pasta.Caminho)!)} (WinExe se ele só abre janelas).");

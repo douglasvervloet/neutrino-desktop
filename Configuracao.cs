@@ -116,6 +116,10 @@ public sealed class Configuracao
     public string PastaDoModelo => Modelo.Pasta.Replace("{pasta}", Pasta);
     public List<string> ModeloFaltando => Modelo.Arquivos.FindAll(a => !File.Exists(Path.Combine(PastaDoModelo, a)));
 
+    /// <summary>Sem o motor ou o modelo não há conversa. Um motor que a pessoa configurou por conta própria não se baixa daqui.</summary>
+    public bool FaltaPreparar => FaltaOMotor || ModeloFaltando.Count > 0;
+    public bool FaltaOMotor => Motor.Projeto != "" && !File.Exists(Preencher(Motor.Programa));
+
     /// <summary>O leitor de fotos, opcional. Só o nosso motor é aberto com ele.</summary>
     public string LeitorDeFotos => Path.Combine(PastaDoModelo, "inkling-2-mini-vision.safetensors");
     public bool LeFotos => Motor.Projeto == ProjetoDoMotor && File.Exists(LeitorDeFotos);

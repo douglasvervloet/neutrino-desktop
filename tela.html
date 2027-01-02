@@ -95,6 +95,26 @@
   .vazia .topo { position: absolute; top: 0; left: 0; right: 0; }
   .vazia .msgs { display: none; }
   .vazia .saudacao { display: block; }
+  .preparo { display: none; width: calc(100% - 48px); max-width: 480px; margin: 0 auto; }
+  .preparando .preparo { display: block; }
+  .preparando .saudacao, .preparando .pe .caixa { display: none; }
+  .preparo h1 { text-align: center; font: 400 30px/1.2 var(--serifa); margin: 0 0 22px; }
+  .preparo h1 svg { display: block; width: 52px; height: 52px; margin: 0 auto 14px; }
+  .preparo ul { list-style: none; margin: 0; padding: 4px 16px; background: var(--caixa); border: 1px solid var(--borda); border-radius: 14px; }
+  .preparo li { display: grid; grid-template-columns: 22px 1fr auto; gap: 4px 10px; align-items: center; min-height: 46px; padding: 8px 0; }
+  .preparo li + li { border-top: 1px solid var(--borda); }
+  .preparo li svg { width: 18px; height: 18px; color: var(--apagado); }
+  .preparo li.pronto svg { color: var(--escreve); }
+  .preparo li small { color: var(--apagado); font-variant-numeric: tabular-nums; }
+  .preparo li label { display: contents; cursor: pointer; }
+  .preparo li input { margin: 0; width: 16px; height: 16px; accent-color: var(--marca); }
+  .preparo progress { grid-column: 2 / 4; width: 100%; height: 6px; accent-color: var(--marca); }
+  .preparo .linha { min-height: 20px; margin: 10px 2px 0; font-size: 12.5px; color: var(--apagado); display: flex; gap: 10px; align-items: center; justify-content: space-between; }
+  .preparo .linha button { flex: none; text-decoration: underline; color: inherit; }
+  .preparo .aviso { min-height: 36px; margin: 10px 2px; font-size: 13px; color: var(--erro); text-align: center; }
+  .preparo .grande { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 44px; border-radius: 12px; background: var(--marca); color: var(--na-marca); font-weight: 600; }
+  .preparo .grande.parar { background: none; color: var(--texto); border: 1px solid var(--borda); }
+  .preparo .grande svg { width: 18px; height: 18px; }
 
   .msg { margin-bottom: 20px; overflow-wrap: anywhere; }
   .msg.user { display: flex; flex-direction: column; align-items: flex-end; }
@@ -229,20 +249,42 @@
   dialog button { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border: 1px solid var(--borda); border-radius: 8px; }
   dialog button:hover { background: var(--realce); }
 
-  #ajustes { width: min(520px, 92vw); }
+  #ajustes { width: min(720px, 94vw); }
+  /* As abas ficam uma em cima da outra, todas com a altura da maior: trocar de aba não mexe na janela, e nada rola */
+  #ajustes form { display: grid; grid-template-columns: minmax(0, 1fr); }
   #ajustes nav { display: flex; flex-wrap: wrap; gap: 2px; margin-bottom: 10px; border-bottom: 1px solid var(--borda); }
   #ajustes nav button { height: 34px; border: 0; border-bottom: 2px solid transparent; border-radius: 8px 8px 0 0; color: var(--apagado); }
   #ajustes nav [aria-selected=true] { border-color: var(--marca); color: var(--texto); }
-  #ajustes section { height: min(300px, 100vh - 210px); overflow-y: auto; margin-right: -10px; padding-right: 10px; }
+  #ajustes section, #motores { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr)); column-gap: 32px; align-content: start; }
+  #ajustes section { grid-area: 3 / 1; }
+  #ajustes section[hidden] { display: grid !important; visibility: hidden; }
+  #ajustes form > div { grid-row: 4; }
   #ajustes section button { min-width: 110px; justify-content: center; }
   #ajustes label { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 36px; }
   #ajustes select { width: 110px; height: 32px; padding: 0 8px; border: 1px solid var(--borda); border-radius: 8px; background: var(--fundo); color: var(--texto); font: inherit; }
   #ajustes input:is([type=checkbox], [type=radio]) { width: 17px; height: 17px; flex: none; accent-color: var(--marca); }
-  #motores, #motorBaixar { display: block; margin: 0; }
-  #motores label { padding: 7px 0; }
-  #motores small { display: block; color: var(--apagado); font-size: 12.5px; }
-  #ajustes input:not([type=checkbox], [type=radio]) { width: 220px; height: 32px; padding: 0 9px; border: 1px solid var(--borda); border-radius: 8px; background: var(--fundo); color: var(--texto); font: inherit; }
+  #motores { grid-column: 1 / -1; margin: 0; }
+  #motorBaixar { display: contents; }
+  #motores label, #motorBaixar label { padding: 7px 0; }
+  #motorBaixar label > span:first-child { min-width: 0; }
+  #motorBaixar .pronto { display: flex; align-items: center; gap: 6px; color: var(--escreve); white-space: nowrap; }
+  #motorBaixar .pronto svg { width: 16px; height: 16px; }
+  #motores small, #motorBaixar small { display: block; color: var(--apagado); font-size: 12.5px; }
+  #ajustes input:not([type=checkbox], [type=radio]) { width: 220px; min-width: 0; height: 32px; padding: 0 9px; border: 1px solid var(--borda); border-radius: 8px; background: var(--fundo); color: var(--texto); font: inherit; }
   #ajustes .corta { min-width: 0; color: var(--apagado); font-size: 12.5px; }
+  @media (max-height: 560px) {
+    #ajustes { padding: 12px 18px; }
+    #ajustes label { min-height: 32px; }
+    #motores label, #motorBaixar label { padding: 3px 0; }
+    #ajustes nav { margin-bottom: 4px; }
+    #ajustes form > div { margin-top: 4px; }
+  }
+  @media (max-width: 560px) and (max-height: 700px) {
+    #motores small, #motorBaixar label:not(.agora) small { display: none; }
+    #motorBaixar .agora > span:first-child { display: flex; align-items: baseline; gap: 10px; }
+    #ajustes label, #motores label, #motorBaixar label { min-height: 30px; padding: 0; }
+    #ajustes :is(select, section button, input) { max-height: 28px; }
+  }
   dialog.larga { width: min(760px, 94vw); }
   #envio label { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 36px; }
   #envio input[type=checkbox] { width: 17px; height: 17px; accent-color: var(--marca); }
@@ -313,6 +355,7 @@
     </header>
     <div class="msgs" id="msgs"><div class="coluna" id="coluna"></div></div>
     <h1 class="saudacao" id="saudacao"></h1>
+    <section class="preparo" id="preparo" aria-label="Preparar o DevJR"></section>
     <footer class="pe coluna">
       <button class="so descer" id="btnDescer" title="Ir ao fim" aria-label="Ir ao fim" data-i="baixo"></button>
       <div class="caixa">
@@ -328,7 +371,7 @@
         <div class="arquivos" id="anexos"></div>
         <textarea id="input" rows="1" placeholder="Como posso ajudar?" aria-label="Mensagem"></textarea>
         <div class="botoes">
-          <button class="so" id="btnAnexar" title="Anexar arquivo, PDF ou foto" aria-label="Anexar arquivo" data-i="clipe"></button>
+          <button class="so" id="btnAnexar" title="Anexar arquivo, PDF, Office ou foto" aria-label="Anexar arquivo" data-i="clipe"></button>
           <button class="so" id="btnPasta" title="Programar numa pasta" aria-label="Programar numa pasta" aria-haspopup="menu" data-i="pasta"></button>
           <button class="so" id="btnInternet" title="Pesquisar na internet" aria-label="Pesquisar na internet" aria-pressed="false" data-i="globo"></button>
           <button class="so uso" id="uso" aria-label="Uso da conversa" aria-haspopup="menu"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="8"/><circle class="parte" cx="10" cy="10" r="8" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100"/></svg></button>
@@ -697,6 +740,7 @@ const irAoFim = () => { $('msgs').scrollTop = $('msgs').scrollHeight; };
 function mostrarConversa() {
   const c = L.atual;
   $('app').classList.toggle('vazia', !c);
+  $('app').classList.toggle('preparando', !c && !!P.relogio);
   $('titulo').textContent = c ? c.titulo : '';
   document.title = c ? c.titulo + ' - DevJR' : 'DevJR';
   $('coluna').replaceChildren(...(c ? c.mensagens.map(criarMensagem) : []));
@@ -870,15 +914,15 @@ const letras = m => m.content.length + (m.attachments || []).reduce((s, a) => s 
 const limite = () => L.contexto * 1.8;       // letras na conversa inteira: o que cabe na memória do modelo
 const tamanho = n => n < 1024 ? n + ' B' : n < 1048576 ? (n / 1024).toFixed(1).replace('.', ',') + ' KB' : (n / 1048576).toFixed(1).replace('.', ',') + ' MB';
 
-// O texto do PDF, até onde couber no que sobra da conversa
-async function lerPdf(f) {
+// O texto do PDF ou do documento do Office, até onde couber no que sobra da conversa
+async function lerDocumento(f) {
   if (f.size > 60 * 1048576) throw new Error('grande demais.');
   const sobra = Math.floor(limite() * CHEIA - ocupadas());
-  const r = await fetch('/api/pdf?letras=' + Math.max(0, sobra), { method: 'POST', body: f });
-  if (!r.ok) throw new Error('o PDF não abriu.');
+  const r = await fetch(`/api/documento?nome=${encodeURIComponent(f.name)}&letras=${Math.max(0, sobra)}`, { method: 'POST', body: f });
+  if (!r.ok) throw new Error('o documento não abriu (pode estar estragado).');
   const { ok, texto } = await r.json();
   if (!ok) throw new Error(texto);
-  const parte = texto.match(/\(só as (páginas 1 a \d+ de \d+): o resto não coube\)$/);
+  const parte = texto.match(/\(só as (páginas 1 a \d+ de \d+): o resto não coube\)$/) || texto.match(/\((só o começo): o resto não coube\)$/);
   return { name: f.name, size: tamanho(f.size) + (parte ? ' · ' + parte[1] : ''), content: texto };
 }
 
@@ -886,7 +930,7 @@ async function lerTexto(f) {
   if (f.size > limite() * 4) throw new Error('grande demais.');
   let texto;
   try { texto = new TextDecoder('utf-8', { fatal: true }).decode(await f.arrayBuffer()); } catch (e) { texto = '\0'; }
-  if (texto.includes('\0')) throw new Error('só fotos, PDF e arquivos de texto.');
+  if (texto.includes('\0')) throw new Error('só fotos, PDF, documentos do Office e arquivos de texto.');
   return { name: f.name, size: tamanho(f.size), content: texto };
 }
 
@@ -911,7 +955,7 @@ async function anexar(arquivos) {
   for (const f of arquivos) {
     let anexo;
     try { anexo = f.type.startsWith('image/') && f.type !== 'image/svg+xml' ? await lerFoto(f)
-      : f.type === 'application/pdf' || /\.pdf$/i.test(f.name) ? await lerPdf(f) : await lerTexto(f); }
+      : f.type === 'application/pdf' || /\.(pdf|(doc|xls|ppt)[xm]?)$/i.test(f.name) ? await lerDocumento(f) : await lerTexto(f); }
     catch (e) { recado(`${f.name}: ${e.message}`, true); continue; }
     if (ocupadas() + doAnexo(anexo) > limite()) { recado(`${f.name}: não cabe na conversa.`, true); continue; }
     L.anexos.push(anexo);
@@ -1248,7 +1292,7 @@ const CHAMAR_API = ferramenta('chamar_api', 'Liga uma cópia do servidor do proj
 const O_QUE_CHAMAR = 'criar, ler de volta, listar, mudar e eliminar; um dado errado, que deve dar 400; e um id que não existe, que deve dar 404';
 const PEDIR_API = `O código compila e o servidor liga. Falta provar que funciona: use chamar_api com uma sequência que cubra o que a API já tem: ${O_QUE_CHAMAR}. Tire os status e os valores do pedido da pessoa, não do código. Se sair diferente, veja quem errou e conserte o projeto quando o erro for dele. Depois diga em poucas linhas o que mudou.`;
 const COMPLETAR_API = `O código compila e o servidor liga. O que você chamou cobre tudo isto: ${O_QUE_CHAMAR}? Se falta algo que a API tem, use chamar_api. Depois diga em poucas linhas o que mudou.`;
-const VER_GUIA = ferramenta('ver_guia', 'Mostra um guia curto com a sintaxe e os enganos comuns. Use uma vez antes de escrever nessa tecnologia', { nome: TEXTO('sqlserver, oracle, postgresql, powershell, bash, bat, aspnet (API em C#), asp (o antigo, em VBScript), vbnet ou react') }, ['nome']);
+const VER_GUIA = ferramenta('ver_guia', 'Mostra um guia curto com a sintaxe e os enganos comuns. Use uma vez antes de escrever nessa tecnologia', { nome: TEXTO('sqlserver, oracle, postgresql, powershell, bash, bat, aspnet (API em C#), asp (o antigo, em VBScript), vbnet, fsharp, cpp (C e C++), unity ou react') }, ['nome']);
 const VER_COMANDO = ferramenta('ver_comando', 'Mostra a ajuda de um comando instalado neste computador (cmdlet do PowerShell, comando do cmd ou do Linux), sem executá-lo', { nome: TEXTO('só o nome, como Get-ChildItem, robocopy ou find'), filtro: TEXTO('só as partes que falam disto') }, ['nome']);
 const DE_SCRIPT = ['PowerShell', 'bash', 'bat', 'ASP clássico', 'SQL', 'Geral'];
 const MODELO_DE_TELA = ferramenta('modelo_de_tela', 'Mostra o código pronto de uma tela em Windows Forms que se arruma sozinha, sem posições fixas', { nome: TEXTO('menu (botões que abrem telas), cadastro (campos, quadro e botões) ou lista (filtro, tabela e detalhes)') }, ['nome']);
@@ -1817,6 +1861,12 @@ async function fazerEtapa(c, m, mensagens, instrucoes, sinal, tocar, desenhar, d
   desenhar();
 }
 
+// "Use A, não B" quando A está numa linha que o compilador recusou: o modelo confundiu uma tentativa com o conserto
+function mandaRepetirOErro(regra, erros) {
+  const recusadas = erros.split('\n').filter(l => /^\s+> /.test(l)).join('\n');
+  return [...regra.split(/[,;]?\s+(?:não|nunca|em vez|no lugar)\s/i)[0].matchAll(/`([^`]{4,})`/g)].some(([, codigo]) => new RegExp(`(?<!\\w)${codigo.replace(/\(\)$/, '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?!\\w)`).test(recusadas));
+}
+
 // O erro que já tem lição ganha peso; para o novo, o modelo escreve a regra que o teria evitado
 async function aprender(tipo, erros, consertos, m, sinal) {
   const { novos } = await mandar(`/api/licoes/${tipo}/aconteceu`, { conteudo: erros }, sinal);
@@ -1826,7 +1876,7 @@ async function aprender(tipo, erros, consertos, m, sinal) {
     + 'Se o erro foi só de digitação, de arquivo que ainda faltava ou não serve para outros projetos, escreva NENHUMA. Responda uma linha por erro, no formato "1: regra".\n\nErros:\n'
     + novos.map((n, i) => `${i + 1}: ${n.linha.slice(0, 500)}`).join('\n') + '\n\nO que foi mudado depois dos erros:\n' + consertos.slice(-12).join('\n\n').slice(-9000) }], null, sinal, (_, delta) => { texto += delta.content || ''; }, 'low');
   for (const [, n, regra] of texto.matchAll(/^\W*(\d)\W*[:.)]\s*(.+)$/gm)) {
-    if (!novos[n - 1] || /^\W*(NENHUMA|(sempre |antes [^,]*, )?(verifi|confirm|confer|consult|revis|certifi))/i.test(regra)) continue;
+    if (!novos[n - 1] || /^\W*(NENHUMA|(sempre |antes [^,]*, )?(verifi|confirm|confer|consult|revis|certifi))/i.test(regra) || mandaRepetirOErro(regra, erros)) continue;
     const r = await mandar(`/api/licoes/${tipo}/anotar`, { chave: novos[n - 1].chave, texto: regra }, sinal);
     if (r.ok) m.passos.push({ nome: 'aprender', oque: regra, ok: true, saida: '' });
   }
@@ -1995,7 +2045,7 @@ function mostrarPasta() {
   const ligada = !!comandoDe(pasta);
   $('btnConferir').innerHTML = `${icone(ligada ? 'sim' : 'nao')}<span class="corta${ligada || !pasta.comando ? '' : ' desligada'}">${esc(pasta.comando || 'Conferir')}</span>`;
   $('btnConferir').setAttribute('aria-pressed', ligada);
-  $('btnAbrir').hidden = !!pasta.comando && (!ligada || !/^(dotnet|npm|node|python3?) /.test(pasta.comando));
+  $('btnAbrir').hidden = !!pasta.comando && (!ligada || pasta.comando === 'conferir-unity');
   $('btnAbrir').innerHTML = `${icone(pasta.abrir ? 'sim' : 'nao')}<span class="corta${pasta.abrir ? '' : ' desligada'}">Abrir</span>`;
   $('btnAbrir').setAttribute('aria-pressed', !!pasta.abrir);
   $('nomeDaPasta').title = pasta.caminho;
@@ -2106,11 +2156,12 @@ async function lerEstado() {
     L.motivo = j.motivo || '';
     L.motor = j.motor;
     L.fotos = j.fotos;
-    if (!j.baixando !== !L.baixando && $('ajustes').open) lerMotores().catch(() => {});     // começou ou acabou com a aba Motor aberta
+    prepararSeFalta(j);
+    if ((j.baixando || L.baixando) && $('ajustes').open) lerMotores().catch(() => {});     // começou ou acabou com a aba Motor aberta
     L.baixando = j.baixando;
     if (j.reiniciar && !L.resposta && !L.pedidos.length && !mexido() && !L.reiniciando) { L.reiniciando = true; mandar('/api/reiniciar').catch(() => {}); }     // versão nova instalada: espera a resposta terminar
     if (j.contexto !== L.contexto) { L.contexto = j.contexto; mostrarUso(); }
-    if (j.erro_do_download && j.erro_do_download !== L.erroDoDownload) recado(j.erro_do_download, true);
+    if (j.erro_do_download && j.erro_do_download !== L.erroDoDownload && !P.relogio) recado(j.erro_do_download, true);
     L.erroDoDownload = j.erro_do_download;
     const gb = mb => (mb / 1024).toLocaleString(regiao(), { minimumFractionDigits: 1, maximumFractionDigits: 1 });
     $('memoria').textContent = j.baixando || j.motivo || j.placa || j.motor;
@@ -2134,16 +2185,110 @@ async function lerEstado() {
 
 $('btnMotor').onclick = () => abrirAjustes('Motor');
 
+// ---------- a primeira vez ----------
+
+// Sem motor ou modelo não há conversa: no lugar da caixa fica a lista do que baixar, com um botão só
+const P = { comFotos: false, medidas: [], relogio: 0 };
+function prepararSeFalta(estado) {
+  P.placa = { mb: estado.total_mb, nome: estado.placa };
+  const falta = estado.preparar || P.relogio && estado.baixando;      // se as fotos vêm por último, a lista espera por elas
+  $('app').classList.toggle('preparando', !!falta && !L.atual);
+  if (falta && !P.relogio) {
+    P.relogio = setInterval(mostrarPreparo, 1000);
+    mostrarPreparo();
+  } else if (!falta && P.relogio) {
+    clearInterval(P.relogio);
+    P.relogio = 0;
+    recado('Tudo pronto. Pode perguntar.');
+    $('input').focus();
+    fetch('/api/ligar', { method: 'POST' }).catch(() => {});      // a primeira resposta já sai mais depressa
+  }
+}
+
+// Só avisa: quem baixa é a pessoa
+function problemaDaPlaca({ mb, nome }) {
+  if (!mb) return 'Não achei uma placa NVIDIA. O Neutrino precisa de uma RTX 30 com 6 GB ou mais.';
+  if (/\bGTX\b|RTX 20|\bMX\d/i.test(nome || '')) return 'Esta placa não serve: o Neutrino precisa de uma RTX 30 ou mais nova.';
+  return mb < 5800 ? 'Esta placa tem pouca memória: o Neutrino precisa de 6 GB.' : '';
+}
+
+const emGb = b => b < 1e6 ? Math.round(b / 1e3) + ' KB' : b < 1e9 ? Math.round(b / 1e6) + ' MB' : (b / 1e9).toLocaleString(regiao(), { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' GB';
+
+// Pela média dos últimos 15 segundos
+function ritmo(p) {
+  if (P.medidas.length && (P.medidas[0].de !== p.agora + p.total || P.medidas.at(-1).baixado > p.baixado)) P.medidas = [];
+  P.medidas = P.medidas.filter(m => Date.now() - m.quando < 15000).concat({ de: p.agora + p.total, quando: Date.now(), baixado: p.baixado });
+  const porSegundo = (p.baixado - P.medidas[0].baixado) / ((Date.now() - P.medidas[0].quando) / 1000);
+  if (!(porSegundo > 0)) return '';
+  const minutos = Math.ceil((p.total - p.baixado) / porSegundo / 60);
+  return `${emGb(porSegundo)}/s · ${minutos < 2 ? 'menos de 2 min' : minutos < 90 ? minutos + ' min' : Math.round(minutos / 60) + ' h'}`;
+}
+
+async function mostrarPreparo() {
+  if (P.escolhendo) return;      // os botões voltariam com a escolha da pasta aberta
+  let p;
+  try { p = await (await fetch('/api/downloads')).json(); } catch (e) { return; }
+  const faltam = p.itens.filter(i => !i.pronto && (!i.opcional || P.comFotos || i.id === p.agora)), bytes = faltam.reduce((s, i) => s + i.bytes, 0);
+  const aviso = p.erro || (p.sem_internet ? 'Sem internet. Continua sozinho quando ela voltar.' : p.livre >= 0 && !p.agora && p.livre < bytes + 1e9 ? 'Falta espaço no disco. Escolha outra pasta.' : problemaDaPlaca(P.placa));
+  const item = i => {
+    const agora = i.id === p.agora;
+    const quanto = i.pronto ? 'Pronto' : agora && p.conferindo ? 'Conferindo' : agora && p.total ? `${emGb(p.baixado)} de ${emGb(p.total)}` : emGb(i.bytes);
+    const nome = i.opcional && !i.pronto && !p.agora ? `<label><input type="checkbox" id="preparoFotos"${P.comFotos ? ' checked' : ''}><span>${esc(i.nome)}</span></label>` : `${icone(i.pronto ? 'sim' : agora ? 'baixar' : 'relogio')}<span>${esc(i.nome)}</span>`;
+    return `<li class="${i.pronto ? 'pronto' : ''}">${nome}<small>${quanto}</small>${agora ? `<progress max="${p.total || 1}" ${p.conferindo || !p.total ? '' : `value="${p.baixado}"`} aria-label="${esc(i.nome)}"></progress>` : ''}</li>`;
+  };
+  const html = `<h1>${MARCA}<span>Vamos preparar o DevJR</span></h1><ul>${p.itens.filter(i => !p.agora || !i.opcional || i.pronto || P.comFotos || i.id === p.agora).map(item).join('')}</ul>
+    <div class="linha">${p.agora ? `<span>${p.conferindo || p.sem_internet ? '' : ritmo(p)}</span>` : `<span class="corta" title="${esc(p.pasta)}" translate="no">${esc(p.pasta)}</span><button id="preparoPasta" title="Se você já tem o modelo, escolha a pasta dele">Mudar a pasta</button>`}</div>
+    <div class="aviso" role="status">${esc(aviso)}</div>
+    <button class="grande${p.agora ? ' parar' : ''}" id="preparoBotao">${p.agora ? `${icone('nao')}<span>Parar</span>` : `${icone('baixar')}<span>${p.erro ? 'Continuar' : 'Baixar tudo'}</span><span translate="no">(${emGb(bytes)})</span>`}</button>`;
+  if (html !== P.html) {      // sem isto, o foco do teclado se perderia a cada segundo
+    const foco = document.activeElement?.id;
+    $('preparo').innerHTML = P.html = html;
+    if (foco?.startsWith('preparo')) $(foco)?.focus();
+  }
+}
+$('preparo').onclick = async e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  b.disabled = true;
+  P.html = '';
+  if (b.id === 'preparoPasta') {
+    P.escolhendo = true;
+    await mudarPastaDoModelo();
+    P.escolhendo = false;
+  }
+  else await pedirDownload(b.classList.contains('parar') ? 'cancelar' : P.comFotos ? 'tudo-com-fotos' : 'tudo');
+  mostrarPreparo();
+};
+$('preparo').onchange = e => { P.comFotos = e.target.checked; mostrarPreparo(); };
+
 async function lerMotores() {
   const [j, d] = await Promise.all(['motores', 'downloads'].map(async x => (await fetch('/api/' + x)).json()));
-  $('motores').innerHTML = j.lista.map(m => `<label><span><span>${esc(m.nome)}</span><small>${esc(m.descricao)}</small></span><input type="radio" name="motor" value="${esc(m.nome)}"${m.nome === j.escolhido ? ' checked' : ''}></label>`).join('');
-  $('motorBaixar').innerHTML = (d.andamento ? [{ id: 'cancelar', nome: 'Cancelar o download' }] : d.opcoes).map(o => {
-    const atualiza = o.nome.startsWith('Atualizar'), cancela = o.id === 'cancelar';
-    return `<label>${esc(o.nome)}<button type="button" data-baixar="${o.id}">${icone(cancela ? 'nao' : 'baixar')}${cancela ? 'Cancelar' : atualiza ? 'Atualizar' : 'Baixar'}</button></label>`;
-  }).join('');
+  const html = j.lista.map(m => `<label><span><span>${esc(m.nome)}</span><small>${esc(m.descricao)}</small></span><input type="radio" name="motor" value="${esc(m.nome)}"${m.nome === j.escolhido ? ' checked' : ''}></label>`).join('');
+  if (html !== L.motores) $('motores').innerHTML = L.motores = html;
+  mostrarDownloads(d);
+}
+
+// Cada coisa que se baixa tem a linha dela, pronta ou não: dá para ver o que há, o que falta e quanto ocupa
+function mostrarDownloads(d) {
+  const linha = i => {
+    const agora = i.id === d.agora, acao = agora ? 'cancelar' : !i.pronto || i.atualiza ? i.id : '';
+    const quanto = agora && d.conferindo ? 'Conferindo' : agora && d.total ? `${emGb(d.baixado)} de ${emGb(d.total)}` : emGb(i.bytes);
+    const botao = agora ? ['nao', 'Cancelar'] : i.pronto ? ['baixar', 'Atualizar'] : ['baixar', 'Baixar'];
+    return `<label${agora ? ' class="agora"' : ''}><span><span>${esc(i.nome)}</span><small>${quanto}</small></span>${acao ? `<button type="button" data-baixar="${acao}"${d.agora && !agora ? ' disabled' : ''}>${icone(botao[0])}${botao[1]}</button>` : `<span class="pronto">${icone('sim')}<span>Pronto</span></span>`}</label>`;
+  };
+  const html = d.itens.map(linha).join('') + `<label><span><span>Pasta do modelo</span><small class="corta" title="${esc(d.pasta)}" translate="no">${esc(d.pasta)}</small></span><button type="button" id="btnPastaDoModelo" title="Se você já tem o modelo, escolha a pasta dele"${d.agora ? ' disabled' : ''}>${icone('pasta')}Mudar</button></label>`;
+  if (html !== L.downloads || !$('motorBaixar').firstChild) $('motorBaixar').innerHTML = L.downloads = html;
+}
+async function mudarPastaDoModelo() {
+  try {
+    const r = await mandar('/api/downloads/pasta');
+    if (!r.ok) recado(r.motivo, true);
+  } catch (e) { recado(e.message, true); }
+  lerEstado();
 }
 $('motores').onchange = async e => {
   for (const x of $('motores').querySelectorAll('input')) x.disabled = true;      // desligar o motor de antes demora
+  L.motores = '';
   await trocarMotor(e.target.value);
   try {
     await lerMotores();
@@ -2152,7 +2297,8 @@ $('motores').onchange = async e => {
 };
 $('motorBaixar').onclick = async e => {
   const b = e.target.closest('[data-baixar]');
-  if (b) { b.disabled = true; await pedirDownload(b.dataset.baixar); await lerMotores().catch(() => { b.disabled = false; }); }
+  if (e.target.closest('#btnPastaDoModelo')) { e.target.closest('button').disabled = true; L.downloads = ''; await mudarPastaDoModelo(); await lerMotores().catch(() => {}); }
+  if (b) { b.disabled = true; L.downloads = ''; await pedirDownload(b.dataset.baixar); await lerMotores().catch(() => { b.disabled = false; }); }
 };
 $('btnDiagnostico').onclick = copiarDiagnostico;
 
@@ -2390,7 +2536,7 @@ for (const [grupo, itens] of Object.entries(RECURSOS)) {
   else $('ajustes').querySelector('section:last-of-type').insertAdjacentHTML('afterend', `<section data-aba="${grupo}" role="tabpanel" aria-label="${grupo}">${linhas}</section>`);
 }
 function irParaAba(nome) {
-  for (const s of $('ajustes').querySelectorAll('section')) s.hidden = s.dataset.aba !== nome;
+  for (const s of $('ajustes').querySelectorAll('section')) s.hidden = s.inert = s.dataset.aba !== nome;
   for (const b of $('ajustes').querySelectorAll('[data-ir]')) { b.setAttribute('aria-selected', b.dataset.ir === nome); b.tabIndex = b.dataset.ir === nome ? 0 : -1; }
 }
 irParaAba('Geral');

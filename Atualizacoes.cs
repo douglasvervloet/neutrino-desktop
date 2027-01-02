@@ -56,7 +56,7 @@ public sealed class Atualizacoes
         itens = Todos.Select(c =>
         {
             string? publicada = _guardado.Publicadas.GetValueOrDefault(c.Nome);
-            bool nova = Nova(c, publicada);
+            bool nova = Nova(c, publicada) && !(c.Projeto == _config.Motor.Projeto && _config.FaltaOMotor);      // o que nunca foi baixado não se atualiza
             // O que o próprio aplicativo sabe trocar; o resto só tem o link
             string baixar = c == Aplicativo && Baixador.TrocaOAplicativo ? "aplicativo" : c.Origem == "github-versoes" && c.Projeto == _config.Motor.Projeto ? "motor" : "";
             return new { nome = c.Nome, baixar, versao = publicada, link = Link(c), nova, vista = nova && _guardado.Vistas.GetValueOrDefault(c.Nome) == publicada, conferida = publicada != null };
