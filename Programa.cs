@@ -5,7 +5,7 @@ using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Themes.Fluent;
 using Avalonia.Threading;
 
-namespace JuniorN;
+namespace DevJR;
 
 public static class Programa
 {
@@ -19,7 +19,7 @@ public static class Programa
     {
         if (ModoSilencioso.Atender(argumentos) is { } terminou)
             return terminou;
-        if (OperatingSystem.IsWindows() && AreaEscondida.Abrir(argumentos) is { } codigo)
+        if (OperatingSystem.IsWindows() && (AreaEscondida.Abrir(argumentos) ?? AreaIsolada.Abrir(argumentos)) is { } codigo)
             return codigo;
         try
         {

@@ -2,13 +2,13 @@
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0</TargetFramework>
-    <AssemblyName>JuniorN</AssemblyName>
-    <RootNamespace>JuniorN</RootNamespace>
-    <Version>1.12.0</Version>
-    <Product>Junior N</Product>
-    <AssemblyTitle>Junior N</AssemblyTitle>
+    <AssemblyName>DevJR</AssemblyName>
+    <RootNamespace>DevJR</RootNamespace>
+    <Version>1.13.0</Version>
+    <Product>DevJR</Product>
+    <AssemblyTitle>DevJR</AssemblyTitle>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <ApplicationIcon>junior.ico</ApplicationIcon>
+    <ApplicationIcon>devjr.ico</ApplicationIcon>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
@@ -26,7 +26,7 @@
     <EmbeddedResource Include="modelos/UsarTelas.txt" LogicalName="UsarTelas.cs" />
     <EmbeddedResource Include="modelos/Guias.txt" LogicalName="Guias.txt" />
     <EmbeddedResource Include="modelos/ConferirScripts.ps1" LogicalName="ConferirScripts.ps1" />
-    <EmbeddedResource Include="junior.ico" LogicalName="junior.ico" />
+    <EmbeddedResource Include="devjr.ico" LogicalName="devjr.ico" />
   </ItemGroup>
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />

@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-namespace JuniorN;
+namespace DevJR;
 
 /// <summary>Em que linguagem o projeto está e o comando de costume para conferi-lo.</summary>
 public static class Linguagens

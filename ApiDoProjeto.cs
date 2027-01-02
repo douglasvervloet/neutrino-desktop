@@ -3,7 +3,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 
-namespace JuniorN;
+namespace DevJR;
 
 /// <summary>Um servidor sem página: liga uma cópia sem os dados da pessoa, faz os pedidos um depois do outro e confere as respostas.</summary>
 public static partial class ApiDoProjeto

@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
 
-namespace JuniorN;
+namespace DevJR;
 
 /// <summary>Entrega a tela, guarda as conversas e repassa os pedidos ao motor. Só atende este computador.</summary>
 public sealed partial class Servidor(Configuracao config, Motor motor, Atualizacoes atualizacoes, Baixador baixador, Projeto projeto, Internet internet)
@@ -93,7 +93,7 @@ public sealed partial class Servidor(Configuracao config, Motor motor, Atualizac
             await motor.DesligarAsync();
             return Resposta("");
         });
-        app.MapGet("/api/motores", () => new { pessoa = config.Pessoa, escolhido = config.Motor.Nome, nomes = config.Motores.Select(m => m.Nome) });
+        app.MapGet("/api/motores", () => new { pessoa = config.Pessoa, escolhido = config.Motor.Nome, lista = config.Motores.Select(m => new { nome = m.Nome, descricao = config.DescricaoDe(m) }) });
         app.MapPost("/api/motores/{nome}", EscolherMotorAsync);
 
         app.MapGet("/api/diagnostico", async () => new { texto = await motor.DiagnosticoAsync() });
@@ -359,7 +359,7 @@ public sealed partial class Servidor(Configuracao config, Motor motor, Atualizac
     {
         if (!motor.Pronto)
         {
-            await Resposta("O Junior está desligado", 503).ExecuteAsync(contexto);
+            await Resposta("O DevJR está desligado", 503).ExecuteAsync(contexto);
             return;
         }
         var cancelado = contexto.RequestAborted;   // a pessoa clicou em Parar: o motor para de escrever

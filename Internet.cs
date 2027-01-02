@@ -5,7 +5,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 
-namespace JuniorN;
+namespace DevJR;
 
 /// <summary>A pesquisa na internet, só quando a pessoa a liga na conversa: procura pelo DuckDuckGo e lê páginas públicas como texto.</summary>
 public sealed partial class Internet
@@ -25,7 +25,7 @@ public sealed partial class Internet
     })
     { Timeout = TimeSpan.FromSeconds(20) };
 
-    public Internet() => _http.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (compatible; junior-n)");
+    public Internet() => _http.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (compatible; devjr)");
 
     [GeneratedRegex("<a[^>]*class=\"result__a\"[^>]*href=\"([^\"]+)\"[^>]*>(.*?)</a>(.*?)(?=<a[^>]*class=\"result__a\"|$)", RegexOptions.Singleline)]
     private static partial Regex Achado();

@@ -1,13 +1,13 @@
 using System.Diagnostics;
 using System.Text;
 
-namespace JuniorN;
+namespace DevJR;
 
 /// <summary>O que a pessoa faz na pasta pelo aplicativo: editar um arquivo, escrever as regras e gravar o trabalho no Git.</summary>
 public sealed partial class Projeto
 {
     private const int LetrasDasRegras = 6000, MaiorNoEditor = 400 * 1024;
-    private static readonly string[] ArquivosDeRegras = ["JUNIOR.md", "NEUTRINO.md", "AGENTS.md"];
+    private static readonly string[] ArquivosDeRegras = ["DEVJR.md", "JUNIOR.md", "NEUTRINO.md", "AGENTS.md"];
     private static readonly TimeSpan PrazoDoGit = TimeSpan.FromSeconds(30);
 
     private static ResultadoDaAcao ListaDeArquivos(string raiz) =>

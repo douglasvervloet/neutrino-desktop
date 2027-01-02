@@ -9,7 +9,7 @@ using Avalonia.Platform.Storage;
 using Avalonia.Styling;
 using Avalonia.Threading;
 
-namespace JuniorN;
+namespace DevJR;
 
 /// <summary>A janela: só a tela, num navegador embutido. Fechar a janela desliga o modelo.</summary>
 public sealed class Janela : Window
@@ -22,13 +22,13 @@ public sealed class Janela : Window
 
     public Janela()
     {
-        Title = "Junior N";
+        Title = "DevJR";
         Width = 1200;
         Height = 760;
         MinWidth = 420;
         MinHeight = 480;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
-        using (var icone = typeof(Janela).Assembly.GetManifestResourceStream("junior.ico")!)
+        using (var icone = typeof(Janela).Assembly.GetManifestResourceStream("devjr.ico")!)
             Icon = new WindowIcon(icone);
         UsarTema(ActualThemeVariant == ThemeVariant.Light ? "claro" : "escuro");
         LerPosicao();
@@ -75,7 +75,7 @@ public sealed class Janela : Window
             else if (e is LinuxWpeWebViewEnvironmentRequestedEventArgs wpe)
                 (wpe.DataDirectory, wpe.CacheDirectory) = (dados, dados);
         };
-        // A janela nunca sai da tela do Junior; os links abrem no navegador da pessoa
+        // A janela nunca sai da tela do DevJR; os links abrem no navegador da pessoa
         navegador.NavigationStarted += (_, e) => e.Cancel = e.Request is { Scheme: "http" or "https" } destino && destino.Authority != inicio.Authority;
         navegador.NewWindowRequested += (_, e) =>
         {

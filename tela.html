@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Junior N</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'><rect width='256' height='256' rx='56' fill='%2323475e'/><rect x='30' y='42' width='196' height='172' rx='48' fill='%23f4f0e6'/><circle cx='202' cy='54' r='34' fill='%2323475e'/><circle cx='202' cy='54' r='21' fill='%23f5b83d'/><path d='M94.9 80.9L70.9 104.9A10 10 0 0 0 70.9 119.1L94.9 143.1A10 10 0 0 0 109.1 128.9L92.1 112L109.1 95.1A10 10 0 0 0 94.9 80.9Z' fill='%2323475e'/><path d='M161.1 80.9L185.1 104.9A10 10 0 0 1 185.1 119.1L161.1 143.1A10 10 0 0 1 146.9 128.9L163.9 112L146.9 95.1A10 10 0 0 1 161.1 80.9Z' fill='%2323475e'/><path d='M104 164A34 34 0 0 0 152 164A9 9 0 0 1 164.8 176.8A52 52 0 0 1 91.2 176.8A9 9 0 0 1 104 164Z' fill='%2323475e'/></svg>">
+<title>DevJR</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'><rect width='256' height='256' rx='56' fill='%233a2f52'/><rect x='8' y='8' width='240' height='240' rx='48' fill='%230e0b14'/><path d='M98 68V162A24 24 0 0 1 50 162' fill='none' stroke='%23f5f3ff' stroke-width='22' stroke-linecap='round' stroke-linejoin='round'/><path d='M142 186V68H174A30 30 0 0 1 174 128H142M172 128L204 186' fill='none' stroke='%23c084fc' stroke-width='22' stroke-linecap='round' stroke-linejoin='round'/></svg>">
 <style>
   :root {
     --fundo: #faf9f5; --lateral: #f3f1e9; --caixa: #ffffff; --balao: #ece9df; --realce: #e6e2d6;
@@ -229,16 +229,19 @@
   dialog button { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border: 1px solid var(--borda); border-radius: 8px; }
   dialog button:hover { background: var(--realce); }
 
-  #ajustes { width: min(440px, 92vw); }
-  #ajustes nav { display: flex; gap: 2px; margin-bottom: 10px; border-bottom: 1px solid var(--borda); }
+  #ajustes { width: min(520px, 92vw); }
+  #ajustes nav { display: flex; flex-wrap: wrap; gap: 2px; margin-bottom: 10px; border-bottom: 1px solid var(--borda); }
   #ajustes nav button { height: 34px; border: 0; border-bottom: 2px solid transparent; border-radius: 8px 8px 0 0; color: var(--apagado); }
   #ajustes nav [aria-selected=true] { border-color: var(--marca); color: var(--texto); }
   #ajustes section { height: min(300px, 100vh - 210px); overflow-y: auto; margin-right: -10px; padding-right: 10px; }
   #ajustes section button { min-width: 110px; justify-content: center; }
   #ajustes label { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 36px; }
   #ajustes select { width: 110px; height: 32px; padding: 0 8px; border: 1px solid var(--borda); border-radius: 8px; background: var(--fundo); color: var(--texto); font: inherit; }
-  #ajustes input[type=checkbox] { width: 17px; height: 17px; accent-color: var(--marca); }
-  #ajustes input:not([type=checkbox]) { width: 220px; height: 32px; padding: 0 9px; border: 1px solid var(--borda); border-radius: 8px; background: var(--fundo); color: var(--texto); font: inherit; }
+  #ajustes input:is([type=checkbox], [type=radio]) { width: 17px; height: 17px; flex: none; accent-color: var(--marca); }
+  #motores, #motorBaixar { display: block; margin: 0; }
+  #motores label { padding: 7px 0; }
+  #motores small { display: block; color: var(--apagado); font-size: 12.5px; }
+  #ajustes input:not([type=checkbox], [type=radio]) { width: 220px; height: 32px; padding: 0 9px; border: 1px solid var(--borda); border-radius: 8px; background: var(--fundo); color: var(--texto); font: inherit; }
   #ajustes .corta { min-width: 0; color: var(--apagado); font-size: 12.5px; }
   dialog.larga { width: min(760px, 94vw); }
   #envio label { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 36px; }
@@ -280,7 +283,7 @@
 <body>
 <div class="app vazia" id="app">
   <aside class="lateral">
-    <div class="cabeca"><span class="marca" translate="no">Junior N</span><button class="so" id="btnRecolher" title="Recolher" aria-label="Recolher a barra lateral" data-i="lateral"></button></div>
+    <div class="cabeca"><span class="marca" translate="no">DevJR</span><button class="so" id="btnRecolher" title="Recolher" aria-label="Recolher a barra lateral" data-i="lateral"></button></div>
     <button class="acao" id="btnNova" title="Ctrl+Shift+O" data-i="mais"><span>Nova conversa</span></button>
     <label class="busca" data-i="lupa"><input id="busca" placeholder="Buscar" aria-label="Buscar conversas" title="Ctrl+K"></label>
     <nav class="lista" id="lista" aria-label="Conversas"></nav>
@@ -295,8 +298,8 @@
     </div>
     <div class="rodape">
       <span class="ponto" id="ponto"></span>
-      <button class="situacao" id="btnMotor" title="Motor" aria-haspopup="menu"><span class="corta" id="estado">Desligado</span><small class="corta" id="memoria">&nbsp;</small></button>
-      <button class="so sino" id="btnNovidades" title="Atualizações" aria-label="Atualizações" aria-haspopup="menu" data-i="sino"></button>
+      <button class="situacao" id="btnMotor" title="Motor" aria-haspopup="dialog"><span class="corta" id="estado">Desligado</span><small class="corta" id="memoria">&nbsp;</small></button>
+      <button class="so sino" id="btnNovidades" title="Notificações" aria-label="Notificações" aria-haspopup="menu" data-i="sino"></button>
       <button class="so" id="btnInstrucoes" title="Instruções" aria-label="Instruções para toda conversa" data-i="lapis"></button>
       <button class="so" id="btnAjustes" title="Configurações (Ctrl+,)" aria-label="Configurações" data-i="ajustes"></button>
     </div>
@@ -358,7 +361,10 @@
   <label title="As cores claras ou escuras da janela">Tema<select id="ajusteTema"><option value="">Sistema</option><option value="claro">Claro</option><option value="escuro">Escuro</option></select></label>
   <label title="Aumenta ou diminui letras, botões e espaços. Também com Ctrl + e Ctrl −; Ctrl 0 volta a 100%">Tamanho da tela<select id="ajusteTamanho"></select></label>
   <label id="linhaMemoria" title="Velocidade: escreve mais rápido. Contexto: lembra conversas maiores. Automático: muda quando a conversa cresce">Memória da placa<select id="ajusteMemoria"><option value="">Automático</option><option value="velocidade">Velocidade</option><option value="contexto">Contexto</option></select></label>
-  <label title="A placa esquenta menos e escreve um pouco mais devagar. Vale para todos os programas, até você fechar o Junior N. O sistema pede permissão">Modo silencioso<input type="checkbox" id="ajusteSilencioso"></label></section>
+  <label title="A placa esquenta menos e escreve um pouco mais devagar. Vale para todos os programas, até você fechar o DevJR. O sistema pede permissão">Modo silencioso<input type="checkbox" id="ajusteSilencioso"></label></section>
+  <section data-aba="Motor" role="tabpanel" aria-label="Motor"><div id="motores" role="radiogroup" aria-label="Motor"></div>
+    <div id="motorBaixar"></div>
+    <label title="A placa, as versões e o que houve de errado, sem as suas conversas">Diagnóstico<button type="button" id="btnDiagnostico" data-i="copiar">Copiar</button></label></section>
   <section data-aba="IAs" role="tabpanel" aria-label="Outras IAs">
     <label title="Se o mesmo erro volta 3 vezes, mostra a pergunta e só envia com o seu sim">Pedir ajuda a<select id="iaQual"><option value="">Nenhuma</option></select></label>
     <label title="Programa: usa a conta do que já está instalado. Chave: usa a API sem instalar nada e é cobrada por uso">Ligação<select id="iaForma"><option value="">Programa</option><option value="chave">Chave</option></select></label>
@@ -434,6 +440,7 @@ const DESENHOS = {
   clipe: 'M19 11.5l-7.5 7.5a4.5 4.5 0 0 1-6.4-6.4l8-8a3 3 0 0 1 4.3 4.3l-8 8a1.5 1.5 0 0 1-2.2-2.2l7-7',
   enviar: 'M12 19V6M6 11.5L12 5.5l6 6', parar: 'M7 7h10v10H7z', baixo: 'M12 5v13M6 12.5l6 6 6-6', seta: 'M6 9l6 6 6-6',
   ajustes: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 4.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM9 14.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z',
+  placa: 'M7 7h10v10H7zM9.5 7V4M14.5 7V4M9.5 20v-3M14.5 20v-3M7 9.5H4M7 14.5H4M20 9.5h-3M20 14.5h-3',
   faisca: 'M12 3l2 7 7 2-7 2-2 7-2-7-7-2 7-2z',
   compactar: 'M12 3v6M9 6l3 3 3-3M12 21v-6M9 18l3-3 3 3M4 12h16',
   copiar: 'M9 9h11v11H9zM5 15H4V4h11v1', sim: 'M5 12.5l4.5 4.5L19 7', nao: 'M6 6l12 12M18 6L6 18', refazer: 'M19 12a7 7 0 1 1-2-5l2 2M19 4v5h-5',
@@ -443,7 +450,7 @@ const DESENHOS = {
   lua: 'M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z'
 };
 const icone = nome => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${DESENHOS[nome]}"/></svg>`;
-const MARCA = '<svg viewBox="0 0 256 256" aria-hidden="true"><g stroke="none"><rect width="256" height="256" rx="56" fill="#23475e"/><rect x="30" y="42" width="196" height="172" rx="48" fill="#f4f0e6"/><circle cx="202" cy="54" r="34" fill="#23475e"/><circle cx="202" cy="54" r="21" fill="#f5b83d"/><path d="M94.9 80.9L70.9 104.9A10 10 0 0 0 70.9 119.1L94.9 143.1A10 10 0 0 0 109.1 128.9L92.1 112L109.1 95.1A10 10 0 0 0 94.9 80.9Z" fill="#23475e"/><path d="M161.1 80.9L185.1 104.9A10 10 0 0 1 185.1 119.1L161.1 143.1A10 10 0 0 1 146.9 128.9L163.9 112L146.9 95.1A10 10 0 0 1 161.1 80.9Z" fill="#23475e"/><path d="M104 164A34 34 0 0 0 152 164A9 9 0 0 1 164.8 176.8A52 52 0 0 1 91.2 176.8A9 9 0 0 1 104 164Z" fill="#23475e"/></g></svg>';
+const MARCA = '<svg viewBox="0 0 256 256" aria-hidden="true"><rect width="256" height="256" rx="56" fill="#3a2f52"/><rect x="8" y="8" width="240" height="240" rx="48" fill="#0e0b14"/><path d="M98 68V162A24 24 0 0 1 50 162" fill="none" stroke="#f5f3ff" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/><path d="M142 186V68H174A30 30 0 0 1 174 128H142M172 128L204 186" fill="none" stroke="#c084fc" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 document.querySelectorAll('[data-i]').forEach(e => e.insertAdjacentHTML('afterbegin', icone(e.dataset.i)));
 
 function recado(texto, erro) {
@@ -593,7 +600,7 @@ function atualizarResposta(m) {
   m.el.classList.toggle('escrevendo', agora);
   pensou.hidden = !agora && !m.reasoning;
   pensou.classList.toggle('agora', !m.content);
-  pensou.querySelector('span').textContent = agora && !m.content ? (L.resfriando ? 'Resfriando a placa…' : m.resumindo ? 'Resumindo a conversa…' : L.estado === 'pronto' ? 'Pensando…' : 'Ligando o Junior…')
+  pensou.querySelector('span').textContent = agora && !m.content ? (L.resfriando ? 'Resfriando a placa…' : m.resumindo ? 'Resumindo a conversa…' : L.estado === 'pronto' ? 'Pensando…' : 'Ligando o DevJR…')
     : m.pensou ? `Pensou por ${m.pensou} s` : 'Raciocínio';
   pensou.querySelector('.corpo').textContent = m.reasoning || '';
   m.el.querySelector('.md').innerHTML = markdown(m.content);
@@ -691,7 +698,7 @@ function mostrarConversa() {
   const c = L.atual;
   $('app').classList.toggle('vazia', !c);
   $('titulo').textContent = c ? c.titulo : '';
-  document.title = c ? c.titulo + ' - Junior N' : 'Junior N';
+  document.title = c ? c.titulo + ' - DevJR' : 'DevJR';
   $('coluna').replaceChildren(...(c ? c.mensagens.map(criarMensagem) : []));
   marcarResumo();
   mostrarEspera();
@@ -710,7 +717,7 @@ function saudar() {
 
 async function mandar(url, dados, sinal) {
   const r = await fetch(url, { method: 'POST', signal: sinal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(dados || {}) });
-  if (!r.ok) throw new Error('O Junior não respondeu.');
+  if (!r.ok) throw new Error('O DevJR não respondeu.');
   return r.json();
 }
 
@@ -779,7 +786,7 @@ function renomear(c) {
     if (gravar && novo && novo !== c.titulo) {
       c.titulo = novo;
       salvar(c);
-      if (c === L.atual) { $('titulo').textContent = novo; document.title = novo + ' - Junior N'; }
+      if (c === L.atual) { $('titulo').textContent = novo; document.title = novo + ' - DevJR'; }
     }
     renderLista();
   };
@@ -793,7 +800,7 @@ function renomear(c) {
 
 function exportar(c) {
   const partes = c.mensagens.filter(m => m.content || (m.attachments || []).length).map(m => m.role === 'user'
-    ? `## ${L.pessoa || t('Você')}\n\n${[m.content, ...(m.attachments || []).map(a => `*${t('Arquivo')}: ${a.name}*`)].filter(Boolean).join('\n\n')}` : `## Junior N\n\n${m.content}`);
+    ? `## ${L.pessoa || t('Você')}\n\n${[m.content, ...(m.attachments || []).map(a => `*${t('Arquivo')}: ${a.name}*`)].filter(Boolean).join('\n\n')}` : `## DevJR\n\n${m.content}`);
   mandar('/api/exportar', { nome: c.titulo, conteudo: `# ${c.titulo}\n\n${partes.join('\n\n')}\n` }).catch(() => recado('Não foi possível exportar.', true));
 }
 
@@ -886,7 +893,7 @@ async function lerTexto(f) {
 // A foto vai reduzida: cada quadrado de 40 pontos ocupa um token, e o motor reduz o que passa de 1024
 const LADO_DA_FOTO = 1280;
 async function lerFoto(f) {
-  if (!L.fotos) throw new Error('falta o leitor de fotos. Baixe no botão do motor.');
+  if (!L.fotos) throw new Error('falta o leitor de fotos. Baixe em Configurações, Motor.');
   let imagem;
   try { imagem = await createImageBitmap(f); } catch (e) { throw new Error('a foto não abriu.'); }
   const escala = Math.min(1, LADO_DA_FOTO / Math.max(imagem.width, imagem.height)), tela = document.createElement('canvas');
@@ -998,10 +1005,10 @@ async function esperarPronto(sinal) {
     sinal.throwIfAborted();
     if (L.estado === 'ocupado') throw new Error(L.motivo);
     if (L.estado === 'desligado') {
-      if (pediu) throw new Error('O Junior não ligou.');
+      if (pediu) throw new Error('O DevJR não ligou.');
       pediu = true;
       const j = await (await fetch('/api/ligar', { method: 'POST' })).json();
-      if (!j.ok) throw new Error(j.motivo || 'O Junior não ligou.');
+      if (!j.ok) throw new Error(j.motivo || 'O DevJR não ligou.');
     }
     await new Promise(r => setTimeout(r, 700));
     await lerEstado();
@@ -1230,12 +1237,13 @@ const VER_TIPO = ferramenta('ver_tipo', 'Mostra as propriedades, os métodos e o
 const CONFERIR = ferramenta('conferir', 'Roda o comando do projeto (compilar e testar) e devolve o erro, se houver', {}, []);
 // Só num projeto .NET com a opção Abrir, porque roda o código do projeto
 const TESTAR = ferramenta('testar', 'Roda um teste curto, escrito em C#, que usa as classes do projeto, numa pasta à parte, e devolve o que ele escreveu ou o erro', { codigo: TEXTO('instruções de nível superior (sem classe nem Main), com os using necessários; não abre telas nem usa Console.ReadLine; para arquivos e bancos use só o nome, como "teste.db", sem pasta') }, ['codigo']);
-const RODAR = ferramenta('rodar', 'Roda o programa de console do projeto como a pessoa rodaria, numa cópia, e devolve o que ele escreveu e o código de término', {
-  argumentos: { type: 'array', items: { type: 'string' }, description: 'os argumentos do programa, um por item; vazio para rodar sem nenhum' },
-  arquivos: { type: 'array', items: { type: 'object', properties: { nome: TEXTO('só o nome, sem pasta'), conteudo: TEXTO('o texto do arquivo') }, required: ['nome', 'conteudo'] }, description: 'os arquivos que o programa vai ler, criados antes de rodar' },
+const RODAR = ferramenta('rodar', 'Roda o programa de console ou o script do projeto como a pessoa rodaria, numa pasta de teste, e devolve o que ele escreveu, o código de término e os arquivos que criou ou apagou. Um script só enxerga a pasta de teste', {
+  argumentos: { type: 'array', items: { type: 'string' }, description: 'os argumentos do programa, um por item; vazio para rodar sem nenhum. Caminhos sempre a partir da pasta de teste, como logs. Com vários scripts, o primeiro é o nome do script' },
+  arquivos: { type: 'array', items: { type: 'object', properties: { nome: TEXTO('o nome, ou pasta/nome'), conteudo: TEXTO('o texto do arquivo'), dias: { type: 'integer', description: 'há quantos dias ele foi modificado, se a idade importa' } }, required: ['nome', 'conteudo'] }, description: 'os arquivos que o programa vai ler, criados antes de rodar' },
   entrada: TEXTO('o que a pessoa digitaria, uma resposta por linha, se o programa faz perguntas'),
   esperado: TEXTO('a saída inteira e exata que o pedido exige, calculada por você a partir do pedido, sem olhar o código'),
-  codigo: { type: 'integer', description: 'o código de término que o pedido exige' } }, ['argumentos']);
+  codigo: { type: 'integer', description: 'o código de término que o pedido exige' },
+  apagados: { type: 'array', items: { type: 'string' }, description: 'se o programa apaga arquivos: os que o pedido manda apagar neste caso; vazio quando nenhum pode sumir' } }, ['argumentos']);
 const CHAMAR_API = ferramenta('chamar_api', 'Liga uma cópia do servidor do projeto, com os dados vazios, faz os pedidos um depois do outro e confere cada resposta', { pedidos: { type: 'array', description: 'na ordem; os dados gravados por um valem para os seguintes, mas não para a próxima vez', items: { type: 'object', properties: { metodo: TEXTO('GET, POST, PUT, PATCH ou DELETE'), caminho: TEXTO('começa com /, como /clientes/1; {1.id} põe o campo id da resposta do 1º pedido, e vale também no corpo e nos cabeçalhos'), corpo: { type: 'object', description: 'o JSON enviado' }, cabecalhos: { type: 'array', items: { type: 'string' }, description: 'como "Authorization: Bearer {1.token}"' }, status: { type: 'integer', description: 'o status que o pedido exige' }, contem: { type: 'array', items: { type: 'string' }, description: 'textos que a resposta precisa ter' } }, required: ['metodo', 'caminho', 'status'] } } }, ['pedidos']);
 const O_QUE_CHAMAR = 'criar, ler de volta, listar, mudar e eliminar; um dado errado, que deve dar 400; e um id que não existe, que deve dar 404';
 const PEDIR_API = `O código compila e o servidor liga. Falta provar que funciona: use chamar_api com uma sequência que cubra o que a API já tem: ${O_QUE_CHAMAR}. Tire os status e os valores do pedido da pessoa, não do código. Se sair diferente, veja quem errou e conserte o projeto quando o erro for dele. Depois diga em poucas linhas o que mudou.`;
@@ -1261,15 +1269,16 @@ const COMPLETAR_TESTE = `O código compila e o programa abre. Seu teste cobre tu
 const PEDIR_TESTE = `O código compila e o programa abre. Falta provar que funciona: use testar com um código curto que faça o que a pessoa faria, chamando as classes do projeto: ${O_QUE_TESTAR}. Use um arquivo de dados novo e lance uma exceção quando o resultado não for o esperado. `
   + 'Se falhar, conserte o projeto, não o teste. Depois diga em poucas linhas o que mudou. Se nada no projeto pode ser testado sem telas, só responda.';
 const O_QUE_RODAR = 'um caso normal com várias linhas ou respostas, os valores no limite de cada regra, um dado errado e, se o pedido fala deles, sem argumentos e com um arquivo que não existe';
+const SEM_SOBRAS = ' Se criou arquivos no projeto só para experimentar, tire-os com apagar.';
 const PEDIR_RODAR = `O código compila. Falta provar que funciona: use rodar, uma vez para cada caso, com a saída esperada calculada a partir do pedido: ${O_QUE_RODAR}. `
-  + 'Se sair diferente, faça a conta de novo pelo pedido para saber quem errou; conserte o programa quando o erro for dele. Depois diga em poucas linhas o que mudou.';
-const COMPLETAR_RODAR = `O código compila. Você já rodou, com a saída esperada, tudo isto: ${O_QUE_RODAR}? Se falta algum, use rodar. Depois diga em poucas linhas o que mudou.`;
+  + 'Se sair diferente, faça a conta de novo pelo pedido para saber quem errou; conserte o programa quando o erro for dele.' + SEM_SOBRAS + ' Depois diga em poucas linhas o que mudou.';
+const COMPLETAR_RODAR = `O código compila. Você já rodou, com a saída esperada, tudo isto: ${O_QUE_RODAR}? Se falta algum, use rodar.${SEM_SOBRAS} Depois diga em poucas linhas o que mudou.`;
 const PEDE_PAGINA = /\b(site|html|css|web|navegador|landing|p[áa]ginas? (da|de|para) (web|internet))\b/i;
 const REGRA_DO_DECIMAL = 'Em notas, dinheiro e qualquer conta com casas decimais que a pessoa vai conferir, use decimal: double e float arredondam errado. ';
 // Nas declarações com nome de nota ou de dinheiro
 const COM_DOUBLE = /\b(?:double|float)(?:\[\]|\?)?\s+\w*(?:nota|pre[cç]o|valor|total|m[eé]dia|saldo|custo|desconto|sal[aá]rio|juro|price|amount|balance|grade)\w*/i;
-const doCaso = d => ({ argumentos: (Array.isArray(d.argumentos) ? d.argumentos : []).map(String), entrada: String(d.entrada ?? ''), arquivos: (Array.isArray(d.arquivos) ? d.arquivos : []).map(a => ({ nome: String(a?.nome ?? ''), conteudo: String(a?.conteudo ?? '') })),
-  ...(typeof d.esperado === 'string' && { esperado: d.esperado }), ...(Number.isInteger(d.codigo) && { codigo: d.codigo }) });
+const doCaso = d => ({ argumentos: (Array.isArray(d.argumentos) ? d.argumentos : []).map(String), entrada: String(d.entrada ?? ''), arquivos: (Array.isArray(d.arquivos) ? d.arquivos : []).map(a => ({ nome: String(a?.nome ?? ''), conteudo: String(a?.conteudo ?? ''), ...(Number.isInteger(a?.dias) && { dias: a.dias }) })),
+  ...(typeof d.esperado === 'string' && { esperado: d.esperado }), ...(Number.isInteger(d.codigo) && { codigo: d.codigo }), ...(Array.isArray(d.apagados) && { apagados: d.apagados.map(String) }) });
 const oCaso = caso => caso.argumentos.length ? 'o programa com ' + caso.argumentos.join(' ') : 'o programa sem argumentos';
 const REGRAS = (comando, tipo, tipoDeTela) => (tipo !== 'Geral' ? `O projeto é em ${tipo}. ` : '') + 'Você programa na pasta do projeto da pessoa usando as ferramentas. Para achar onde algo está, use buscar e leia só a parte que interessa, pela linha. Leia um trecho antes de mudá-lo. Para mudar parte de um arquivo use trocar; se o mesmo erro está em vários lugares, trocar_em_todos; '
   + 'para um arquivo novo use escrever. Mude só o que foi pedido. Grave o código com as ferramentas em vez de mostrá-lo na resposta. Ao terminar, diga em poucas linhas o que mudou. '
@@ -1644,7 +1653,7 @@ async function fazerEtapa(c, m, mensagens, instrucoes, sinal, tocar, desenhar, d
     casosCertos.delete(chave);
     if (r.ok) casosCertos.set(chave, caso);
     if (casosCertos.size > CASOS_GUARDADOS) casosCertos.delete(casosCertos.keys().next().value);
-    casoErrado = r.ok || /^(scripts não são executados|este projeto é um servidor|não achei um programa de console|o projeto usa um banco num servidor)/.test(r.texto) ? null : caso;      // rodar não serve aqui: não há caso a consertar
+    casoErrado = r.ok || /^(INCONCLUSIVO|scripts não são executados|este projeto é um servidor|não achei um programa de console|o projeto usa um banco num servidor)/.test(r.texto) ? null : caso;      // rodar não serve aqui: não há caso a consertar
     if (casosCertos.size === 1 && r.ok) casosDe = mudancasFeitas();
     return r;
   };
@@ -1687,6 +1696,7 @@ async function fazerEtapa(c, m, mensagens, instrucoes, sinal, tocar, desenhar, d
     return r.ok ? `\n\nDica de outra IA. É uma sugestão, não uma ordem: pode estar errada, então confira com as ferramentas.\n${r.texto}` : '';
   };
   const tentarDeNovo = async recado => {
+    parados = 0;
     if (!corrige) throw new Error('Terminou com erro. Veja o último passo.');
     const semLinhas = recado.replace(/\(\d+,\d+\)/g, '');      // uma linha a mais acima não faz dele outro erro
     vezesIgual = semLinhas === ultimoRecado ? vezesIgual + 1 : 1;
@@ -1880,9 +1890,12 @@ async function usarFerramentas(conversa, ferramentas, m, sinal, tocar, executar,
     if (m.tokens > L.contexto * CHEIA) await preparar(m.tokens, sinal);
     if (m.tokens > L.contexto * CHEIA) enxugar(conversa);
     if (basta()) {
+      const falta = await aoTerminar();      // com um teste ainda falhando, não está pronto
+      if (falta) { conversa.push({ role: 'user', content: 'Chega de testar coisas novas.\n\n' + falta }); continue; }
       conversa.push({ role: 'user', content: 'Chega de conferir. Diga em poucas linhas o que mudou e, se algum teste falhou, qual.' });
       m.content = m.reasoning = '';
-      await pedir(conversa, null, sinal, tocar);
+      const { repetiu, inteiro } = await pedir(conversa, null, sinal, tocar);
+      if (repetiu) m.content = (inteiro + '\n\n' + t('Parei aqui: o texto estava se repetindo.')).trim();
       return;
     }
   }
@@ -2105,7 +2118,7 @@ async function lerEstado() {
     if (L.resfriando) $('memoria').textContent = 'Volta aos 78 °C';
   } catch (e) {
     L.estado = 'fechado';
-    $('memoria').textContent = 'Abra o Junior de novo';
+    $('memoria').textContent = 'Abra o DevJR de novo';
   }
   $('memoria').title = $('memoria').textContent;
   const resfriando = L.resfriando && L.estado === 'pronto';
@@ -2118,12 +2131,22 @@ async function lerEstado() {
   atualizarEnviar();
 }
 
-$('btnMotor').onclick = async () => {
+$('btnMotor').onclick = () => abrirAjustes('Motor');
+
+async function lerMotores() {
   const [j, d] = await Promise.all(['motores', 'downloads'].map(async x => (await fetch('/api/' + x)).json()));
-  const baixar = d.andamento ? [{ nome: 'Cancelar o download', desenho: 'nao', fazer: () => pedirDownload('cancelar') }]
-    : d.opcoes.map(o => ({ nome: o.nome, desenho: 'baixar', fazer: () => pedirDownload(o.id) }));
-  menu($('btnMotor'), j.nomes.map(nome => ({ nome, desenho: nome === j.escolhido ? 'sim' : '', fazer: () => trocarMotor(nome, j.escolhido) })).concat(baixar, { nome: 'Copiar diagnóstico', desenho: 'copiar', fazer: copiarDiagnostico }));
+  $('motores').innerHTML = j.lista.map(m => `<label><span><span translate="no">${esc(t(m.nome))}</span><small>${esc(m.descricao)}</small></span><input type="radio" name="motor" value="${esc(m.nome)}"${m.nome === j.escolhido ? ' checked' : ''}></label>`).join('');
+  $('motorBaixar').innerHTML = (d.andamento ? [{ id: 'cancelar', nome: 'Cancelar o download' }] : d.opcoes).map(o => {
+    const atualiza = o.nome.startsWith('Atualizar'), cancela = o.id === 'cancelar';
+    return `<label>${esc(o.nome)}<button type="button" data-baixar="${o.id}">${icone(cancela ? 'nao' : 'baixar')}${cancela ? 'Cancelar' : atualiza ? 'Atualizar' : 'Baixar'}</button></label>`;
+  }).join('');
+}
+$('motores').onchange = async e => { await trocarMotor(e.target.value); await lerMotores(); };
+$('motorBaixar').onclick = async e => {
+  const b = e.target.closest('[data-baixar]');
+  if (b) { b.disabled = true; await pedirDownload(b.dataset.baixar); await lerMotores(); }
 };
+$('btnDiagnostico').onclick = copiarDiagnostico;
 
 // Uma lista guardada no aplicativo, editada como texto; recusada, volta com o que a pessoa escreveu
 async function mudarLista(endereco, titulo) {
@@ -2150,18 +2173,17 @@ async function pedirDownload(id) {
   try {
     const j = await (await fetch('/api/downloads/' + id, { method: 'POST' })).json();
     if (!j.ok) recado(j.motivo, true);
-  } catch (e) { recado('Sem conexão com o Junior.', true); }
+  } catch (e) { recado('Sem conexão com o DevJR.', true); }
   lerEstado();
 }
 
-async function trocarMotor(nome, atual) {
-  if (nome === atual) return;
+async function trocarMotor(nome) {
   if (L.resposta) return recado('Espere a resposta terminar.');
   recado('');
   try {
     const j = await (await fetch('/api/motores/' + encodeURIComponent(nome), { method: 'POST' })).json();
     if (!j.ok) recado(j.motivo, true);
-  } catch (e) { recado('Sem conexão com o Junior.', true); }
+  } catch (e) { recado('Sem conexão com o DevJR.', true); }
   lerEstado();
 }
 
@@ -2173,9 +2195,11 @@ async function verNovidades(acao) {
 }
 async function listarNovidades(acao) {
   const j = await verNovidades(acao);
-  menu($('btnNovidades'), j.itens.map(i => ({
-    nome: `${i.nome}: ${i.nova ? (i.baixar ? 'atualizar agora' : 'versão nova') : i.conferida ? 'em dia' : 'não conferido'}`, desenho: i.nova ? (i.baixar ? 'baixar' : 'link') : i.conferida ? 'sim' : '', fazer: () => i.nova && i.baixar ? pedirDownload(i.baixar) : window.open(i.link, '_blank', 'noopener')
-  })).concat({ nome: 'Verificar agora', desenho: 'refazer', fazer: () => listarNovidades('verificar') }));
+  const novas = j.itens.filter(i => i.nova), feitas = novas.map(i => ({
+    nome: `${i.nome}: versão nova`, desenho: i.baixar ? 'baixar' : 'link',
+    fazer: () => i.baixar === 'aplicativo' ? pedirDownload(i.baixar) : i.baixar ? abrirAjustes('Motor') : window.open(i.link, '_blank', 'noopener')
+  }));
+  menu($('btnNovidades'), (novas.length ? feitas : [{ nome: 'Nada novo', desenho: 'sim', fazer() {} }]).concat({ nome: 'Verificar agora', desenho: 'refazer', fazer: () => listarNovidades('verificar') }));
   verNovidades('vistas');
 }
 $('btnNovidades').onclick = () => listarNovidades();
@@ -2272,7 +2296,7 @@ function nova() {
 }
 
 // Cada escolha vale na hora
-async function abrirAjustes() {
+async function abrirAjustes(aba) {
   if (document.querySelector('dialog[open]')) return;
   try {
     const j = await (await fetch('/api/ajustes')).json();
@@ -2284,9 +2308,11 @@ async function abrirAjustes() {
     $('ajusteSilencioso').checked = (await (await fetch('/api/silencioso')).json()).ligado;
     $('ajusteMemoria').value = j.memoria || '';
     L.desligados = j.desligados;
-    for (const campo of $('ajustes').querySelectorAll('input[name]')) campo.checked = ligado(campo.name);
+    for (const campo of $('ajustes').querySelectorAll('input[type=checkbox][name]')) campo.checked = ligado(campo.name);
     await lerIas();
     $('iaTeste').textContent = '';
+    await lerMotores();
+    if (aba in ABAS) irParaAba(aba);
     $('ajustes').showModal();
   } catch (e) { recado(e.message, true); }
 }
@@ -2337,7 +2363,7 @@ $('btnIaTestar').onclick = async () => {
   } catch (e) { $('iaTeste').textContent = e.message; }
   $('btnIaTestar').disabled = false;
 };
-$('btnAjustes').onclick = abrirAjustes;
+$('btnAjustes').onclick = () => abrirAjustes();
 $('ajusteTema').onchange = e => { localStorage.setItem('tema', e.target.value); usarTema(); };
 $('ajusteIdioma').onchange = async e => {
   try { await mandar('/api/ajustes', { idioma: e.target.value }); mudarIdioma((await (await fetch('/api/ajustes')).json()).idiomaDaTela); } catch (x) { recado(x.message, true); }
@@ -2345,7 +2371,7 @@ $('ajusteIdioma').onchange = async e => {
 // O motor abre de novo na próxima pergunta
 $('ajusteMemoria').onchange = e => mandar('/api/ajustes', { memoria: e.target.value }).catch(x => recado(x.message, true));
 $('ajusteTamanho').onchange = () => mandar('/api/ajustes', { tamanho: +$('ajusteTamanho').value }).catch(e => recado(e.message, true));
-const ABAS = { Geral: 'ajustes', Internet: 'globo', Programar: 'pasta', IAs: 'faisca' };
+const ABAS = { Geral: 'ajustes', Motor: 'placa', Internet: 'globo', Programar: 'pasta', IAs: 'faisca' };
 $('ajustes').querySelector('nav').innerHTML = Object.entries(ABAS).map(([aba, desenho]) => `<button type="button" role="tab" data-ir="${aba}">${icone(desenho)}${aba}</button>`).join('');
 for (const [grupo, itens] of Object.entries(RECURSOS)) {
   const linhas = Object.entries(itens).map(([nome, [texto, dica]]) => `<label${dica ? ` title="${dica}"` : ''}>${texto}<input type="checkbox" name="${nome}"></label>`).join('')
@@ -2399,7 +2425,7 @@ async function mudarEnergia(acao) {
   try {
     const j = await (await fetch('/api/' + acao, { method: 'POST' })).json();
     if (!j.ok) recado(j.motivo, true);
-  } catch (e) { recado('Sem conexão com o Junior.', true); }
+  } catch (e) { recado('Sem conexão com o DevJR.', true); }
   lerEstado();
 }
 $('btnIniciar').onclick = () => mudarEnergia(L.resfriando ? 'continuar' : 'ligar');

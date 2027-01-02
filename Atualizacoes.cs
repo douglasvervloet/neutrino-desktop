@@ -1,16 +1,16 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
-namespace JuniorN;
+namespace DevJR;
 
 /// <summary>Vê se saiu versão nova dos componentes. Só avisa: não baixa nem instala nada, e não manda dado nenhum da pessoa.</summary>
 public sealed class Atualizacoes
 {
     private static readonly TimeSpan Intervalo = TimeSpan.FromHours(12);
-    public const string ProjetoDoAplicativo = "douglasvervloet/junior-n";
+    public const string ProjetoDoAplicativo = "douglasvervloet/devjr";
     private static readonly Componente Aplicativo = new()
     {
-        Nome = "Junior N", Origem = "github-versoes", Projeto = ProjetoDoAplicativo,
+        Nome = "DevJR", Origem = "github-versoes", Projeto = ProjetoDoAplicativo,
         Instalada = "v" + typeof(Atualizacoes).Assembly.GetName().Version!.ToString(3),
     };
     private readonly Configuracao _config;
@@ -31,7 +31,7 @@ public sealed class Atualizacoes
     public Atualizacoes(Configuracao config)
     {
         _config = config;
-        _http.DefaultRequestHeaders.UserAgent.ParseAdd("junior-n");   // o GitHub exige um nome de programa
+        _http.DefaultRequestHeaders.UserAgent.ParseAdd("devjr");   // o GitHub exige um nome de programa
         try
         {
             if (File.Exists(Arquivo))

@@ -2,7 +2,7 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Globalization;
 
-namespace JuniorN;
+namespace DevJR;
 
 /// <summary>
 /// Baixa o teto do relógio da placa: ela gasta menos, esquenta menos e escreve um pouco mais devagar.

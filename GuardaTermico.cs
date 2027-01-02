@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 
-namespace JuniorN;
+namespace DevJR;
 
 /// <summary>
 /// Proteção da placa num trabalho longo: 87 °C ou mais por 30 s seguidos param o motor onde está, e ele continua sozinho quando a placa volta a 78 °C.

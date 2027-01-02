@@ -7,7 +7,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
-namespace JuniorN;
+namespace DevJR;
 
 /// <summary>Baixa o motor e o modelo, um por vez e só quando a pessoa pede. Nada é usado antes de o SHA-256 conferir.</summary>
 public sealed class Baixador
@@ -25,7 +25,7 @@ public sealed class Baixador
     {
         _config = config;
         _motor = motor;
-        _http.DefaultRequestHeaders.UserAgent.ParseAdd("junior-n");
+        _http.DefaultRequestHeaders.UserAgent.ParseAdd("devjr");
     }
 
     // Um pedaço de um arquivo maior: "Cabeca" é o que se escreve antes dele e "Inicio", onde ele começa no site
@@ -159,7 +159,7 @@ public sealed class Baixador
     private async Task BaixarAplicativoAsync(CancellationToken cancelado)
     {
         bool windows = OperatingSystem.IsWindows();
-        var (arquivo, versao) = await UltimaVersaoAsync(Atualizacoes.ProjetoDoAplicativo, windows ? "JuniorN-windows.zip" : "JuniorN-x86_64.AppImage", cancelado);
+        var (arquivo, versao) = await UltimaVersaoAsync(Atualizacoes.ProjetoDoAplicativo, windows ? "DevJR-windows.zip" : "DevJR-x86_64.AppImage", cancelado);
         if (!windows)
         {
             string novo = await BaixarArquivoAsync(arquivo, AppImage! + "." + versao, cancelado);
@@ -173,10 +173,10 @@ public sealed class Baixador
         if (Directory.Exists(aberto))
             Directory.Delete(aberto, recursive: true);
         ZipFile.ExtractToDirectory(pacote, aberto);
-        string raiz = Path.GetDirectoryName(Directory.EnumerateFiles(aberto, "JuniorN.exe", SearchOption.AllDirectories).First())!;
+        string raiz = Path.GetDirectoryName(Directory.EnumerateFiles(aberto, "DevJR.exe", SearchOption.AllDirectories).First())!;
         foreach (string vindo in Directory.EnumerateFiles(raiz, "*", SearchOption.AllDirectories))
         {
-            string nome = Path.GetRelativePath(raiz, vindo), destino = nome == "JuniorN.exe" ? Programa : Path.Combine(PastaDoAplicativo, nome);
+            string nome = Path.GetRelativePath(raiz, vindo), destino = nome == "DevJR.exe" ? Programa : Path.Combine(PastaDoAplicativo, nome);
             Directory.CreateDirectory(Path.GetDirectoryName(destino)!);
             if (File.Exists(destino))
                 File.Move(destino, destino + ".anterior", overwrite: true);

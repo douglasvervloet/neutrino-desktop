@@ -4,17 +4,19 @@ using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 
-namespace JuniorN;
+namespace DevJR;
 
 /// <summary>Roda uma cópia de um programa de console, em qualquer linguagem reconhecida, com os argumentos, o que seria digitado e os arquivos de cada caso, e compara o que saiu.</summary>
 public sealed partial class Projeto
 {
-    private const int MaximoDeCasos = 12, LetrasLidas = 200_000, MaiorParaCopiar = 20 << 20;
+    private const int MaximoDeCasos = 12, LetrasLidas = 200_000, MaiorParaCopiar = 20 << 20, MaximoDeNomes = 20;
+    private const string Inconclusivo = "INCONCLUSIVO";
+    private const int EncerradoNoLinux = 124;      // o que o timeout devolve
     private static readonly TimeSpan TempoDoCaso = TimeSpan.FromSeconds(15);
 
-    /// <summary>"Esperado" e "Codigo" vazios não são comparados; um programa que quebra sempre é defeito.</summary>
-    private sealed record Caso(string[]? Argumentos, string? Entrada, ArquivoDoCaso[]? Arquivos, string? Esperado, int? Codigo);
-    private sealed record ArquivoDoCaso(string? Nome, string? Conteudo);
+    /// <summary>"Esperado", "Codigo" e "Apagados" vazios não são comparados; um programa que quebra sempre é defeito.</summary>
+    private sealed record Caso(string[]? Argumentos, string? Entrada, ArquivoDoCaso[]? Arquivos, string? Esperado, int? Codigo, string[]? Apagados);
+    private sealed record ArquivoDoCaso(string? Nome, string? Conteudo, int? Dias);
 
     [GeneratedRegex(@"<OutputType>\s*Exe\s*</OutputType>", RegexOptions.IgnoreCase)]
     private static partial Regex ProgramaDeConsole();
@@ -28,11 +30,11 @@ public sealed partial class Projeto
         if (!pasta.Abrir)
             return new(false, "a opção Abrir está desligada");
         string? doNet = null;
-        JuniorN.ProgramaDeConsole.Jeito? jeito = null;
+        DevJR.ProgramaDeConsole.Jeito? jeito = null;
         if (Tipo(pasta.Caminho) == "console" && (doNet = ConsoleDoNet(pasta.Caminho)) is null)
-            jeito = JuniorN.ProgramaDeConsole.Achar(pasta.Caminho, Arquivos(new DirectoryInfo(pasta.Caminho)));
+            jeito = DevJR.ProgramaDeConsole.Achar(pasta.Caminho, Arquivos(new DirectoryInfo(pasta.Caminho)));
         if (doNet is null && jeito is null)
-            return new(false, Tipo(pasta.Caminho) == "api" ? "este projeto é um servidor, e não um programa de console: use chamar_api" : Linguagens.Achar(pasta.Caminho) is "PowerShell" or "bash" or "bat" ? "scripts não são executados aqui, porque mexeriam no computador da pessoa: confira o texto com conferir, releia a lógica e termine" : "não achei um programa de console para rodar: só serve para os que começam num arquivo da pasta do projeto e escrevem no terminal");
+            return new(false, Tipo(pasta.Caminho) == "api" ? "este projeto é um servidor, e não um programa de console: use chamar_api" : Linguagens.Achar(pasta.Caminho) is "PowerShell" or "bash" or "bat" ? "scripts não são executados aqui, porque falta o que os isola do computador da pessoa (os de bash pedem o bubblewrap, no Linux ou no WSL): confira o texto com conferir, releia a lógica e termine" : "não achei um programa de console para rodar: só serve para os que começam num arquivo da pasta do projeto e escrevem no terminal");
         Caso[] casos;
         try
         {
@@ -44,15 +46,15 @@ public sealed partial class Projeto
         }
         if (casos.Length is 0 or > MaximoDeCasos)
             return new(false, $"mande de 1 a {MaximoDeCasos} casos");
-        if (casos.SelectMany(c => c.Arquivos ?? []).FirstOrDefault(a => !NomeSimples(a.Nome)) is { } ruim)
-            return new(false, $"\"{ruim.Nome}\" não serve: use só o nome do arquivo, sem pasta");
+        if (casos.SelectMany(c => c.Arquivos ?? []).FirstOrDefault(a => !NomeDentro(a.Nome)) is { } ruim)
+            return new(false, $"\"{ruim.Nome}\" não serve: use o nome do arquivo, ou pasta/nome, sempre dentro da pasta de teste");
 
         string copia = Path.Combine(Testes, acao.Pedido + "-console");
         try
         {
             ApagarTeste(copia);
             string pronto = Path.Combine(copia, "pronto"), montar = "dotnet build --nologo -v q -o pronto", ondeMontar = copia;
-            bool certo = true;
+            bool certo = true, barrado = false;
             var tudo = new StringBuilder();
             if (doNet is not null)
                 TesteDeUso.MontarInteiro(copia, doNet, Arquivos(new DirectoryInfo(pasta.Caminho)).Where(a => a.Extension == (doNet.EndsWith(".vbproj") ? ".vb" : ".cs")).Select(a => a.FullName));
@@ -73,12 +75,19 @@ public sealed partial class Projeto
                 string lugar = Path.Combine(copia, $"caso{i + 1}");
                 Copiar(new DirectoryInfo(pronto), lugar);
                 foreach (var arquivo in casos[i].Arquivos ?? [])
-                    await File.WriteAllTextAsync(Path.Combine(lugar, arquivo.Nome!), arquivo.Conteudo ?? "", cancelado);
+                {
+                    string destino = Path.Combine(lugar, arquivo.Nome!);
+                    Directory.CreateDirectory(Path.GetDirectoryName(destino)!);
+                    await File.WriteAllTextAsync(destino, arquivo.Conteudo ?? "", cancelado);
+                    if (arquivo.Dias is { } dias)
+                        File.SetLastWriteTime(destino, DateTime.Now.AddDays(-Math.Clamp(dias, 0, 20_000)));
+                }
                 var (ok, relato) = await RodarCasoAsync(casos[i], lugar, pasta.Caminho, jeito, cancelado);
                 certo &= ok;
+                barrado |= relato.StartsWith(Inconclusivo);
                 tudo.Append(casos.Length == 1 ? "" : $"Caso {i + 1}, argumentos [{string.Join(", ", casos[i].Argumentos ?? [])}]:\n").AppendLine(relato);
             }
-            string saida = tudo.ToString().TrimEnd();
+            string saida = (barrado && casos.Length > 1 ? Inconclusivo + " em parte\n" : "") + tudo.ToString().TrimEnd();
             return new(certo, saida.Length > LetrasDaSaida ? saida[..LetrasDaSaida] + "\n(…)" : saida);
         }
         finally
@@ -105,17 +114,17 @@ public sealed partial class Projeto
         return grandes;
     }
 
-    private static async Task<(bool Ok, string Relato)> RodarCasoAsync(Caso caso, string lugar, string raiz, JuniorN.ProgramaDeConsole.Jeito? jeito, CancellationToken cancelado)
+    private static async Task<(bool Ok, string Relato)> RodarCasoAsync(Caso caso, string lugar, string raiz, DevJR.ProgramaDeConsole.Jeito? jeito, CancellationToken cancelado)
     {
-        string programa = jeito?.Programa ?? "dotnet", montado = Path.Combine(lugar, programa);
-        var inicio = new ProcessStartInfo(File.Exists(montado) ? montado : programa, [.. jeito?.Antes ?? [Path.Combine(lugar, "Teste.dll")], .. caso.Argumentos ?? []])
-        {
-            WorkingDirectory = lugar, CreateNoWindow = true, RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true,
-            // Um byte por letra, para decidir o alfabeto só depois de ler
-            StandardOutputEncoding = Encoding.Latin1, StandardErrorEncoding = Encoding.Latin1, StandardInputEncoding = jeito is null ? DoConsole : new UTF8Encoding(false),
-        };
+        var inicio = ComoAbrir(caso, lugar, jeito);
+        using var isolamento = jeito is { Isolado: true } && OperatingSystem.IsWindows() && !ScriptIsolado.PeloWsl(inicio) ? AreaIsolada.Levar(inicio) : null;
+        (inicio.CreateNoWindow, inicio.RedirectStandardInput, inicio.RedirectStandardOutput, inicio.RedirectStandardError) = (true, true, true, true);
+        // Um byte por letra, para decidir o alfabeto só depois de ler
+        inicio.StandardOutputEncoding = inicio.StandardErrorEncoding = Encoding.Latin1;
+        inicio.StandardInputEncoding = jeito is null ? DoConsole : new UTF8Encoding(false);
         inicio.Environment["PYTHONIOENCODING"] = "utf-8";
         inicio.Environment["NODE_PATH"] = Path.Combine(raiz, "node_modules");
+        var antes = ArquivosEm(lugar);
         using var processo = Process.Start(inicio)!;
         Processos.FecharJunto(processo);
         bool demorou = false;
@@ -141,19 +150,64 @@ public sealed partial class Projeto
         {
             await Processos.EncerrarAsync(processo);
         }
-        string escrito = Linhas(Decifrar(await saida)), quebrou = Linhas(Decifrar(await erro));
-        string relato = $"código {(demorou ? "nenhum" : processo.ExitCode)}, escreveu:\n{(escrito == "" ? "(nada)" : escrito)}{(quebrou == "" ? "" : "\nna saída de erro:\n" + quebrou)}".Replace(lugar + Path.DirectorySeparatorChar, "");
+        // O programa não sabe que está numa cópia: os caminhos completos voltam a ser os do projeto
+        string comPasta = Linhas(Decifrar(await erro)), escrito = SemPasta(Linhas(Decifrar(await saida))), quebrou = SemPasta(comPasta);
+        if (comPasta.Contains(ScriptIsolado.PastaNoPowerShell) || comPasta.Contains("NotSupportedException"))
+            quebrou += "\n(No teste, a pasta atual se chama Teste:\\. Para o .NET e para outros programas, use o FullName do arquivo ou (Get-Location).ProviderPath)";
+        var depois = ArquivosEm(lugar);
+        string[] apagados = [.. antes.Keys.Except(depois.Keys)], criados = [.. depois.Keys.Except(antes.Keys)], mudados = [.. depois.Where(a => antes.TryGetValue(a.Key, out var era) && era != a.Value).Select(a => a.Key)];
+        string relato = $"código {(demorou ? "nenhum" : processo.ExitCode)}, escreveu:\n{(escrito == "" ? "(nada)" : escrito)}{(quebrou == "" ? "" : "\nna saída de erro:\n" + quebrou)}{Lista("apagou", apagados)}{Lista("criou", criados)}{Lista("mudou", mudados)}";
+        bool isolado = jeito is { Isolado: true }, quebrouMesmo = (isolado ? ScriptIsolado.Quebrou() : Quebrou()).IsMatch(quebrou);
+        if (isolado && OperatingSystem.IsWindows() && processo.ExitCode == AreaIsolada.NaoAbriu)
+            return (false, $"{Inconclusivo}: o script não chegou a começar. {quebrou}");
+        demorou |= isolado && processo.ExitCode == EncerradoNoLinux;
+        // Recusar um valor que o próprio parâmetro não aceita é o certo quando o caso espera um erro
+        if (caso.Codigo is > 0 && caso.Codigo == processo.ExitCode && quebrou.Contains("ParameterArgument"))
+            quebrouMesmo = false;
         List<string> defeitos = [];
         if (demorou)
             defeitos.Add($"não terminou em {TempoDoCaso.TotalSeconds:0} segundos: ele espera mais alguma coisa digitada ou ficou girando");
-        else if (Quebrou().IsMatch(quebrou))
+        else if (quebrouMesmo)
             defeitos.Add("o programa quebrou");
         else if (caso.Codigo is { } codigo && codigo != processo.ExitCode)
             defeitos.Add($"o código devia ser {codigo}, e foi {processo.ExitCode}");
-        if (!demorou && caso.Esperado is { } esperado && Diferenca(Linhas(esperado), escrito) is { } diferenca)
+        else if (isolado && caso.Codigo is null && processo.ExitCode != 0)
+            defeitos.Add($"terminou com o código {processo.ExitCode}; se é o certo neste caso, mande-o em codigo");
+        if (!demorou && caso.Esperado is { } esperado && Diferenca(SemPasta(Linhas(esperado)), escrito) is { } diferenca)
             defeitos.Add(diferenca);
-        return (defeitos.Count == 0, defeitos.Count == 0 ? relato : $"ERRADO: {string.Join("; ", defeitos)}\n{relato}");
+        if (caso.Apagados is { } devem && devem.Select(Barras).ToHashSet(StringComparer.OrdinalIgnoreCase) is var certos && !certos.SetEquals(apagados))
+            defeitos.Add($"devia apagar [{string.Join(", ", certos.Order())}], e apagou [{string.Join(", ", apagados)}]");
+        if (defeitos.Count == 0)
+            return (true, relato);
+        return (false, isolado && !quebrouMesmo && ScriptIsolado.Barrado().IsMatch(quebrou + escrito)
+            ? $"{Inconclusivo}: o script roda isolado, só com a pasta de teste: sem rede, sem serviços, sem registro e sem as outras pastas do computador. Ele pediu algo disso, ou recebeu um caminho de fora. Se dá para provar com arquivos da pasta de teste, mande outro caso; se não dá, diga à pessoa que essa parte não foi provada\n{string.Join("; ", defeitos)}\n{relato}"
+            : $"ERRADO: {string.Join("; ", defeitos)}\n{relato}");
+
+        string SemPasta(string texto) => texto.Replace(lugar + Path.DirectorySeparatorChar, "", StringComparison.OrdinalIgnoreCase).Replace(lugar, ".", StringComparison.OrdinalIgnoreCase).Replace(ScriptIsolado.PastaNoPowerShell, "").Replace(ScriptIsolado.PastaNoLinux, "");
+
+        static string Lista(string oque, string[] nomes) => nomes.Length == 0 ? "" : $"\n{oque}: {string.Join(", ", nomes.Order().Take(MaximoDeNomes))}{(nomes.Length > MaximoDeNomes ? $" e mais {nomes.Length - MaximoDeNomes}" : "")}";
     }
+
+    private static ProcessStartInfo ComoAbrir(Caso caso, string lugar, DevJR.ProgramaDeConsole.Jeito? jeito)
+    {
+        string[] argumentos = caso.Argumentos ?? [];
+        if (jeito is { Isolado: true })
+        {
+            // Com vários scripts, o primeiro argumento diz qual; só os do projeto, e não um arquivo do caso
+            string? dito = argumentos is [var primeiro, ..] ? jeito.Scripts.Find(s => Barras(s).Equals(Barras(primeiro), StringComparison.OrdinalIgnoreCase)) : null;
+            return ScriptIsolado.Preparar(lugar, dito ?? jeito.Programa, dito is null ? argumentos : argumentos[1..]);
+        }
+        string programa = jeito?.Programa ?? "dotnet", montado = Path.Combine(lugar, programa);
+        return new(File.Exists(montado) ? montado : programa, [.. jeito?.Antes ?? [Path.Combine(lugar, "Teste.dll")], .. argumentos]) { WorkingDirectory = lugar };
+    }
+
+    // Um atalho de pasta criado pelo programa levaria a olhar, daqui de fora, os arquivos da pessoa
+    private static readonly EnumerationOptions SemAtalhos = new() { RecurseSubdirectories = true, AttributesToSkip = FileAttributes.ReparsePoint, IgnoreInaccessible = true };
+
+    private static Dictionary<string, (long, DateTime)> ArquivosEm(string pasta) =>
+        new DirectoryInfo(pasta).EnumerateFiles("*", SemAtalhos).Where(a => !a.FullName.Contains("__pycache__")).ToDictionary(a => Barras(Path.GetRelativePath(pasta, a.FullName)), a => (a.Length, a.LastWriteTimeUtc));
+
+    private static string Barras(string nome) => nome.Replace('\\', '/');
 
     private static string? Diferenca(string esperado, string saiu)
     {
@@ -167,7 +221,7 @@ public sealed partial class Projeto
     // Espaços no fim da linha e linhas vazias no fim não são diferença
     private static string Linhas(string texto) => string.Join('\n', texto.ReplaceLineEndings("\n").Split('\n').Select(l => l.TrimEnd())).TrimEnd();
 
-    private static bool NomeSimples(string? nome) => nome is { Length: > 0 } && nome != "." && nome != ".." && Path.GetFileName(nome) == nome && nome.IndexOfAny(Path.GetInvalidFileNameChars()) < 0;
+    private static bool NomeDentro(string? nome) => nome is { Length: > 0 } && Barras(nome).Split('/').All(p => p.Trim(' ', '.') != "" && p.IndexOfAny(Path.GetInvalidFileNameChars()) < 0);
 
     // Um programa que escreve sem parar não pode encher a memória
     private static async Task<string> LerAsync(StreamReader leitor)

@@ -1,7 +1,7 @@
 using System.Text.Json;
 using System.Text.RegularExpressions;
 
-namespace JuniorN;
+namespace DevJR;
 
 /// <summary>Descobre como rodar o programa de console de um projeto que não é .NET: o que montar antes e o que abrir.</summary>
 public static partial class ProgramaDeConsole
@@ -9,8 +9,13 @@ public static partial class ProgramaDeConsole
     private const int MaiorFonte = 1 << 20;
     private static readonly string Exe = OperatingSystem.IsWindows() ? ".exe" : "";
 
-    /// <summary>"Montar" é o comando que roda uma vez, na cópia; vazio quando não precisa. "Programa" pode ser um arquivo que a montagem cria na cópia.</summary>
-    public sealed record Jeito(string Montar, string Programa, params string[] Antes);
+    /// <summary>"Montar" é o comando que roda uma vez, na cópia; vazio quando não precisa. "Programa" pode ser um arquivo que a montagem cria na cópia, ou um script, que só roda isolado.</summary>
+    public sealed record Jeito(string Montar, string Programa, params string[] Antes)
+    {
+        /// <summary>Os que só rodam isolados; vazio quando o programa não é um script.</summary>
+        public List<string> Scripts { get; init; } = [];
+        public bool Isolado => Scripts.Count > 0;
+    }
 
     // O arquivo por onde cada linguagem começa: os finais, os nomes de costume e a marca de quem é chamado pela linha de comando
     [GeneratedRegex(@"^if\s+__name__\s*==|^main\(|^print\(|\binput\(|\bsys\.argv\b", RegexOptions.Multiline)]
@@ -51,6 +56,8 @@ public static partial class ProgramaDeConsole
     /// <summary>Nulo quando o projeto não tem um programa de console que dê para reconhecer, ou falta instalar o que o roda.</summary>
     public static Jeito? Achar(string raiz, IEnumerable<FileInfo> arquivos)
     {
+        if (Linguagens.Achar(raiz) is "PowerShell" or "bash" or "bat")
+            return ScriptIsolado.Achar(raiz, arquivos) is [var script, ..] scripts ? new("", script) { Scripts = scripts } : null;
         if (Reconhecer(raiz, arquivos) is not { } jeito || jeito.Montar.Contains('"') && arquivos.Any(a => a.Extension is ".java" or ".go" or ".c" or ".cc" or ".cpp" && (NomeEstranho().IsMatch(Path.GetRelativePath(raiz, a.FullName)) || !OperatingSystem.IsWindows() && a.FullName.Contains('\\'))))
             return null;
         string precisa = jeito.Montar == "" ? jeito.Programa : jeito.Montar.Split(' ')[0];

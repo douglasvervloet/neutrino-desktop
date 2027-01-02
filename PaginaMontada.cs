@@ -8,7 +8,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Logging;
 
-namespace JuniorN;
+namespace DevJR;
 
 /// <summary>
 /// Um projeto que precisa ser montado antes de abrir (React com Vite ou Create React App): monta numa pasta à parte e serve o resultado.

@@ -1,12 +1,15 @@
 using System.Text.Encodings.Web;
 using System.Text.Json;
 
-namespace JuniorN;
+namespace DevJR;
 
 /// <summary>Um motor que o aplicativo sabe abrir. Nos argumentos e no ambiente valem {pasta}, {modelo}, {porta}, {contexto} e {kv}.</summary>
 public sealed class MotorConfigurado
 {
     public string Nome { get; set; } = "";
+
+    /// <summary>Para que serve, em poucas palavras, na tela de escolha. Vazia: a dos motores conhecidos.</summary>
+    public string Descricao { get; set; } = "";
     public string Programa { get; set; } = "";
     public List<string> Argumentos { get; set; } = [];
     public Dictionary<string, string> Ambiente { get; set; } = [];
@@ -85,7 +88,7 @@ public sealed class Configuracao
     public List<PastaDeProjeto> Pastas { get; set; } = [];
     public List<Licao> Licoes { get; set; } = [];
 
-    public List<string> SitesConfiaveis { get; set; } = JuniorN.SitesConfiaveis.Padrao();
+    public List<string> SitesConfiaveis { get; set; } = DevJR.SitesConfiaveis.Padrao();
     public int Porta { get; set; } = 8100;
     public int PortaDoMotor { get; set; } = 8098;
 
@@ -102,6 +105,11 @@ public sealed class Configuracao
         ?? AppContext.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar);
 
     private static string Arquivo => Path.Combine(Pasta, "neutrino.json");
+
+    public string DescricaoDe(MotorConfigurado motor) => motor.Descricao != "" ? motor.Descricao
+        : motor.Projeto == ProjetoDoMotor ? "Feito para placas RTX 30. O mais rápido nelas, lê fotos e ajusta a memória"
+        : Path.GetFileNameWithoutExtension(motor.Programa).Equals("fermion", StringComparison.OrdinalIgnoreCase) ? "O programa original dos criadores do Neutrino. Serve de reserva, sem fotos"
+        : Path.GetFileName(motor.Programa);
 
     public MotorConfigurado Motor => Motores.Find(m => m.Nome == MotorEscolhido) ?? Motores[0];
 

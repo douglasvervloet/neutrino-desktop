@@ -2,7 +2,7 @@ using System.Diagnostics;
 using System.Text;
 using System.Text.RegularExpressions;
 
-namespace JuniorN;
+namespace DevJR;
 
 /// <summary>PowerShell, bash e .bat: confere a escrita sem executar, e mostra a ajuda de um comando que existe no computador.</summary>
 public static partial class ScriptsDoProjeto
@@ -14,7 +14,7 @@ public static partial class ScriptsDoProjeto
     private static readonly byte[] Bom = [0xEF, 0xBB, 0xBF];
 
     [GeneratedRegex(@"^\s*#requires\s+-version\s+[7-9]", RegexOptions.IgnoreCase | RegexOptions.Multiline)]
-    private static partial Regex ParaA7();
+    internal static partial Regex ParaA7();
 
     [GeneratedRegex(@"^[ \t]*:(?<nome>[\w.-]+)", RegexOptions.Multiline)]
     private static partial Regex Marca();
@@ -24,6 +24,16 @@ public static partial class ScriptsDoProjeto
 
     [GeneratedRegex(@"^[ \t]*@?(rem\b|::|echo\b).*$", RegexOptions.IgnoreCase | RegexOptions.Multiline)]
     private static partial Regex SoTexto();
+
+    [GeneratedRegex(@"!(?<nome>\w+)!")]
+    private static partial Regex ComExclamacao();
+
+    // A letra do laço, e quantas ele cria: com tokens, também as seguintes
+    [GeneratedRegex(@"\bfor\b(?<opcoes>[^\n%]*)%%(?<letra>[A-Za-z])\s+in\b", RegexOptions.IgnoreCase)]
+    private static partial Regex Laco();
+
+    [GeneratedRegex(@"%%~[fdpnxsatz]*(?<letra>[A-Za-z])(?![A-Za-z])", RegexOptions.IgnoreCase)]
+    private static partial Regex ParteDoLaco();
 
     [GeneratedRegex(@"^[A-Za-z][\w.-]{0,60}$")]
     private static partial Regex NomeDeComando();
@@ -104,6 +114,18 @@ public static partial class ScriptsDoProjeto
             yield return "tem linhas terminadas só em LF, e goto e call podem não achar a marca. Grave com CRLF";
         foreach (string nome in Pulo().Matches(codigo).Select(m => m.Groups["nome"].Value).Distinct(StringComparer.OrdinalIgnoreCase).Where(n => !n.Equals("eof", StringComparison.OrdinalIgnoreCase) && !marcas.Contains(n)))
             yield return $"vai para :{nome}, que não existe no arquivo";
+        // Sem isto, o cmd não acusa nada: usa o texto como está, e o script só dá o resultado errado
+        if (!texto.Contains("EnableDelayedExpansion", StringComparison.OrdinalIgnoreCase)
+            && ComExclamacao().Matches(texto).Select(m => m.Groups["nome"].Value).FirstOrDefault(n => Regex.IsMatch(texto, $@"\bset\s+(/\w\s+)?""?{n}\s*[-+*/]?=", RegexOptions.IgnoreCase)) is { } variavel)
+            yield return $"!{variavel}! só vale com setlocal EnableDelayedExpansion no começo; sem ele, sai como texto";
+        var letras = new HashSet<char>();
+        foreach (Match laco in Laco().Matches(codigo))
+        {
+            char letra = laco.Groups["letra"].Value[0];
+            letras.UnionWith(Enumerable.Range(letra, laco.Groups["opcoes"].Value.Contains("tokens", StringComparison.OrdinalIgnoreCase) ? 26 : 1).Select(i => (char)i));
+        }
+        if (letras.Count > 0 && ParteDoLaco().Matches(codigo).FirstOrDefault(m => !letras.Contains(m.Groups["letra"].Value[0])) is { } parte)
+            yield return $"{parte.Value} não tem a letra de nenhum for deste arquivo (maiúscula e minúscula são diferentes). Com for %%f, o nome é %%~nf e a extensão, %%~xf";
     }
 
     /// <summary>A ajuda do próprio sistema. O comando perguntado nunca é executado.</summary>

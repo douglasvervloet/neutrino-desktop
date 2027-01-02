@@ -117,7 +117,7 @@ async function mudarRegras() {
 
 async function gravarNoGit(c, m, titulo, sinal) {
   if (!c.pasta.git) return;
-  const texto = titulo.replace(/\s+/g, ' ').trim().slice(0, 72) || 'Mudanças do Junior';
+  const texto = titulo.replace(/\s+/g, ' ').trim().slice(0, 72) || 'Mudanças do DevJR';
   const r = await mandar('/api/projeto/git_gravar', { pasta: c.pasta.caminho, pedido: m.pedido, texto }, sinal);
   if (r.ok && r.texto === 'nada') return;
   m.passos.push({ nome: 'git', oque: texto, ok: r.ok, saida: r.ok ? '' : r.texto });
@@ -169,7 +169,7 @@ async function enviarAoGitHub() {
   const d = $('envio'), vazio = !r.base, titulo = conversa ? conversa.titulo : r.gravacoes[0];
   $('envioProjeto').textContent = r.projeto;
   $('envioPublico').hidden = !r.publico;
-  $('envioRamo').value = r.ramo || 'junior/' + (simples(titulo).replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40).replace(/-+$/, '') || 'trabalho');
+  $('envioRamo').value = r.ramo || 'devjr/' + (simples(titulo).replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40).replace(/-+$/, '') || 'trabalho');
   $('envioRamo').disabled = vazio;
   $('envioPedido').hidden = vazio;
   $('envioLista').textContent = `${t('Gravações')}: ${r.gravacoes.length}\n${r.gravacoes.map(g => '  ' + g).join('\n')}\n\n${t('Arquivos')}: ${r.arquivos.length}\n${r.arquivos.map(a => '  ' + a).join('\n')}`;
@@ -200,7 +200,7 @@ function relatorio(m, agora) {
   const mostra = fotos ? `<div class="fotos">${fotos}</div>` : '';
   if (agora || !m.tempo) return mostra;
   const passos = m.passos || [], itens = m.semRevisao ? [] : m.itens || [], mudados = arquivosMudados(m).length;
-  const ultimo = (nome, passou, falhou) => { const p = passos.findLast(x => x.nome === nome); return p && (p.ok ? passou : falhou); };
+  const ultimo = (nome, passou, falhou) => { const p = passos.findLast(x => x.nome === nome); return p && (p.ok ? passou : (p.saida || '').startsWith('INCONCLUSIVO') ? 'script não provado' : falhou); };
   const texto = [itens.length && `${itens.filter(x => x.situacao === 'pronto').length} de ${itens.length} itens`, mudados && `${mudados} ${mudados === 1 ? 'arquivo' : 'arquivos'}`,
     ultimo('conferir', 'conferência passou', 'conferência falhou'), ultimo('testar', 'teste passou', 'teste falhou'), ultimo('rodar', 'programa rodou certo', 'programa rodou errado'), ultimo('usar_telas', 'telas passaram', 'telas falharam'), TEMPO(m.tempo)].filter(Boolean).join(' · ');
   const lista = itens.map(x => `<div class="passo${x.situacao === 'pronto' ? '' : ' falhou'}">${icone(x.situacao === 'pronto' ? 'sim' : 'nao')}<span><span translate="no">${esc(x.texto)}</span>${x.situacao === 'pronto' ? '' : `<span>: ${esc(x.falta || 'não conferido')}</span>`}</span></div>`).join('');

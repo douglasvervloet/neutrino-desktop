@@ -7,21 +7,23 @@ pasta="$(readlink -f "$1")"; saida="$(readlink -f "$2")"; ferramenta="$(readlink
 raiz="$(dirname "$(dirname "$(readlink -f "$0")")")"
 # No disco do Linux: o /mnt/<letra> do WSL não guarda o bit de execução
 trabalho="$(mktemp -d)"; trap 'rm -rf "$trabalho"' EXIT
-appdir="$trabalho/JuniorN.AppDir"
+appdir="$trabalho/DevJR.AppDir"
 mkdir -p "$appdir/usr/bin"
-cp "$pasta"/{JuniorN,*.so} "$appdir/usr/bin/"
-chmod +x "$appdir/usr/bin/JuniorN"
-cp "$raiz/junior.png" "$appdir/junior.png"
-ln -s junior.png "$appdir/.DirIcon"
-ln -s usr/bin/JuniorN "$appdir/AppRun"
-cat > "$appdir/junior.desktop" <<'FIM'
+cp "$pasta"/{DevJR,*.so} "$appdir/usr/bin/"
+chmod +x "$appdir/usr/bin/DevJR"
+cp "$raiz/devjr.png" "$appdir/devjr.png"
+ln -s devjr.png "$appdir/.DirIcon"
+ln -s usr/bin/DevJR "$appdir/AppRun"
+cat > "$appdir/devjr.desktop" <<'FIM'
 [Desktop Entry]
 Type=Application
-Name=Junior N
-Comment=Converse e programe com o Neutrino-2 no próprio computador
-Exec=JuniorN
-Icon=junior
-StartupWMClass=JuniorN
+Name=DevJR
+Comment=Local AI coding assistant powered by Neutrino-2
+Comment[pt]=Converse e programe com o Neutrino-2 no próprio computador
+Comment[es]=Conversa y programa con Neutrino-2 en tu propia computadora
+Exec=DevJR
+Icon=devjr
+StartupWMClass=DevJR
 Categories=Utility;
 Terminal=false
 FIM

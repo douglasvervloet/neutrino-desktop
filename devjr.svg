@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="roxo" x1="142" y1="68" x2="204" y2="186" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#d8b4fe"/><stop offset="1" stop-color="#a855f7"/></linearGradient>
+  </defs>
+  <rect width="256" height="256" rx="56" fill="#3a2f52"/>
+  <rect x="8" y="8" width="240" height="240" rx="48" fill="#0e0b14"/>
+  <g fill="none" stroke-width="22" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M98 68V162A24 24 0 0 1 50 162" stroke="#f5f3ff"/>
+    <path d="M142 186V68H174A30 30 0 0 1 174 128H142M172 128L204 186" stroke="url(#roxo)"/>
+  </g>
+</svg>

@@ -1,193 +1,148 @@
-# Junior N
+# DevJR
 
-> Seu desenvolvedor júnior local: planeja, programa e testa na sua placa de vídeo, e chama você quando trava.
+**English** · [Português](README.pt-BR.md) · [Español](README.es.md)
 
-**Powered by Neutrino, Fermion Research.** Este projeto não é oficial da Fermion. Até a versão 1.9.0 ele se chamava Neutrino Desktop.
+> Your local junior developer: it plans, writes and tests code on your own graphics card, and calls you when it gets stuck.
 
-Janela para conversar com o Neutrino-2 no próprio computador, no Windows e no Linux. Liga o modelo sozinha ao enviar a primeira mensagem e o desliga ao fechar.
+**Powered by Neutrino, Fermion Research.** This project is not official or endorsed by Fermion. Up to version 1.9.0 it was called Neutrino Desktop, and Junior N up to 1.12.0.
 
-- **Motores**: clique no estado, no pé da barra lateral, para trocar. A lista fica no `neutrino.json`.
-- **Programar numa pasta**: escolha a pasta e peça. O modelo lê e grava os arquivos dela; ao terminar, o programa roda o comando da pasta (como `dotnet test`) e devolve o erro para ele corrigir, até 10 vezes ou até o mesmo erro voltar três vezes seguidas. A conferência é opcional: um clique no comando liga ou desliga. **Ver mudanças** mostra o que saiu e o que entrou em cada arquivo, para manter ou desfazer um a um; **Desfazer** volta todos. Num projeto grande ele procura por palavra e lê só o trecho. O comando roda no seu computador com as suas permissões, sobre código escrito pelo modelo: use numa pasta sua e revise o resultado, inclusive os testes que ele escreve.
-- **Etapas**: um pedido grande numa pasta (ou que cita um arquivo com o enunciado) vira uma lista de itens e até 8 etapas. Ele faz uma por vez, confere e anota o que ficou pronto. No fim, um revisor em conversa separada confere item por item: só aprova mostrando a linha do código, e o que faltar volta para ser feito. Se parar no meio, escreva `continue`.
-- **Orientar**: escreva durante o trabalho; o recado entra no próximo passo. Com o relógio (ou Ctrl+Enter), o pedido fica na fila e começa quando o atual acabar; depois de um erro, a fila espera você.
-- **Opções da pasta** (os três pontos): mudar o comando, ver e corrigir o plano antes de começar, gravar no Git cada etapa pronta (só os arquivos que o modelo mudou), **enviar ao GitHub** e escrever as regras da pasta, num `JUNIOR.md` lido em todo pedido (um `AGENTS.md` que já exista também serve).
-- **Corrigir apontando**: em Ver mudanças, clique numa linha e diga o que mudar. Na foto de uma tela, clique no defeito: o modelo recebe o nome do controle e, com o leitor de fotos, a foto marcada.
-- **Editor**: abre os arquivos da pasta ao lado da conversa, com cores. Selecione um trecho para pedir uma mudança só nele. O modelo fica sabendo do que você salvou, e nada é gravado por cima de um arquivo que mudou no disco.
-- **Programas de console**: com a opção Abrir, ele roda uma cópia com os argumentos, os arquivos e as respostas de cada caso e compara a saída com a que o pedido exige. Reconhece C#, VB .NET, Python, JavaScript, TypeScript (com `node` no `package.json`), Java sem Maven nem Gradle, Go, Rust, C e C++ sem CMake, Ruby, PHP e Dart, quando o que os roda está instalado. Bancos de dados e arquivos de mais de 20 MB não vão para a cópia.
-- **APIs**: um servidor sem página em ASP.NET (C# ou VB .NET), Python ou Node é ligado numa cópia com os dados vazios. Ele faz os pedidos em sequência e confere o status e a resposta. A cópia recebe a ordem de não sair para a internet, mas um programa pode ignorá-la.
-- **Solução com vários projetos**: se o programa não está na pasta escolhida, ele é procurado até duas pastas abaixo. Entre vários, vale o de janelas, depois a API, a página e o de console.
-- **Apagar**: o modelo só apaga arquivos que ele mesmo criou no pedido. Os seus, nunca.
-- **Banco num servidor**: se o projeto fala de SQL Server, Oracle, PostgreSQL, MySQL ou MongoDB, o programa não é aberto nem testado, porque o teste gravaria nos dados de verdade. Ele só compila.
-- **Scripts**: numa pasta de PowerShell, bash ou .bat, a conferência lê os arquivos sem executar e aponta erro de escrita, parâmetro que o cmdlet não tem, marca que falta e fim de linha errado.
-- **Guias e ajuda**: guias curtos de SQL Server, Oracle, PostgreSQL, PowerShell, bash, .bat, ASP clássico, VB .NET e React vêm no aplicativo, e a ajuda dos comandos vem do próprio computador. Nada disso usa a internet.
-- **Linguagens**: reconhece .NET, Java, JavaScript, TypeScript, Python, Go, Rust, C e C++, PHP, Ruby, Dart e Swift, sugere o comando de costume e avisa se o programa dele não está instalado. O teste das classes é só do C#, e a consulta às bibliotecas, do .NET; usar as telas, do Windows Forms e da web.
-- **Páginas da web**: com a opção Abrir, ele abre a página num navegador escondido (Edge ou Chrome, com perfil vazio), procura erros, botões cobertos e texto cortado no tamanho de computador e no de celular, e usa a página como uma pessoa. Serve para páginas só de arquivos e para servidores em ASP.NET, Python e Node; também para React montado com Vite ou Create React App, com as bibliotecas já instaladas: o servidor de dados não é ligado, e o roteiro diz o que ele responderia. Next e Angular ainda não.
-- **Usar as telas**: em Windows Forms, com a opção Abrir, ele preenche, clica e confere o resultado numa cópia do programa com dados vazios.
-- **Abrir e testar** (só .NET, desligado de início): ligue **Abrir** ao lado do comando da pasta. Quando o código compila, o aplicativo roda um teste curto escrito pelo modelo, numa pasta à parte. Se o programa tem janelas, abre antes uma cópia dele, entra nas telas pelos botões da primeira (menos os de apagar, enviar e parecidos) e aponta erro, controle cortado ou fora da área (Windows Forms). Se o pedido mexeu em tela e o leitor de fotos está instalado, o modelo também vê as telas. É código escrito pelo modelo, rodando com as suas permissões.
-- **Lições**: quando um erro é consertado e tudo passa, o modelo anota uma regra curta para não repeti-lo. O peso sobe quando o erro volta ou a lição ajuda, e desce quando não ajuda; as mais pesadas vão no começo de cada pedido. Nas Configurações dá para corrigir, apagar e mudar o peso (0 desliga). Ficam só no seu computador.
-- **Fotos**: anexe, arraste ou cole uma foto e pergunte sobre ela. Precisa do leitor de fotos (607 MB, parte do [Inkling-2-Mini](https://huggingface.co/thinkingmachines/Inkling-2-Mini), Apache-2.0): clique no estado e escolha **Baixar o leitor de fotos**. Não ocupa mais memória da placa. Ele erra detalhes: confira o que for importante.
-- **Internet**: o botão do globo deixa o modelo pesquisar naquela conversa (pelo DuckDuckGo) e ler as páginas achadas. Vem desligado: ligado, o que ele pesquisa sai do seu computador. Com uma pasta aberta, não liga.
-- **Sites confiáveis**: programando numa pasta, se o mesmo erro aparece duas vezes, o aplicativo pergunta se pode pesquisá-lo. Você vê o texto antes (o código do erro e os nomes citados, sem os que ele reconhece como do seu projeto), pode mudá-lo ou recusar, e só os sites da lista são lidos. Erros de .NET vão para a busca oficial da Microsoft, e os outros para o DuckDuckGo. A lista se muda nas Configurações; vazia, ele nunca pergunta.
-- **Conversa longa**: quando passa de 70% do que cabe, o começo vira um resumo e a conversa continua.
-- **PDF e texto**: anexe ou arraste um PDF ou um arquivo de texto. Do PDF vai o texto das páginas que couberem; digitalizado (só imagem) não serve.
-- **Tokens**: embaixo de cada resposta, o total do pedido, com todas as idas ao modelo; com o mouse em cima, quantos foram lidos, escritos e reaproveitados.
-- **Círculo da conversa**: enche conforme a conversa ocupa a memória do modelo. Clique nele para ver os números e compactar: o começo vira um resumo, e a última pergunta e a resposta ficam inteiras. Passando de 70%, isso acontece sozinho.
-- **Configurações** (Ctrl+,): uma chave para cada recurso. Veja a [lista completa](#configurações).
-- **GitHub**: o botão da pasta baixa um projeto (`dono/projeto`) e as opções da pasta enviam o trabalho. Antes, você vê cada gravação e arquivo que vai sair; o envio é num ramo à parte, nunca no principal, e abre o pedido de mudança preenchido para você confirmar no site. Usa a conta do Git do computador; o aplicativo não guarda senha.
-- **Ajuda de outra IA**: se o Junior trava no mesmo erro, pode perguntar ao Claude, ao GPT ou ao Gemini. Desligada de início. Vão só o erro e as últimas mudanças, num texto que você vê, pode mudar ou recusar.
-- **Placa quente**: com 87 °C ou mais por 30 segundos, o motor para onde está e continua sozinho aos 78 °C, sem perder a resposta. **Continuar** segue sem esperar.
-- **Diagnóstico**: no menu do estado, copia a placa, a memória e a velocidade das últimas respostas, sem conversas nem caminhos.
-- **Instruções**: um texto que vale para toda conversa.
-- **Exportar**: no menu da conversa, salva em Markdown.
-- **Monitor da placa**: uso, memória e temperatura embaixo à esquerda, com o gráfico dos últimos 3 minutos.
-- **Iniciar e Parar**: carregam o modelo na placa e liberam a memória dela.
-- **Notificação**: avisa quando a resposta fica pronta e a janela não está na frente.
-- **Download**: no mesmo menu, baixa o motor (GitHub) e o modelo (Hugging Face) quando faltam ou quando sai versão nova. Só com o seu clique; o arquivo é conferido antes de usar e um download interrompido continua de onde parou.
-- **Atualizações**: ao abrir, o aplicativo avisa se saiu versão nova dele ou do motor e pergunta se pode atualizar. O sino atualiza com um clique e mostra quando sai versão nova do modelo ou dos motores.
-- **Privacidade**: as conversas ficam na pasta `conversas`. A internet só é usada na conversa em que você a liga, na pesquisa de um erro ou no pedido de ajuda que você autoriza, ao baixar ou enviar um projeto do GitHub, para ver as versões e para baixar o motor e o modelo (GitHub, PyPI e Hugging Face).
+DevJR is a desktop app for [Neutrino-2](https://huggingface.co/FermionResearch/Neutrino-2), a local AI coding assistant for Windows and Linux. It runs on NVIDIA RTX 30 cards with 6 GB of VRAM or more (tested on an RTX 3060 Laptop). The app starts the model when you send the first message and shuts it down when you close the window. The screen and the answers are available in English, Portuguese and Spanish.
 
-## Configurações
+- **Engines**: in Settings, Engine tab (or the status at the bottom of the sidebar), with a description of each one, the downloads and the diagnostics. The list lives in `neutrino.json`; `Descricao` sets the text of an engine of yours. The bell only shows new versions.
+- **Code in a folder**: choose the folder and ask. The model reads and writes its files; when it finishes, the app runs the folder command (such as `dotnet test`) and returns the error for it to fix, up to 10 times or until the same error comes back three times in a row. The check is optional: one click on the command turns it on or off. **See changes** shows what was removed and added in each file, to keep or undo one by one; **Undo** reverts them all. In a big project it searches by word and reads only the part it needs. The command runs on your computer with your permissions, on code written by the model: use a folder of your own and review the result, including the tests it writes.
+- **Steps**: a big request in a folder (or one that mentions a file with the assignment) becomes a list of items and up to 8 steps. It does one at a time, checks it and notes what is done. At the end, a reviewer in a separate chat checks item by item: it only approves by showing the line of code, and whatever is missing goes back to be done. If it stops halfway, write `continue`.
+- **Guide it**: write while it works; your note goes into the next step. With the clock (or Ctrl+Enter), the request is queued and starts when the current one ends; after an error, the queue waits for you.
+- **Folder options** (the three dots): change the command, see and fix the plan before it starts, save each finished step to Git (only the files the model changed), **send to GitHub** and write the folder rules, in a `DEVJR.md` read on every request (an existing `AGENTS.md` works too).
+- **Fix by pointing**: in See changes, click a line and say what to change. In a screenshot, click the defect: the model gets the name of the control and, with the photo reader, the marked picture.
+- **Editor**: opens the folder files next to the chat, with colors. Select a part to ask for a change only there. The model is told what you saved, and nothing is written over a file that changed on disk.
+- **Console programs**: with the Open option, it runs a copy with the arguments, files and answers of each case and compares the output with what the request asks for. It recognizes C#, VB .NET, Python, JavaScript, TypeScript (with `node` in `package.json`), Java without Maven or Gradle, Go, Rust, C and C++ without CMake, Ruby, PHP and Dart, when what runs them is installed. Databases and files over 20 MB are not copied.
+- **APIs**: a server without pages in ASP.NET (C# or VB .NET), Python or Node is started from a copy with no data. It sends the requests in sequence and checks the status and the response. The copy is told not to reach the internet, but a program can ignore that.
+- **Solution with several projects**: if the program is not in the chosen folder, it is searched up to two folders below. Among several, a windowed one comes first, then the API, the page and the console one.
+- **Delete**: the model only deletes files it created in the request itself. Yours, never.
+- **Database on a server**: if the project mentions SQL Server, Oracle, PostgreSQL, MySQL or MongoDB, the program is neither opened nor tested, because the test would write to real data. It is only compiled.
+- **Scripts**: in a folder of PowerShell, bash or .bat, the check reads the files without running them and points out syntax errors, parameters the cmdlet does not have, missing labels and wrong line endings. With the Open option, it also really runs the script, isolated: only in a test folder, with no network, registry or services, and without seeing your files. On Windows, PowerShell and .bat use the system's own AppContainer; bash, and everything on Linux, uses `bubblewrap` (on Windows, inside WSL). Whatever needs the real computer is shown as not proven.
+- **Guides and help**: short guides for SQL Server, Oracle, PostgreSQL, PowerShell, bash, .bat, classic ASP, VB .NET and React come with the app, and help on commands comes from your own computer. None of this uses the internet.
+- **Languages**: it recognizes .NET, Java, JavaScript, TypeScript, Python, Go, Rust, C and C++, PHP, Ruby, Dart and Swift, suggests the usual command and tells you if its program is not installed. Class tests are for C# only, and library lookup for .NET; using the screens is for Windows Forms and the web.
+- **Web pages**: with the Open option, it opens the page in a hidden browser (Edge or Chrome, with an empty profile), looks for errors, covered buttons and cut text at desktop and phone sizes, and uses the page like a person. It works for file-only pages and for servers in ASP.NET, Python and Node; also for React built with Vite or Create React App, with the libraries already installed: the data server is not started, and the script says what it would answer. Next and Angular are not supported yet.
+- **Use the screens**: in Windows Forms, with the Open option, it fills in, clicks and checks the result in a copy of the program with no data.
+- **Open and test** (.NET only, off at first): turn on **Open** next to the folder command. When the code compiles, the app runs a short test written by the model, in a separate folder. If the program has windows, it first opens a copy, enters the screens through the buttons of the first one (except delete, send and the like) and points out errors and controls that are cut or off the area (Windows Forms). If the request touched a screen and the photo reader is installed, the model also sees the screens. This is code written by the model, running with your permissions.
+- **Lessons**: when an error is fixed and everything passes, the model writes a short rule so it does not repeat it. The weight goes up when the error comes back or the lesson helps, and down when it does not; the heaviest go at the start of each request. In Settings you can edit, delete and change the weight (0 turns it off). They stay on your computer.
+- **Photos**: attach, drag or paste a photo and ask about it. It needs the photo reader (607 MB, part of [Inkling-2-Mini](https://huggingface.co/thinkingmachines/Inkling-2-Mini), Apache-2.0): in Settings, Engine tab, choose **Download the photo reader**. It takes no extra card memory. It gets details wrong: check what matters.
+- **Web**: the globe button lets the model search in that chat (through DuckDuckGo) and read the pages it finds. It is off at first: when on, what it searches leaves your computer. With a folder open, it cannot be turned on.
+- **Trusted sites**: when coding in a folder, if the same error shows up twice, the app asks whether it may look it up. You see the text first (the error code and the names in it, without the ones it recognizes as from your project), can change it or refuse, and only the sites on the list are read. .NET errors go to Microsoft's official search, the others to DuckDuckGo. The list is changed in Settings; if empty, it never asks.
+- **Long chat**: past 70% of what fits, the start becomes a summary and the chat goes on.
+- **PDF and text**: attach or drag a PDF or a text file. From a PDF goes the text of the pages that fit; scanned ones (image only) do not work.
+- **Tokens**: below each answer, the total of the request, with every trip to the model; hover to see how many were read, written and reused.
+- **Chat circle**: fills up as the chat takes the model's memory. Click it to see the numbers and compact: the start becomes a summary, and the last question and answer stay whole. Past 70%, this happens by itself.
+- **Settings** (Ctrl+,): a switch for each feature. See the [full list](#settings).
+- **GitHub**: the folder button downloads a project (`owner/project`) and the folder options send the work. Before that, you see each commit and file that will go out; it is sent to a separate branch, never to the main one, and opens a filled-in pull request for you to confirm on the site. It uses the computer's Git account; the app stores no password.
+- **Help from another AI**: if DevJR gets stuck on the same error, it can ask Claude, GPT or Gemini. Off at first. Only the error and the latest changes go, in a text you see and can change or refuse.
+- **Hot card**: at 87 °C or more for 30 seconds, the engine stops where it is and continues by itself at 78 °C, without losing the answer. **Continue** goes on without waiting.
+- **Diagnostics**: in the Engine tab of Settings, copies the card, the memory and the speed of the latest answers, without chats or paths.
+- **Instructions**: a text that applies to every chat.
+- **Export**: in the chat menu, saves as Markdown.
+- **Card monitor**: use, memory and temperature at the bottom left, with a graph of the last 3 minutes.
+- **Start and Stop**: load the model on the card and free its memory.
+- **Notification**: tells you when the answer is ready and the window is not in front.
+- **Download**: in the same tab, downloads the engine (GitHub) and the model (Hugging Face) when they are missing or a new version comes out. Only when you click; the file is verified before use, and an interrupted download continues where it stopped.
+- **Updates**: on start, the app tells you if there is a new version of itself or the engine and asks whether to update. The bell shows what is new, including versions of the model and the engines.
+- **Privacy**: chats stay in the `conversas` folder. The internet is only used in the chat where you turn it on, when looking up an error or asking for help that you authorize, when downloading or sending a GitHub project, to check versions and to download the engine and the model (GitHub, PyPI and Hugging Face).
 
-Abra pelo botão ao lado do lápis ou com Ctrl+vírgula. Cada opção vale na hora e traz uma dica com o mouse em cima. Tudo vem ligado, menos o modo silencioso e a ajuda de outra IA.
+## Settings
 
-| Aba | Opção | O que faz |
+Open them with the button next to the pencil or with Ctrl+comma. Each option applies right away and has a tip when you hover over it. Everything starts on, except quiet mode and help from another AI.
+
+| Tab | Option | What it does |
 |---|---|---|
-| Geral | Idioma | Português, inglês ou espanhol, na tela e nas respostas. Em Sistema, segue o do computador |
-| Geral | Tema | As cores claras ou escuras da janela. Em Sistema, acompanha o computador |
-| Geral | Tamanho da tela | Aumenta ou diminui letras, botões e espaços, de 80% a 200%. Também com Ctrl + e Ctrl −; Ctrl 0 volta a 100% |
-| Geral | Memória da placa | **Velocidade**: escreve mais rápido, com o modelo auxiliar. **Contexto**: a maior conversa que couber. **Automático**: começa na velocidade e muda quando a conversa cresce. Só no nosso motor |
-| Geral | Modo silencioso | A placa gasta e esquenta menos. Na RTX 3060 Laptop, 87 W em vez de 129, escrevendo 12% mais devagar. Vale para todos os programas do computador (jogos e vídeos também), até você desligar ou fechar o Junior N. O sistema pede a permissão de administrador ao ligar. Começa desligado |
-| Geral | Compactar a conversa sozinho | Aos 70% do que cabe, o começo da conversa vira um resumo, e ela continua sem recomeçar |
-| Geral | Avisar quando terminar | Mostra uma notificação quando a resposta fica pronta e a janela não está na frente |
-| Geral | Avisar de versão nova ao abrir | Se saiu versão nova do aplicativo ou do motor, pergunta se pode atualizar |
-| Geral | Pausar com a placa quente | Com 87 °C por 30 segundos, o motor para; aos 78 °C, continua de onde estava |
-| Internet | Pesquisar na internet | Mostra o botão do globo. Com ele ligado numa conversa, o modelo pesquisa e lê páginas |
-| Internet | Pesquisar erros repetidos | Se o mesmo erro aparece duas vezes, mostra o texto e pergunta se pode pesquisá-lo nos sites confiáveis |
-| Internet | Sites confiáveis | Os únicos sites lidos ao pesquisar um erro |
-| Programar | Dividir em etapas | Um pedido grande vira uma lista de itens e até 8 etapas, feitas e conferidas uma por vez |
-| Programar | Corrigir erros sozinho | Roda o comando da pasta e conserta os erros, até 10 tentativas. Desligado, só mostra o erro |
-| Programar | Testar o programa | Com a opção Abrir da pasta, prova o código num teste curto ou roda o programa de console |
-| Programar | Usar as telas | Com a opção Abrir da pasta, preenche, clica e confere o resultado numa cópia com dados vazios |
-| Programar | Olhar as fotos das telas | Com o leitor de fotos, o modelo procura defeitos nas telas do programa |
-| Programar | Revisar item por item | No fim das etapas, confere cada item do pedido no código, e o que faltar volta para ser feito |
-| Programar | Aprender com os erros | Guarda uma regra curta de cada erro consertado e a usa nos próximos pedidos |
-| Programar | Lições | Corrigir, apagar ou mudar o peso de cada regra aprendida |
-| IAs | Pedir ajuda a | Claude, GPT ou Gemini, quando o mesmo erro volta 3 vezes. Mostra a pergunta e só envia com o seu sim. Vem em Nenhuma |
-| IAs | Ligação | **Programa** usa a conta do que já está instalado (Claude Code, Codex ou Antigravity). **Chave** usa a API sem instalar nada e é cobrada por uso |
-| IAs | Chave e Modelo | A chave fica só neste computador, fora do `neutrino.json`: no Windows, cifrada para a sua conta; no Linux, num arquivo que só você lê |
-| IAs | Testar | Envia uma frase curta para ver se a IA responde |
+| General | Language | Portuguese, English or Spanish, on the screen and in the answers. System follows the computer |
+| General | Theme | The light or dark colors of the window. System follows the computer |
+| General | Screen size | Makes letters, buttons and spacing bigger or smaller, from 80% to 200%. Also with Ctrl + and Ctrl −; Ctrl 0 goes back to 100% |
+| General | Card memory | **Speed**: writes faster, with the helper model. **Context**: the longest chat that fits. **Automatic**: starts with speed and switches when the chat grows. Only with our engine |
+| General | Quiet mode | The card uses less power and heats up less. On the RTX 3060 Laptop, 87 W instead of 129, writing 12% slower. It applies to every program on the computer (games and videos too), until you turn it off or close DevJR. The system asks for administrator permission when you turn it on. Starts off |
+| General | Compact the chat automatically | At 70% of what fits, the start of the chat becomes a summary, and it goes on without restarting |
+| General | Notify when finished | Shows a notification when the answer is ready and the window is not in front |
+| General | Tell me about new versions on start | If there is a new version of the app or the engine, asks whether to update |
+| General | Pause when the card is hot | At 87 °C for 30 seconds the engine stops; at 78 °C it continues where it was |
+| Engine | List of engines | Chooses which engine runs the model, with a description of each one |
+| Engine | Download and Update | What is missing or has a new version: engine, model, photo reader and helper model |
+| Engine | Diagnostics | Copies the card, the versions and what went wrong, without your chats |
+| Web | Search the web | Shows the globe button. When it is on in a chat, the model searches and reads pages |
+| Web | Look up repeated errors | If the same error shows up twice, shows the text and asks to look it up on the trusted sites |
+| Web | Trusted sites | The only sites read when looking up an error |
+| Coding | Split into steps | A big request becomes a list of items and up to 8 steps, done and checked one at a time |
+| Coding | Fix errors automatically | Runs the folder command and fixes the errors, up to 10 attempts. When off, only shows the error |
+| Coding | Test the program | With the folder option Open, tries the code in a short test or runs the console program |
+| Coding | Use the screens | With the folder option Open, fills in, clicks and checks the result in a copy with no data |
+| Coding | Look at the screenshots | With the photo reader, the model looks for defects in the program screens |
+| Coding | Review item by item | After the steps, checks every requested item in the code, and whatever is missing gets done |
+| Coding | Learn from mistakes | Keeps a short rule for each fixed error and uses it in the next requests |
+| Coding | Lessons | Edit, delete or change the weight of each learned rule |
+| AIs | Ask for help from | Claude, GPT or Gemini, when the same error comes back 3 times. Shows the question and only sends it if you say yes. Starts as None |
+| AIs | Connection | **Program** uses the account of what is already installed (Claude Code, Codex or Antigravity). **Key** uses the API with nothing to install and is billed by use |
+| AIs | Key and Model | The key stays on this computer only, outside `neutrino.json`: on Windows, encrypted for your account; on Linux, in a file only you can read |
+| AIs | Test | Sends a short sentence to see if the AI answers |
 
-## Usar
+## Getting started
 
-**[Baixar a versão mais nova](../../releases/latest)**
+**[Download the latest version](../../releases/latest)**
 
-1. Precisa de uma placa NVIDIA da série RTX 30 com 6 GB ou mais, do driver atualizado e de uns 6 GB livres no disco.
-2. **Windows**: extraia o `JuniorN-windows.zip` numa pasta sua (fora de `Arquivos de Programas`) e abra o `JuniorN.exe`. O aviso de programa desconhecido aparece porque ele não é assinado.
-   **Linux**: ponha o `JuniorN-x86_64.AppImage` numa pasta só dele, marque como executável e abra. Precisa do WebKitGTK (Ubuntu: `sudo apt install libwebkit2gtk-4.1-0`).
-3. Clique no estado, no pé da barra lateral, e escolha **Baixar o motor** e depois **Baixar o modelo** (4,8 GB).
-4. Escreva. A primeira mensagem liga o modelo, em uns 10 segundos.
+1. You need an NVIDIA RTX 30 series card with 6 GB or more, an up-to-date driver and about 6 GB free on disk.
+2. **Windows**: extract `DevJR-windows.zip` to a folder of yours (outside `Program Files`) and open `DevJR.exe`. The unknown program warning appears because it is not signed.
+   **Linux**: put `DevJR-x86_64.AppImage` in a folder of its own, mark it as executable and open it. It needs WebKitGTK (Ubuntu: `sudo apt install libwebkit2gtk-4.1-0`).
+3. Click the status at the bottom of the sidebar: it opens the Engine tab of Settings. Choose **Download the engine** and then **Download the model** (4.8 GB).
+4. Write. The first message starts the model, in about 10 seconds.
 
-Para escrever mais rápido, escolha também **Baixar o modelo auxiliar** (138 MB, da Fermion): ele adianta palavras, e o modelo só confere. As respostas não mudam.
+To write faster, also choose **Download the helper model** (138 MB, by Fermion): it guesses words ahead, and the model only checks them. The answers do not change.
 
-Numa RTX 3060 de 6 GB, com a placa livre:
+On an RTX 3060 with 6 GB, with the card free:
 
-| Memória da placa | Conversa | Código novo |
+| Card memory | Chat | New code |
 |---|---|---|
-| Velocidade | 64 mil tokens | uns 175 tokens por segundo |
-| Contexto | 98 mil tokens | uns 100 tokens por segundo |
-| Outro programa usando parte da placa | 32 mil tokens | uns 110 tokens por segundo |
+| Speed | 64 thousand tokens | about 175 tokens per second |
+| Context | 98 thousand tokens | about 100 tokens per second |
+| Another program using part of the card | 32 thousand tokens | about 110 tokens per second |
 
-Trocar de um para o outro abre o motor de novo na próxima pergunta, e ele relê a conversa: uns 80 segundos para 60 mil tokens. Se outro programa tomar a placa no meio do uso, a escrita fica mais lenta até a pergunta seguinte, quando o aplicativo abre o motor de novo.
+Switching between them restarts the engine on the next question, and it reads the chat again: about 80 seconds for 60 thousand tokens. If another program takes the card while you work, writing gets slower until the next question, when the app restarts the engine.
 
-Uma versão nova sai sozinha: basta mudar o `<Version>` do `JuniorN.csproj` no `main`.
+## Use DevJR from other programs
 
-## Usar o Junior em outros programas
+With the engine on (**Start**), any program on this computer that accepts an OpenAI-compatible server can use the model:
 
-Com o motor ligado (**Iniciar**), qualquer programa deste computador que aceite um servidor no formato da OpenAI pode usar o modelo:
-
-| Campo | Valor |
+| Field | Value |
 |---|---|
-| Endereço | `http://127.0.0.1:8098/v1` |
-| Modelo | `neutrino-2` |
-| Chave | Qualquer texto; não é conferida |
+| Address | `http://127.0.0.1:8098/v1` |
+| Model | `neutrino-2` |
+| Key | Any text; it is not checked |
 
-Para testar:
+To try it:
 
 ```bash
 curl http://127.0.0.1:8098/v1/chat/completions -H "Content-Type: application/json" -d '{"messages":[{"role":"user","content":"17*3?"}]}'
 ```
 
-- Só atende o próprio computador. A porta se muda em `PortaDoMotor`, no `neutrino.json`.
-- O outro programa fala direto com o modelo: etapas, conferência, pastas e pesquisa são do aplicativo e não vão junto.
-- Programas que só falam o formato da Anthropic, como o Claude Code, não ligam.
+- It only serves this computer. The port is set in `PortaDoMotor`, in `neutrino.json`.
+- The other program talks straight to the model: steps, checks, folders and search belong to the app and are not included.
+- Programs that only speak Anthropic's format, such as Claude Code, do not connect.
 
-## Gerar
+## Build
 
-Precisa do .NET 10.
+You need .NET 10.
 
 ```powershell
-pwsh ferramentas\publicar.ps1 -Destino D:\IA\Aplicativo
+pwsh ferramentas\publicar.ps1 -Destino D:\DevJR
 ```
 
-O `neutrino.json`, ao lado do executável, guarda os motores e os componentes (veja `neutrino.exemplo.json`). Nos caminhos valem `{pasta}`, `{modelo}`, `{porta}`, `{contexto}` e `{kv}`.
+`neutrino.json`, next to the executable, holds the engines and the components (see `neutrino.exemplo.json`). Paths accept `{pasta}`, `{modelo}`, `{porta}`, `{contexto}` and `{kv}`.
 
-## Gerar para Linux
+For Linux:
 
 ```bash
 dotnet publish -c Release -r linux-x64 --self-contained true -p:PublishSingleFile=true -p:EnableSingleFileAnalyzer=false -p:DebugType=none -o saida/linux
-bash ferramentas/montar-appimage.sh saida/linux saida/JuniorN-x86_64.AppImage appimagetool-x86_64.AppImage
+bash ferramentas/montar-appimage.sh saida/linux saida/DevJR-x86_64.AppImage appimagetool-x86_64.AppImage
 ```
 
-Para usar: `sudo apt install libwebkit2gtk-4.1-0`.
+A new version is released by itself: just change `<Version>` in `DevJR.csproj` on `main`. The code is commented in Portuguese; the map of files is in the [Portuguese README](README.pt-BR.md#arquivos).
 
-## Arquivos
+## Who made each part
 
-| Arquivo | O que faz |
-|---|---|
-| `Programa.cs` | Abre o servidor e a janela; a segunda abertura só mostra a primeira |
-| `Janela.cs` | A janela com o navegador embutido (Avalonia) |
-| `Servidor.cs` | Entrega a tela, guarda as conversas e repassa os pedidos; só atende este computador |
-| `Motor.cs` | Liga e desliga o motor e mede a placa |
-| `Internet.cs` | A pesquisa e a leitura de páginas, só de endereços públicos |
-| `SitesConfiaveis.cs` | A lista de sites em que um erro pode ser pesquisado |
-| `NomesDasBibliotecas.cs` | O nome certo, nas bibliotecas do .NET do computador, quando o modelo inventa um |
-| `MapaDoProjeto.cs` | As classes, funções e tabelas de cada arquivo, para o modelo não reler tudo |
-| `SaidaDoComando.cs` | Os erros de um comando que falhou, sem avisos nem repetição |
-| `Projeto.cs` | As ferramentas de programar: buscar, ler, gravar, conferir, mostrar o que mudou e desfazer, só nas pastas escolhidas |
-| `Projeto.GitHub.cs` | Baixar um projeto do GitHub, mostrar o que falta enviar e enviar num ramo |
-| `Projeto.Pessoa.cs` | O que a pessoa faz na pasta: editar, escrever as regras e gravar no Git |
-| `Projeto.Console.cs` | Roda uma cópia de um programa de console e compara a saída |
-| `ProgramaDeConsole.cs` | Por onde começa o programa de console de cada linguagem e como rodá-lo |
-| `ApiDoProjeto.cs` | Liga a cópia de um servidor sem página, faz os pedidos e confere as respostas |
-| `PaginaMontada.cs` | Monta uma página em React e faz o papel do servidor de dados |
-| `DadosDeVerdade.cs` | Acha o projeto que gravaria num banco de verdade |
-| `ScriptsDoProjeto.cs` | Confere scripts sem executar, mostra a ajuda de um comando e os guias |
-| `modelos/Guias.txt` | Os guias curtos de cada tecnologia |
-| `Linguagens.cs` | A linguagem do projeto e o comando de costume |
-| `PaginaDoProjeto.cs` | Descobre como abrir a página do projeto, liga uma cópia, mede, fotografa e segue o roteiro |
-| `Navegador.cs` | O navegador escondido |
-| `modelos/` | Telas e páginas prontas, e o código posto na cópia para medir e usar |
-| `AreaEscondida.cs` | Abre os programas testados numa área de trabalho que ninguém vê |
-| `TelasDoPrograma.cs` | Abre as telas de um programa do Windows, mede os controles e fotografa |
-| `Processos.cs` | Encerra junto com o aplicativo os programas que ele abriu |
-| `TesteDeUso.cs` | Monta, fora da pasta da pessoa, o teste que o modelo escreveu |
-| `Licoes.cs` | O caderno de lições e os pesos |
-| `LeitorDePdf.cs` | O texto do PDF, com o [PdfPig](https://github.com/UglyToad/PdfPig) (Apache-2.0) |
-| `GuardaTermico.cs` | Para o motor com a placa quente e solta quando esfria |
-| `ZoomDaTela.cs` | O tamanho da tela, pedido ao WebView2 ou ao WebKit |
-| `idiomas.js` | A tela em inglês e espanhol: um texto novo ganha uma linha em `TEXTOS` |
-| `OutrasIas.cs` | A ajuda do Claude, do GPT e do Gemini, pelo programa ou pela chave, e o cofre das chaves |
-| `Notificacao.cs` | A notificação do sistema |
-| `Baixador.cs` | Baixa o motor e o modelo e confere o SHA-256 |
-| `Atualizacoes.cs` | Compara as versões instaladas com as publicadas |
-| `Configuracao.cs` | O `neutrino.json` |
-| `tela.html` | A tela e o trabalho do modelo |
-| `fontes/` | Hanken Grotesk e Source Serif 4, com a licença OFL de cada uma |
-| `pessoa.js` | Orientar, fila, plano, regras, comentários, fotos e editor |
-| `ferramentas/montar-appimage.sh` | Monta o pacote do Linux |
-| `junior.svg` | O ícone |
-| `ferramentas/icone.ps1` | Gera o `junior.ico` e o `junior.png` a partir dele |
-
-## De quem é cada parte
-
-O modelo é da [Fermion Research](https://huggingface.co/FermionResearch/Neutrino-2) e vem direto de lá, com a licença deles. O motor é o [neutrino2-rtx30](https://github.com/douglasvervloet/neutrino2-rtx30), feito sobre o de [Jan Bures](https://github.com/jan-bures/neutrino2-pascal) e o de [Michionlion](https://github.com/Michionlion/neutrino2-pascal). A janela usa [Avalonia](https://github.com/AvaloniaUI/Avalonia), [SkiaSharp e HarfBuzzSharp](https://github.com/mono/SkiaSharp) (MIT), [ANGLE](https://github.com/google/angle) (BSD) e [.NET](https://github.com/dotnet/runtime) (MIT). Este projeto não é oficial da Fermion.
+The model is by [Fermion Research](https://huggingface.co/FermionResearch/Neutrino-2) and comes straight from there, under their license. The engine is [neutrino2-rtx30](https://github.com/douglasvervloet/neutrino2-rtx30), built on the ones by [Jan Bures](https://github.com/jan-bures/neutrino2-pascal) and [Michionlion](https://github.com/Michionlion/neutrino2-pascal). The window uses [Avalonia](https://github.com/AvaloniaUI/Avalonia), [SkiaSharp and HarfBuzzSharp](https://github.com/mono/SkiaSharp) (MIT), [ANGLE](https://github.com/google/angle) (BSD) and [.NET](https://github.com/dotnet/runtime) (MIT).

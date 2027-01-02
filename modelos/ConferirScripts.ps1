@@ -17,6 +17,9 @@ foreach ($nome in [IO.File]::ReadAllLines($Lista)) {
       }
     }
   }
+  foreach ($c in $arvore.FindAll({ $args[0] -is [Management.Automation.Language.CommandAst] -and $args[0].GetCommandName() -eq 'param' }, $true)) {
+    $ruim = 1; "${nome}:$($c.Extent.StartLineNumber): param(...) precisa ser a primeira instrução do script ou da função: só comentários, #requires, using e [CmdletBinding()] podem vir antes"
+  }
   foreach ($m in $arvore.FindAll({ $args[0] -is [Management.Automation.Language.MemberExpressionAst] -and "$($args[0].Member)" -in 'FullPath', 'FilePath', 'FileName', 'Size' }, $true)) {
     "AVISO ${nome}:$($m.Extent.StartLineNumber): $($m.Extent.Text): um arquivo do Get-ChildItem tem FullName, Name e Length, e não $($m.Member)"
   }

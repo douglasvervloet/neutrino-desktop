@@ -11,7 +11,11 @@ const TEXTOS = {
   'Placa de vídeo': ['Graphics card', 'Tarjeta gráfica'], 'Iniciar': ['Start', 'Iniciar'], 'Carregar na placa': ['Load on the card', 'Cargar en la tarjeta'], 'Parar': ['Stop', 'Detener'], 'Liberar a placa': ['Free the card', 'Liberar la tarjeta'],
   'Continuar': ['Continue', 'Continuar'], 'Continuar sem esperar': ['Continue without waiting', 'Continuar sin esperar'], 'Motor': ['Engine', 'Motor'],
   'Desligado': ['Off', 'Apagado'], 'Ligando…': ['Starting…', 'Iniciando…'], 'Pronto': ['Ready', 'Listo'], 'Placa ocupada': ['Card busy', 'Tarjeta ocupada'], 'Sem conexão': ['Disconnected', 'Sin conexión'], 'Resfriando': ['Cooling down', 'Enfriando'],
-  'Volta aos 78 °C': ['Resumes at 78 °C', 'Vuelve a los 78 °C'], 'Abra o Junior de novo': ['Open Junior again', 'Abre Junior de nuevo'],
+  'Volta aos 78 °C': ['Resumes at 78 °C', 'Vuelve a los 78 °C'], 'Abra o DevJR de novo': ['Open DevJR again', 'Abre DevJR de nuevo'],
+  'Notificações': ['Notifications', 'Notificaciones'], 'Nada novo': ['Nothing new', 'Nada nuevo'], 'Diagnóstico': ['Diagnostics', 'Diagnóstico'], 'Baixar': ['Download', 'Descargar'],
+  'Feito para placas RTX 30. O mais rápido nelas, lê fotos e ajusta a memória': ['Made for RTX 30 cards. The fastest on them, reads photos and adjusts memory', 'Hecho para tarjetas RTX 30. El más rápido en ellas, lee fotos y ajusta la memoria'],
+  'O programa original dos criadores do Neutrino. Serve de reserva, sem fotos': ['The original program by the makers of Neutrino. A fallback, without photos', 'El programa original de los creadores de Neutrino. Sirve de reserva, sin fotos'],
+  'A placa, as versões e o que houve de errado, sem as suas conversas': ['The card, the versions and what went wrong, without your chats', 'La tarjeta, las versiones y lo que falló, sin tus conversaciones'],
   'Atualizações': ['Updates', 'Actualizaciones'], 'atualizar agora': ['update now', 'actualizar ahora'], 'versão nova': ['new version', 'versión nueva'], 'em dia': ['up to date', 'al día'], 'não conferido': ['not checked', 'sin comprobar'], 'Verificar agora': ['Check now', 'Comprobar ahora'],
   'Instruções': ['Instructions', 'Instrucciones'], 'Instruções para toda conversa': ['Instructions for every chat', 'Instrucciones para todos los chats'],
   'Copiar diagnóstico': ['Copy diagnostics', 'Copiar diagnóstico'], 'Cancelar o download': ['Cancel the download', 'Cancelar la descarga'],
@@ -43,7 +47,7 @@ const TEXTOS = {
   'Ver o plano antes': ['See the plan first', 'Ver el plan antes'], 'Gravar no Git': ['Commit to Git', 'Guardar en Git'], 'Plano': ['Plan', 'Plan'], 'Começar': ['Start', 'Empezar'], 'Veja o plano': ['See the plan', 'Mira el plan'],
 
   // resposta
-  'Copiar': ['Copy', 'Copiar'], 'Editar': ['Edit', 'Editar'], 'Refazer': ['Redo', 'Rehacer'], 'texto': ['text', 'texto'], 'Pensando…': ['Thinking…', 'Pensando…'], 'Ligando o Junior…': ['Starting Junior…', 'Iniciando Junior…'],
+  'Copiar': ['Copy', 'Copiar'], 'Editar': ['Edit', 'Editar'], 'Refazer': ['Redo', 'Rehacer'], 'texto': ['text', 'texto'], 'Pensando…': ['Thinking…', 'Pensando…'], 'Ligando o DevJR…': ['Starting DevJR…', 'Iniciando DevJR…'],
   'Resfriando a placa…': ['Cooling the card…', 'Enfriando la tarjeta…'], 'Resumindo a conversa…': ['Summarizing the chat…', 'Resumiendo el chat…'],
   'Pediu ajuda ao': ['Asked for help from', 'Pidió ayuda a'], 'Você disse:': ['You said:', 'Dijiste:'], 'Gravou no Git:': ['Committed to Git:', 'Guardó en Git:'], 'Viu o modelo de tela:': ['Read the screen template:', 'Vio el modelo de pantalla:'],
   'Planejou': ['Planned', 'Planificó'], 'Revisou': ['Reviewed', 'Revisó'], 'Conferiu o item:': ['Checked the item:', 'Comprobó el punto:'], 'Etapa': ['Step', 'Etapa'], 'Anotou:': ['Noted:', 'Anotó:'], 'Anotou a lição:': ['Noted the lesson:', 'Anotó la lección:'],
@@ -51,7 +55,7 @@ const TEXTOS = {
   'Procurou': ['Searched for', 'Buscó'], 'Listou': ['Listed', 'Listó'], 'Leu': ['Read', 'Leyó'], 'Gravou': ['Wrote', 'Escribió'], 'Apagou': ['Deleted', 'Borró'], 'Mudou': ['Changed', 'Cambió'], 'Conferiu': ['Checked', 'Comprobó'], ': passou': [': passed', ': pasó'], ': falhou': [': failed', ': falló'],
   'Ver mudanças': ['See changes', 'Ver cambios'], 'Desfazer': ['Undo', 'Deshacer'], 'Desfeito': ['Undone', 'Deshecho'], '(novo)': ['(new)', '(nuevo)'],
   'conferência passou': ['check passed', 'la comprobación pasó'], 'conferência falhou': ['check failed', 'la comprobación falló'], 'teste passou': ['test passed', 'la prueba pasó'], 'teste falhou': ['test failed', 'la prueba falló'],
-  'programa rodou certo': ['program ran correctly', 'el programa funcionó bien'], 'programa rodou errado': ['program ran wrong', 'el programa funcionó mal'], 'telas passaram': ['screens passed', 'las pantallas pasaron'], 'telas falharam': ['screens failed', 'las pantallas fallaron'],
+  'programa rodou certo': ['program ran correctly', 'el programa funcionó bien'], 'script não provado': ['script not proven', 'script sin probar'], 'programa rodou errado': ['program ran wrong', 'el programa funcionó mal'], 'telas passaram': ['screens passed', 'las pantallas pasaron'], 'telas falharam': ['screens failed', 'las pantallas fallaron'],
   'Apontar um defeito': ['Point out a defect', 'Señalar un defecto'], 'Foto da tela': ['Screenshot', 'Foto de la pantalla'], 'Clique no defeito': ['Click the defect', 'Haz clic en el defecto'], 'O que está errado': ['What is wrong', 'Qué está mal'], 'O que está errado?': ['What is wrong?', '¿Qué está mal?'],
 
   // prévia e editor
@@ -76,7 +80,7 @@ const TEXTOS = {
   'passou': ['passed', 'pasó'], 'Versão nova': ['New version', 'Versión nueva'], 'Agora não': ['Not now', 'Ahora no'], 'Atualizar': ['Update', 'Actualizar'], 'Avisar de versão nova ao abrir': ['Tell me about new versions on start', 'Avisar de versión nueva al abrir'],
   'Se saiu versão nova do aplicativo ou do motor, pergunta se pode atualizar': ['If there is a new version of the app or the engine, asks whether to update', 'Si hay una versión nueva de la aplicación o del motor, pregunta si puede actualizar'],
   'Modo silencioso': ['Quiet mode', 'Modo silencioso'],
-  'A placa esquenta menos e escreve um pouco mais devagar. Vale para todos os programas, até você fechar o Junior N. O sistema pede permissão': ['The card runs cooler and writes a little slower. It applies to every program until you close Junior N. The system asks for permission', 'La tarjeta se calienta menos y escribe un poco más despacio. Vale para todos los programas hasta que cierres Junior N. El sistema pide permiso'],
+  'A placa esquenta menos e escreve um pouco mais devagar. Vale para todos os programas, até você fechar o DevJR. O sistema pede permissão': ['The card runs cooler and writes a little slower. It applies to every program until you close DevJR. The system asks for permission', 'La tarjeta se calienta menos y escribe un poco más despacio. Vale para todos los programas hasta que cierres DevJR. El sistema pide permiso'],
   'O modo silencioso precisa da permissão de administrador': ['Quiet mode needs administrator permission', 'El modo silencioso necesita permiso de administrador'],
   'A placa não deixa mudar o relógio': ['The card does not allow changing the clock', 'La tarjeta no permite cambiar el reloj'],
   'A placa não informa o relógio': ['The card does not report its clock', 'La tarjeta no informa su reloj'],
@@ -106,8 +110,8 @@ const TEXTOS = {
   'Erro:': ['Error:', 'Error:'], 'O que já foi tentado:': ['What was already tried:', 'Lo que ya se intentó:'],
 
   // recados
-  'Espere a resposta terminar.': ['Wait for the answer to finish.', 'Espera a que termine la respuesta.'], 'O Junior não respondeu.': ['Junior did not answer.', 'Junior no respondió.'], 'O Junior não ligou.': ['Junior did not start.', 'Junior no se inició.'], 'O Junior está desligado': ['Junior is off', 'Junior está apagado'],
-  'Sem conexão com o Junior.': ['No connection to Junior.', 'Sin conexión con Junior.'], 'A conversa não foi salva.': ['The chat was not saved.', 'El chat no se guardó.'], 'As instruções não foram salvas.': ['The instructions were not saved.', 'Las instrucciones no se guardaron.'], 'Não foi possível exportar.': ['Could not export.', 'No se pudo exportar.'],
+  'Espere a resposta terminar.': ['Wait for the answer to finish.', 'Espera a que termine la respuesta.'], 'O DevJR não respondeu.': ['DevJR did not answer.', 'DevJR no respondió.'], 'O DevJR não ligou.': ['DevJR did not start.', 'DevJR no se inició.'], 'O DevJR está desligado': ['DevJR is off', 'DevJR está apagado'],
+  'Sem conexão com o DevJR.': ['No connection to DevJR.', 'Sin conexión con DevJR.'], 'A conversa não foi salva.': ['The chat was not saved.', 'El chat no se guardó.'], 'As instruções não foram salvas.': ['The instructions were not saved.', 'Las instrucciones no se guardaron.'], 'Não foi possível exportar.': ['Could not export.', 'No se pudo exportar.'],
   'Não foi possível copiar.': ['Could not copy.', 'No se pudo copiar.'], 'Não foi possível ler as conversas.': ['Could not read the chats.', 'No se pudieron leer los chats.'], 'Diagnóstico copiado.': ['Diagnostics copied.', 'Diagnóstico copiado.'],
   'A conversa ficou longa demais. Comece outra.': ['The chat got too long. Start another one.', 'El chat quedó demasiado largo. Empieza otro.'], 'O modelo não escreveu o resumo.': ['The model did not write the summary.', 'El modelo no escribió el resumen.'],
   'Com uma pasta aberta, a internet fica desligada.': ['With a folder open, web search stays off.', 'Con una carpeta abierta, internet queda desactivado.'], 'Editando: a conversa recomeça desta pergunta. Esc cancela.': ['Editing: the chat restarts from this question. Esc cancels.', 'Editando: el chat se reinicia desde esta pregunta. Esc cancela.'],
@@ -118,7 +122,7 @@ const TEXTOS = {
   'O trabalho passou de 1 hora e meia e parou entre duas etapas. Escreva "continue" para seguir.': ['The work went over an hour and a half and stopped between two steps. Write "continue" to go on.', 'El trabajo pasó de una hora y media y se detuvo entre dos etapas. Escribe "continue" para seguir.'],
   'A resposta ficou comprida demais. Peça uma parte de cada vez.': ['The answer got too long. Ask for one part at a time.', 'La respuesta quedó demasiado larga. Pide una parte a la vez.'], 'Passos demais. Peça uma parte de cada vez.': ['Too many steps. Ask for one part at a time.', 'Demasiados pasos. Pide una parte a la vez.'],
   'grande demais.': ['too big.', 'demasiado grande.'], 'só fotos, PDF e arquivos de texto.': ['only photos, PDFs and text files.', 'solo fotos, PDF y archivos de texto.'], 'a foto não abriu.': ['the photo did not open.', 'la foto no se abrió.'], 'o PDF não abriu.': ['the PDF did not open.', 'el PDF no se abrió.'],
-  'falta o leitor de fotos. Baixe no botão do motor.': ['the photo reader is missing. Download it from the engine button.', 'falta el lector de fotos. Descárgalo en el botón del motor.'], 'não cabe na conversa.': ['does not fit in the chat.', 'no cabe en el chat.'], 'o PDF é só imagem, sem texto para ler.': ['the PDF is only an image, with no text to read.', 'el PDF es solo imagen, sin texto para leer.'],
+  'falta o leitor de fotos. Baixe em Configurações, Motor.': ['the photo reader is missing. Download it in Settings, Engine.', 'falta el lector de fotos. Descárgalo en Configuración, Motor.'], 'não cabe na conversa.': ['does not fit in the chat.', 'no cabe en el chat.'], 'o PDF é só imagem, sem texto para ler.': ['the PDF is only an image, with no text to read.', 'el PDF es solo imagen, sin texto para leer.'],
   'o PDF não abriu (pode ter senha ou estar estragado).': ['the PDF did not open (it may have a password or be damaged).', 'el PDF no se abrió (puede tener contraseña o estar dañado).'],
 
   // recados que vêm do C#
@@ -131,10 +135,23 @@ const TEXTOS = {
   'IA desconhecida': ['Unknown AI', 'IA desconocida'], 'Nenhuma IA escolhida nas Configurações': ['No AI chosen in Settings', 'Ninguna IA elegida en la Configuración'], 'A chave tem espaço ou letra que não pode ter': ['The key has a space or a character it cannot have', 'La clave tiene un espacio o un carácter que no puede tener'],
   'falta a chave nas Configurações': ['the key is missing in Settings', 'falta la clave en la Configuración'], 'a chave foi recusada': ['the key was refused', 'la clave fue rechazada'], 'falta crédito na conta da chave': ['the account of this key has no credit', 'falta crédito en la cuenta de la clave'], 'limite de uso atingido': ['usage limit reached', 'límite de uso alcanzado'], 'recusou a pergunta': ['it refused the question', 'rechazó la pregunta'],
   'nada encontrado nos sites confiáveis': ['nothing found on the trusted sites', 'nada encontrado en los sitios de confianza'], 'a lista de sites confiáveis está vazia': ['the list of trusted sites is empty', 'la lista de sitios de confianza está vacía'],
+  'o programa': ['the program', 'el programa'], 'cortado': ['cut', 'cortado'], 'parou antes do fim': ['stopped before the end', 'se detuvo antes del final'],
+  'usa um banco num servidor': ['it uses a database on a server', 'usa una base de datos en un servidor'], 'ainda não há o que conferir nesta pasta': ['there is nothing to check in this folder yet', 'todavía no hay nada que comprobar en esta carpeta'], 'pedido de ferramenta inválido': ['invalid tool request', 'solicitud de herramienta no válida'],
+  'só dá para abrir endereços achados na pesquisa': ['only addresses found by the search can be opened', 'solo se pueden abrir direcciones encontradas en la búsqueda'], 'o buscador recusou por excesso de pedidos; tente daqui a pouco': ['the search engine refused, too many requests; try again shortly', 'el buscador rechazó por exceso de solicitudes; inténtalo en un momento'], 'a página levou a um site fora da lista': ['the page led to a site outside the list', 'la página llevó a un sitio fuera de la lista'],
+  'não é uma página de texto': ['not a text page', 'no es una página de texto'], 'o endereço não é da internet': ['the address is not on the internet', 'la dirección no es de internet'], 'o navegador não abriu': ['the browser did not open', 'el navegador no se abrió'],
+  'a página parou de responder': ['the page stopped responding', 'la página dejó de responder'], 'o navegador fechou': ['the browser closed', 'el navegador se cerró'], 'O Windows não cifrou a chave': ['Windows did not encrypt the key', 'Windows no cifró la clave'],
+  'o caminho sai da pasta do projeto': ['the path leaves the project folder', 'la ruta sale de la carpeta del proyecto'], 'esse caminho não pode ser usado': ['this path cannot be used', 'esa ruta no se puede usar'], 'o caminho passa por um atalho para fora': ['the path goes through a link to the outside', 'la ruta pasa por un enlace hacia afuera'],
+  'Tamanho desconhecido': ['Unknown size', 'Tamaño desconocido'], 'Idioma desconhecido': ['Unknown language', 'Idioma desconocido'], 'Escolha desconhecida': ['Unknown choice', 'Opción desconocida'],
+  'origem recusada': ['origin refused', 'origen rechazado'], 'nome inválido': ['invalid name', 'nombre no válido'], 'conversa inválida': ['invalid chat', 'chat no válido'],
+  'Você': ['You', 'Tú'],
 };
 
 // Os textos com um número ou um nome no meio. O que fica entre parênteses também é traduzido, se estiver na lista
 const MODELOS = [
+  [/^(\d+) itens em (\d+) etapas$/, '$1 items in $2 steps', '$1 puntos en $2 etapas'],
+  [/^ao começo da etapa (\d+)$/, 'to the start of step $1', 'al comienzo de la etapa $1'],
+  [/^a página (\S+) não abriu: (.+)$/s, 'the page $1 did not open: $2', 'la página $1 no se abrió: $2'],
+  [/^"(.+)" não é um site\.$/, '"$1" is not a site.', '"$1" no es un sitio.'],
   [/^Raciocínio (.+)$/, '$1 reasoning', 'Razonamiento $1'],
   [/^Pensou por (\d+) s$/, 'Thought for $1 s', 'Pensó $1 s'],
   [/^(Bom dia|Boa tarde|Boa noite), (.+)$/, '$1, $2', '$1, $2'],

@@ -3,7 +3,7 @@ using System.Diagnostics;
 using System.Runtime.InteropServices;
 using Avalonia.Controls;
 
-namespace JuniorN;
+namespace DevJR;
 
 /// <summary>Notificação do sistema. No Windows, o clique nela mostra a janela; no Linux, usa o notify-send.</summary>
 public sealed class Notificacao
@@ -32,7 +32,7 @@ public sealed class Notificacao
             dados.Opcoes = 0x1 | 0x2 | 0x10;   // NIF_MESSAGE, NIF_ICON e NIF_INFO
             dados.Mensagem = Aviso;
             dados.Icone = dados.IconeGrande = _icone;
-            dados.Titulo = "Junior N";
+            dados.Titulo = "DevJR";
             dados.Texto = texto.Length > 200 ? texto[..200] + "…" : texto;
             dados.OpcoesDoTexto = 0x4 | 0x20;   // o ícone do programa, grande
             Shell_NotifyIconW(0, ref dados);
@@ -40,7 +40,7 @@ public sealed class Notificacao
         }
         try
         {
-            Process.Start("notify-send", ["--app-name=Junior N", "--", "Junior N", texto])?.Dispose();
+            Process.Start("notify-send", ["--app-name=DevJR", "--", "DevJR", texto])?.Dispose();
         }
         catch (Win32Exception)
         {

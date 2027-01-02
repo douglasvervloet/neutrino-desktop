@@ -1,7 +1,7 @@
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
 
-namespace JuniorN;
+namespace DevJR;
 
 /// <summary>Monta, fora da pasta da pessoa, um programa que usa o código do projeto e roda o teste que o modelo escreveu.</summary>
 public static partial class TesteDeUso

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <assembly manifestVersion="1.0" xmlns="urn:schemas-microsoft-com:asm.v1">
-  <assemblyIdentity version="1.0.0.0" name="JuniorN" />
+  <assemblyIdentity version="1.0.0.0" name="DevJR" />
   <!-- Sem declarar o Windows 10 e 11, o navegador embutido não abre -->
   <compatibility xmlns="urn:schemas-microsoft-com:compatibility.v1">
     <application>

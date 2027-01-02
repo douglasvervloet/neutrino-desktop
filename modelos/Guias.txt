@@ -72,6 +72,7 @@ Script do Linux (bash)
 - Percorrer arquivos: for f in ./*.txt; do [[ -e $f ]] || continue; ...; done. Não use o resultado do ls.
 - Ler linhas: while IFS= read -r linha; do ...; done < arquivo. Com comando | while, as variáveis mudadas dentro se perdem.
 - Temporário: t=$(mktemp) e trap 'rm -f "$t"' EXIT. Antes de rm -rf, "${pasta:?}" para parar se estiver vazia.
+- Ordenar: | sort -t: -k2,2nr, ou o sort depois do awk; não escreva a ordenação à mão. Linhas que não valem: no awk, zere a contagem só no BEGIN { }.
 - Conta: $(( a + b )), só inteiros; com vírgula, awk ou bc. Com set -e, (( n++ )) para o script quando n é 0: use n=$((n + 1)).
 - cd "$pasta" || exit 1. Pasta do script: "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)".
 - Mensagem de erro em >&2 e código de término diferente de 0.
@@ -79,10 +80,10 @@ Script do Linux (bash)
 
 ### bat
 Arquivo .bat e .cmd
-- Comece com @echo off e setlocal EnableExtensions.
+- Comece com @echo off e setlocal EnableExtensions. Se usa !VAR!, setlocal EnableExtensions EnableDelayedExpansion: sem isso o ! sai como texto.
 - Dentro de ( ) o %VAR% vale o de antes do bloco: use setlocal EnableDelayedExpansion e !VAR!. Com ele ligado, o ! some dos textos.
 - set "NOME=valor", com as aspas em volta de tudo e sem espaço no =. Conta: set /a N+=1.
-- for num arquivo usa %%f; digitado na janela, %f. Linhas de um arquivo: for /f "usebackq delims=" %%l in ("%arq%") do ...
+- for num arquivo usa %%f; digitado na janela, %f. Partes dele: nome %%~nf, extensão %%~xf, nome com extensão %%~nxf; a última letra é sempre a do for. Linhas de um arquivo: for /f "usebackq delims=" %%l in ("%arq%") do ...
 - Pasta do script: %~dp0, já com a barra no fim. Argumento sem aspas: %~1. Caminhos sempre entre aspas.
 - Erro: if errorlevel 1 quer dizer 1 ou mais; ou if %errorlevel% neq 0. Termine com exit /b 1.
 - Chamar outro .bat sem call não volta. Função: call :nome argumento, e no fim dela goto :eof.

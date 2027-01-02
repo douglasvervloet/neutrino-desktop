@@ -5,7 +5,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 
-namespace JuniorN;
+namespace DevJR;
 
 /// <summary>Uma pasta que a pessoa escolheu para o modelo programar e o comando que confere o resultado.</summary>
 public sealed class PastaDeProjeto
@@ -812,7 +812,7 @@ public sealed partial class Projeto(Configuracao config)
         ProjetoUnico(raiz) is { } projeto && ComWindowsForms().IsMatch(LerTexto(projeto)) ? "janelas"
         : ApiDoProjeto.Serve(raiz, Arquivos(new DirectoryInfo(raiz))) ? "api"
         : PaginaDoProjeto.Achar(raiz) is not null ? "pagina"
-        : ConsoleDoNet(raiz) is not null || JuniorN.ProgramaDeConsole.Achar(raiz, Arquivos(new DirectoryInfo(raiz))) is not null ? "console" : "";
+        : ConsoleDoNet(raiz) is not null || DevJR.ProgramaDeConsole.Achar(raiz, Arquivos(new DirectoryInfo(raiz))) is not null ? "console" : "";
 
     // Em C# ou em VB .NET
     private static string? ConsoleDoNet(string raiz) =>
@@ -918,14 +918,16 @@ public sealed partial class Projeto(Configuracao config)
     // Só apaga dentro da pasta de testes do próprio aplicativo; o que ainda estiver preso sai da próxima vez
     private static void ApagarTeste(string pasta)
     {
-        try
-        {
-            if (Directory.Exists(pasta))
+        // O WSL e o antivírus seguram a pasta por um instante depois que o programa sai
+        for (int vez = 0; vez < 5 && Directory.Exists(pasta); vez++)
+            try
+            {
                 Directory.Delete(pasta, recursive: true);
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-        {
-        }
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                Thread.Sleep(150);
+            }
     }
 
     // "{total:.2}" é do Python: em C# compila e mostra 150 como "1502"

@@ -1,6 +1,6 @@
 using System.Text.RegularExpressions;
 
-namespace JuniorN;
+namespace DevJR;
 
 /// <summary>Uma cópia do programa ainda gravaria no banco de verdade, se ele fica num servidor. Por isso um projeto assim não é aberto nem testado.</summary>
 public static partial class DadosDeVerdade

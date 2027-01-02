@@ -3,7 +3,7 @@ using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 
-namespace JuniorN;
+namespace DevJR;
 
 /// <summary>
 /// Uma área de trabalho do Windows que ninguém vê. Os programas testados abrem nela: não aparecem na tela nem na barra de tarefas e não tiram o foco da pessoa.
@@ -16,7 +16,7 @@ public sealed class AreaEscondida : IDisposable
     private const uint TodosOsAcessos = 0x10000000, SemJanelaPreta = 0x08000000, SempreEsperar = uint.MaxValue;
     private const int UsarSaidas = 0x100;
     private readonly nint _area;
-    private readonly string _nome = $"JuniorN-{Guid.NewGuid():N}";
+    private readonly string _nome = $"DevJR-{Guid.NewGuid():N}";
 
     public AreaEscondida()
     {
