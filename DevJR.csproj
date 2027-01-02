@@ -4,7 +4,7 @@
     <TargetFramework>net10.0</TargetFramework>
     <AssemblyName>DevJR</AssemblyName>
     <RootNamespace>DevJR</RootNamespace>
-    <Version>1.13.1</Version>
+    <Version>1.13.2</Version>
     <Product>DevJR</Product>
     <AssemblyTitle>DevJR</AssemblyTitle>
     <ApplicationManifest>app.manifest</ApplicationManifest>

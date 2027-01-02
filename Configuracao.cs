@@ -127,7 +127,7 @@ public sealed class Configuracao
 
     public static Configuracao Ler()
     {
-        var config = File.Exists(Arquivo) ? JsonSerializer.Deserialize<Configuracao>(File.ReadAllText(Arquivo), Opcoes)! : new Configuracao();
+        var config = File.Exists(Arquivo) ? JsonSerializer.Deserialize<Configuracao>(File.ReadAllText(Arquivo).Replace(ProjetoAntigoDoMotor, ProjetoDoMotor), Opcoes)! : new Configuracao();
         if (config.Motores.Count == 0)
             config.Motores.Add(MotorPadrao());
         if (config.Modelo.Arquivos.Count == 0)
@@ -173,7 +173,10 @@ public sealed class Configuracao
     };
 
     private static readonly Lock VezDeGravar = new();
-    public const string ProjetoDoMotor = "douglasvervloet/neutrino2-rtx30";
+    public const string ProjetoDoMotor = "douglasvervloet/rtx30-engine-for-neutrino2";
+
+    // O endereço até a 1.13.1, que ficou gravado na configuração de quem já usava
+    private const string ProjetoAntigoDoMotor = "douglasvervloet/neutrino2-rtx30";
 
     private static List<Componente> ComponentesPadrao() =>
     [

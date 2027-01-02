@@ -24,7 +24,7 @@
         "2048"
       ],
       "Ambiente": {},
-      "Projeto": "douglasvervloet/neutrino2-rtx30",
+      "Projeto": "douglasvervloet/rtx30-engine-for-neutrino2",
       "ArquivoWindows": "neutrino2-rtx30-windows.exe",
       "ArquivoLinux": "neutrino2-rtx30-linux"
     }

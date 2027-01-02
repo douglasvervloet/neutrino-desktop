@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.IO.Compression;
 using System.Net;
 using System.Net.Http.Headers;
+using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -137,12 +138,18 @@ public sealed class Baixador
         ArgumentList = { "--depois-de", Environment.ProcessId.ToString() },
     });
 
+    [DllImport("shell32.dll")] private static extern void SHChangeNotify(int evento, uint opcoes, nint item, nint outro);
+
     /// <summary>Apaga o que sobrou da última atualização; o ".anterior" do motor, que fica em outra pasta, continua.</summary>
     public static void ApagarOAnterior()
     {
         if (!TrocaOAplicativo || !OperatingSystem.IsWindows())
             return;
-        foreach (string antigo in Directory.EnumerateFiles(PastaDoAplicativo, "*.anterior"))
+        string[] antigos = Directory.GetFiles(PastaDoAplicativo, "*.anterior");
+        // O Windows guarda o ícone pelo nome do arquivo, e mostraria o da versão anterior
+        if (antigos.Length > 0)
+            SHChangeNotify(0x08000000, 0, 0, 0);
+        foreach (string antigo in antigos)
         {
             try
             {

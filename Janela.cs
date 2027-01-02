@@ -22,7 +22,7 @@ public sealed class Janela : Window
 
     public Janela()
     {
-        Title = "DevJR";
+        Title = $"DevJR {typeof(Janela).Assembly.GetName().Version!.ToString(3)}";
         Width = 1200;
         Height = 760;
         MinWidth = 420;
