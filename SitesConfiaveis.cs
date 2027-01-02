@@ -4,7 +4,7 @@ namespace JuniorN;
 public static class SitesConfiaveis
 {
     /// <summary>Só documentação oficial: nos sites abertos a qualquer um (fóruns, GitHub), uma página pode trazer código mal-intencionado.</summary>
-    public static List<string> Padrao() => ["learn.microsoft.com", "docs.python.org", "developer.mozilla.org", "nodejs.org", "docs.avaloniaui.net", "sqlite.org"];
+    public static List<string> Padrao() => ["learn.microsoft.com", "docs.python.org", "developer.mozilla.org", "nodejs.org", "docs.avaloniaui.net", "sqlite.org", "postgresql.org", "docs.oracle.com", "react.dev", "vite.dev", "gnu.org"];
 
     /// <summary>Um site por linha, aceitando o endereço inteiro colado do navegador. Devolve também a primeira linha que não é um site.</summary>
     public static (List<string> Sites, string Errada) Ler(string texto)

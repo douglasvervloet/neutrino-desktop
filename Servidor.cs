@@ -153,6 +153,9 @@ public sealed partial class Servidor(Configuracao config, Motor motor, Atualizac
             MudarTamanho(config.Tamanho);
             return Resposta("");
         });
+        var silencioso = new ModoSilencioso();
+        app.MapGet("/api/silencioso", () => new { ligado = silencioso.Ligado });
+        app.MapPost("/api/silencioso/{ligar:bool}", async (bool ligar) => Resposta(await silencioso.MudarAsync(ligar)));
         // O caderno muda por dois caminhos (a pessoa e o fim de um pedido): um de cada vez, e nunca durante uma gravação
         app.MapGet("/api/licoes", () => new { texto = Licoes.Mostrar(config.Licoes) });
         app.MapPost("/api/licoes", (Texto texto) =>

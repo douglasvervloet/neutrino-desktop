@@ -142,7 +142,10 @@ public sealed class Navegador : IAsyncDisposable
     }
 
     /// <summary>Os erros da página desde a última vez.</summary>
-    public List<string> TirarErros() => Tirar(_erros);
+    public List<string> TirarErros() => [.. Tirar(_erros).Where(e => !Ignorar(e))];
+
+    /// <summary>Os erros que não são defeito da página.</summary>
+    public Func<string, bool> Ignorar { get; set; } = _ => false;
 
     /// <summary>Os avisos (alert, confirm) que apareceram desde a última vez.</summary>
     public List<string> TirarAvisos() => Tirar(_avisos);

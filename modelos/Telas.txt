@@ -146,7 +146,9 @@ public class TelaLista : Form
     private void Carregar()
     {
         _lista.Rows.Clear();
-        _lista.Rows.Add(1, "Exemplo");
+        // Um valor por coluna, na ordem das colunas. Aqui entram as linhas do banco
+        foreach (var (codigo, nome) in new[] { (7, "Ana"), (9, "Bruno") })
+            _lista.Rows.Add(codigo, nome);
     }
 
     private void MostrarDetalhes() => _detalhes.Text = _lista.CurrentRow is null ? "" : $"Nome: {_lista.CurrentRow.Cells["Nome"].Value}";

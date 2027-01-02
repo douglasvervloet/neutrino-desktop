@@ -10,6 +10,7 @@ public static class Linguagens
         (".NET", ["*.sln", "*.slnx", "*.csproj", "*.vbproj", "*.fsproj"]), ("Rust", ["Cargo.toml"]), ("Go", ["go.mod"]), ("Java", ["pom.xml", "build.gradle", "build.gradle.kts"]),
         ("Dart", ["pubspec.yaml"]), ("Swift", ["Package.swift"]), ("PHP", ["composer.json"]), ("C++", ["CMakeLists.txt"]), ("TypeScript", ["tsconfig.json"]), ("JavaScript", ["package.json"]),
         ("Python", ["pyproject.toml", "requirements.txt", "*.py"]), ("Java", ["*.java"]), ("PHP", ["*.php"]), ("Ruby", ["Gemfile", "Rakefile", "*.rb"]), ("Go", ["*.go"]), ("C++", ["*.c", "*.cpp", "*.cc"]), ("JavaScript", ["*.js", "*.mjs"]),
+        ("ASP clássico", ["*.asp"]), ("PowerShell", ["*.ps1", "*.psm1"]), ("bash", ["*.sh"]), ("bat", ["*.bat", "*.cmd"]), ("SQL", ["*.sql"]),
     ];
 
     /// <summary>"Geral" quando não dá para saber.</summary>
@@ -26,7 +27,7 @@ public static class Linguagens
     /// <summary>O primeiro programa do comando que não está instalado; vazio quando todos estão.</summary>
     public static string FaltaInstalar(string pasta, string comando)
     {
-        string[] doSistema = ["cd", "call", "echo", "set", "export", "if", "for", "test", "rem", "type", "copy", "del", "exit", "@echo"];
+        string[] doSistema = ["cd", "call", "echo", "set", "export", "if", "for", "test", "rem", "type", "copy", "del", "exit", "@echo", ScriptsDoProjeto.Comando];
         foreach (string parte in comando.Split(["&&", "||", ";", "|", "&"], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
         {
             string programa = parte.Split(' ')[0];
@@ -104,6 +105,8 @@ public static class Linguagens
                 return Tem(pasta, "test_*.py") ? $"{python} -m unittest" : $"{python} -m compileall -q .";
             case "PHP":
                 return Tem(pasta, "index.php") ? "php -l index.php" : "";
+            case "PowerShell" or "bash" or "bat":
+                return ScriptsDoProjeto.Comando;
             case "Ruby":
                 return Tem(pasta, "Rakefile") ? "rake test" : "";
             default:

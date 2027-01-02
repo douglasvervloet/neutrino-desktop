@@ -20,6 +20,13 @@
     if (antes && !antes.matches(CAMPOS + ', button') && limpo(antes.innerText) && limpo(antes.innerText).length < 40) return limpo(antes.innerText);
     return limpo(e.placeholder || e.name || e.id);
   };
+  // Nada diz à pessoa o que escrever nele: nem rótulo, nem texto ao lado, nem exemplo
+  const semRotulo = e => {
+    const nome = e.name || e.id, antes = e.previousElementSibling, depois = e.nextElementSibling, dono = e.parentElement;
+    const perto = [antes, depois, dono && dono.previousElementSibling, e.closest('td') && e.closest('td').previousElementSibling].some(x => x && !x.matches(CAMPOS + ', button') && !x.querySelector(CAMPOS) && limpo(x.innerText));
+    const solto = dono && [...dono.childNodes].some(n => n.nodeType === 3 && limpo(n.data));
+    return !perto && !solto && !e.placeholder && !e.title && !e.closest('th, td, [role=grid]') && (!rotuloDe(e) || rotuloDe(e) === limpo(nome));
+  };
   const descrever = e => {
     const tipo = { A: 'link', SELECT: 'lista', TEXTAREA: 'campo', INPUT: /submit|button|reset/.test(e.type) ? 'botão' : 'campo', BUTTON: 'botão', IMG: 'imagem' }[e.tagName] || `<${e.tagName.toLowerCase()}>`;
     const nome = (e.matches(CAMPOS) ? rotuloDe(e) : nomeDe(e)).slice(0, 50);
@@ -58,6 +65,8 @@
       // Menos de 3 px é o jeito comum de deixar um texto só para leitores de tela
       if (e.clientWidth > 2 && e.clientHeight > 2 && (some(s.overflowX) && e.scrollWidth > e.clientWidth + FOLGA || some(s.overflowY) && e.scrollHeight > e.clientHeight + FOLGA)) cortados.push(descrever(e));
     }
+    const mudos = todos(CAMPOS).filter(semRotulo).map(e => descrever(e) + (e.name || e.id ? '' : ` (${e.type || e.tagName.toLowerCase()})`));
+    if (mudos.length) achados.push(`Campo sem rótulo: a pessoa não sabe o que preencher. Ponha um label em: ${resumir(mudos)}.`);
     if (cobertos.length) achados.push(`${tela}, existe, mas ninguém alcança, porque outra parte está por cima: ${resumir(cobertos)}.`);
     if (cortados.length) achados.push(`${tela}, texto cortado: ${resumir(cortados)}.`);
     const quebradas = [...document.images].filter(i => i.complete && !i.naturalWidth && i.getAttribute('src')).map(i => i.getAttribute('src').slice(0, 80));

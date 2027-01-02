@@ -6,10 +6,10 @@ using System.Text.RegularExpressions;
 
 namespace JuniorN;
 
-/// <summary>Roda uma cópia de um programa de console (.NET) com os argumentos, o que seria digitado e os arquivos de cada caso, e compara o que saiu.</summary>
+/// <summary>Roda uma cópia de um programa de console, em qualquer linguagem reconhecida, com os argumentos, o que seria digitado e os arquivos de cada caso, e compara o que saiu.</summary>
 public sealed partial class Projeto
 {
-    private const int MaximoDeCasos = 12, LetrasLidas = 200_000;
+    private const int MaximoDeCasos = 12, LetrasLidas = 200_000, MaiorParaCopiar = 20 << 20;
     private static readonly TimeSpan TempoDoCaso = TimeSpan.FromSeconds(15);
 
     /// <summary>"Esperado" e "Codigo" vazios não são comparados; um programa que quebra sempre é defeito.</summary>
@@ -19,12 +19,20 @@ public sealed partial class Projeto
     [GeneratedRegex(@"<OutputType>\s*Exe\s*</OutputType>", RegexOptions.IgnoreCase)]
     private static partial Regex ProgramaDeConsole();
 
+    // Como cada linguagem conta que o programa quebrou, em vez de terminar por conta própria
+    [GeneratedRegex(@"Unhandled exception|^Traceback \(most recent call last\)|^Exception in thread|^Node\.js v\d|^panic: |panicked at |Segmentation fault|^PHP Fatal error|^Fatal error: |\(\w*Error\)$", RegexOptions.Multiline)]
+    private static partial Regex Quebrou();
+
     private static async Task<ResultadoDaAcao> RodarCasosAsync(PastaDeProjeto pasta, AcaoNoProjeto acao, CancellationToken cancelado)
     {
         if (!pasta.Abrir)
             return new(false, "a opção Abrir está desligada");
-        if (Tipo(pasta.Caminho) != "console")
-            return new(false, "só serve para programas de console em .NET");
+        string? doNet = null;
+        JuniorN.ProgramaDeConsole.Jeito? jeito = null;
+        if (Tipo(pasta.Caminho) == "console" && (doNet = ConsoleDoNet(pasta.Caminho)) is null)
+            jeito = JuniorN.ProgramaDeConsole.Achar(pasta.Caminho, Arquivos(new DirectoryInfo(pasta.Caminho)));
+        if (doNet is null && jeito is null)
+            return new(false, Tipo(pasta.Caminho) == "api" ? "este projeto é um servidor, e não um programa de console: use chamar_api" : Linguagens.Achar(pasta.Caminho) is "PowerShell" or "bash" or "bat" ? "scripts não são executados aqui, porque mexeriam no computador da pessoa: confira o texto com conferir, releia a lógica e termine" : "não achei um programa de console para rodar: só serve para os que começam num arquivo da pasta do projeto e escrevem no terminal");
         Caso[] casos;
         try
         {
@@ -43,19 +51,30 @@ public sealed partial class Projeto
         try
         {
             ApagarTeste(copia);
-            TesteDeUso.MontarInteiro(copia, ProjetoUnico(pasta.Caminho)!, Arquivos(new DirectoryInfo(pasta.Caminho)).Where(a => a.Extension == ".cs").Select(a => a.FullName));
-            var (compilou, demorou, texto) = await RodarAsync(copia, "dotnet build --nologo -v q -o pronto", PrazoDoComando, cancelado);
-            if (compilou != 0 || demorou)
-                return new(false, "O programa não compila:\n" + SaidaDoComando.Resumir(texto, onde => LinhaDoErro(copia, onde)));
+            string pronto = Path.Combine(copia, "pronto"), montar = "dotnet build --nologo -v q -o pronto", ondeMontar = copia;
             bool certo = true;
             var tudo = new StringBuilder();
+            if (doNet is not null)
+                TesteDeUso.MontarInteiro(copia, doNet, Arquivos(new DirectoryInfo(pasta.Caminho)).Where(a => a.Extension == (doNet.EndsWith(".vbproj") ? ".vb" : ".cs")).Select(a => a.FullName));
+            else
+            {
+                (montar, ondeMontar) = (jeito!.Montar, pronto);
+                foreach (string grande in CopiarFontes(pasta.Caminho, pronto))
+                    tudo.AppendLine($"({grande} tem mais de {MaiorParaCopiar >> 20} MB e não foi para a cópia)");
+            }
+            if (montar != "")
+            {
+                var (compilou, demorou, texto) = await RodarAsync(ondeMontar, montar, PrazoDoComando, cancelado);
+                if (compilou != 0 || demorou)
+                    return new(false, "O programa não compila:\n" + SaidaDoComando.Resumir(texto, onde => LinhaDoErro(ondeMontar, onde)));
+            }
             for (int i = 0; i < casos.Length; i++)
             {
                 string lugar = Path.Combine(copia, $"caso{i + 1}");
-                Copiar(new DirectoryInfo(Path.Combine(copia, "pronto")), lugar);
+                Copiar(new DirectoryInfo(pronto), lugar);
                 foreach (var arquivo in casos[i].Arquivos ?? [])
                     await File.WriteAllTextAsync(Path.Combine(lugar, arquivo.Nome!), arquivo.Conteudo ?? "", cancelado);
-                var (ok, relato) = await RodarCasoAsync(casos[i], lugar, cancelado);
+                var (ok, relato) = await RodarCasoAsync(casos[i], lugar, pasta.Caminho, jeito, cancelado);
                 certo &= ok;
                 tudo.Append(casos.Length == 1 ? "" : $"Caso {i + 1}, argumentos [{string.Join(", ", casos[i].Argumentos ?? [])}]:\n").AppendLine(relato);
             }
@@ -68,14 +87,35 @@ public sealed partial class Projeto
         }
     }
 
-    private static async Task<(bool Ok, string Relato)> RodarCasoAsync(Caso caso, string lugar, CancellationToken cancelado)
+    // Sem os dados da pessoa; devolve os arquivos grandes, que ficaram de fora
+    private static List<string> CopiarFontes(string raiz, string para)
     {
-        var inicio = new ProcessStartInfo("dotnet", [Path.Combine(lugar, "Teste.dll"), .. caso.Argumentos ?? []])
+        List<string> grandes = [];
+        foreach (var arquivo in Arquivos(new DirectoryInfo(raiz)).Where(a => !PaginaDoProjeto.DeDados(a.Extension)))
+        {
+            string nome = Path.GetRelativePath(raiz, arquivo.FullName), destino = Path.Combine(para, nome);
+            if (arquivo.Length > MaiorParaCopiar)
+            {
+                grandes.Add(nome);
+                continue;
+            }
+            Directory.CreateDirectory(Path.GetDirectoryName(destino)!);
+            arquivo.CopyTo(destino, overwrite: true);
+        }
+        return grandes;
+    }
+
+    private static async Task<(bool Ok, string Relato)> RodarCasoAsync(Caso caso, string lugar, string raiz, JuniorN.ProgramaDeConsole.Jeito? jeito, CancellationToken cancelado)
+    {
+        string programa = jeito?.Programa ?? "dotnet", montado = Path.Combine(lugar, programa);
+        var inicio = new ProcessStartInfo(File.Exists(montado) ? montado : programa, [.. jeito?.Antes ?? [Path.Combine(lugar, "Teste.dll")], .. caso.Argumentos ?? []])
         {
             WorkingDirectory = lugar, CreateNoWindow = true, RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true,
             // Um byte por letra, para decidir o alfabeto só depois de ler
-            StandardOutputEncoding = Encoding.Latin1, StandardErrorEncoding = Encoding.Latin1, StandardInputEncoding = DoConsole,
+            StandardOutputEncoding = Encoding.Latin1, StandardErrorEncoding = Encoding.Latin1, StandardInputEncoding = jeito is null ? DoConsole : new UTF8Encoding(false),
         };
+        inicio.Environment["PYTHONIOENCODING"] = "utf-8";
+        inicio.Environment["NODE_PATH"] = Path.Combine(raiz, "node_modules");
         using var processo = Process.Start(inicio)!;
         Processos.FecharJunto(processo);
         bool demorou = false;
@@ -84,7 +124,7 @@ public sealed partial class Projeto
         {
             try
             {
-                await processo.StandardInput.WriteAsync(caso.Entrada ?? "");
+                await processo.StandardInput.WriteAsync(caso.Entrada ?? "").WaitAsync(TempoDoCaso, cancelado);
                 processo.StandardInput.Close();
             }
             catch (IOException)
@@ -106,7 +146,7 @@ public sealed partial class Projeto
         List<string> defeitos = [];
         if (demorou)
             defeitos.Add($"não terminou em {TempoDoCaso.TotalSeconds:0} segundos: ele espera mais alguma coisa digitada ou ficou girando");
-        else if (quebrou.Contains("Unhandled exception"))
+        else if (Quebrou().IsMatch(quebrou))
             defeitos.Add("o programa quebrou");
         else if (caso.Codigo is { } codigo && codigo != processo.ExitCode)
             defeitos.Add($"o código devia ser {codigo}, e foi {processo.ExitCode}");

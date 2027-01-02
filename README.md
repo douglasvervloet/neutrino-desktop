@@ -13,9 +13,15 @@ Janela para conversar com o Neutrino-2 no próprio computador, no Windows e no L
 - **Opções da pasta** (os três pontos): mudar o comando, ver e corrigir o plano antes de começar, gravar no Git cada etapa pronta (só os arquivos que o modelo mudou), **enviar ao GitHub** e escrever as regras da pasta, num `JUNIOR.md` lido em todo pedido (um `AGENTS.md` que já exista também serve).
 - **Corrigir apontando**: em Ver mudanças, clique numa linha e diga o que mudar. Na foto de uma tela, clique no defeito: o modelo recebe o nome do controle e, com o leitor de fotos, a foto marcada.
 - **Editor**: abre os arquivos da pasta ao lado da conversa, com cores. Selecione um trecho para pedir uma mudança só nele. O modelo fica sabendo do que você salvou, e nada é gravado por cima de um arquivo que mudou no disco.
-- **Programas de console** (.NET): com a opção Abrir, ele roda uma cópia com os argumentos, os arquivos e as respostas de cada caso e compara a saída com a que o pedido exige.
-- **Linguagens**: reconhece .NET, Java, JavaScript, TypeScript, Python, Go, Rust, C e C++, PHP, Ruby, Dart e Swift, sugere o comando de costume e avisa se o programa dele não está instalado. O teste de uso e a consulta às bibliotecas são só do .NET; usar as telas, do Windows Forms e da web.
-- **Páginas da web**: com a opção Abrir, ele abre a página num navegador escondido (Edge ou Chrome, com perfil vazio), procura erros, botões cobertos e texto cortado no tamanho de computador e no de celular, e usa a página como uma pessoa. Serve para páginas só de arquivos e para servidores em ASP.NET, Python e Node; projetos que precisam ser montados antes (Vite, Next, Angular) ainda não.
+- **Programas de console**: com a opção Abrir, ele roda uma cópia com os argumentos, os arquivos e as respostas de cada caso e compara a saída com a que o pedido exige. Reconhece C#, VB .NET, Python, JavaScript, TypeScript (com `node` no `package.json`), Java sem Maven nem Gradle, Go, Rust, C e C++ sem CMake, Ruby, PHP e Dart, quando o que os roda está instalado. Bancos de dados e arquivos de mais de 20 MB não vão para a cópia.
+- **APIs**: um servidor sem página em ASP.NET (C# ou VB .NET), Python ou Node é ligado numa cópia com os dados vazios. Ele faz os pedidos em sequência e confere o status e a resposta. A cópia recebe a ordem de não sair para a internet, mas um programa pode ignorá-la.
+- **Solução com vários projetos**: se o programa não está na pasta escolhida, ele é procurado até duas pastas abaixo. Entre vários, vale o de janelas, depois a API, a página e o de console.
+- **Apagar**: o modelo só apaga arquivos que ele mesmo criou no pedido. Os seus, nunca.
+- **Banco num servidor**: se o projeto fala de SQL Server, Oracle, PostgreSQL, MySQL ou MongoDB, o programa não é aberto nem testado, porque o teste gravaria nos dados de verdade. Ele só compila.
+- **Scripts**: numa pasta de PowerShell, bash ou .bat, a conferência lê os arquivos sem executar e aponta erro de escrita, parâmetro que o cmdlet não tem, marca que falta e fim de linha errado.
+- **Guias e ajuda**: guias curtos de SQL Server, Oracle, PostgreSQL, PowerShell, bash, .bat, ASP clássico, VB .NET e React vêm no aplicativo, e a ajuda dos comandos vem do próprio computador. Nada disso usa a internet.
+- **Linguagens**: reconhece .NET, Java, JavaScript, TypeScript, Python, Go, Rust, C e C++, PHP, Ruby, Dart e Swift, sugere o comando de costume e avisa se o programa dele não está instalado. O teste das classes é só do C#, e a consulta às bibliotecas, do .NET; usar as telas, do Windows Forms e da web.
+- **Páginas da web**: com a opção Abrir, ele abre a página num navegador escondido (Edge ou Chrome, com perfil vazio), procura erros, botões cobertos e texto cortado no tamanho de computador e no de celular, e usa a página como uma pessoa. Serve para páginas só de arquivos e para servidores em ASP.NET, Python e Node; também para React montado com Vite ou Create React App, com as bibliotecas já instaladas: o servidor de dados não é ligado, e o roteiro diz o que ele responderia. Next e Angular ainda não.
 - **Usar as telas**: em Windows Forms, com a opção Abrir, ele preenche, clica e confere o resultado numa cópia do programa com dados vazios.
 - **Abrir e testar** (só .NET, desligado de início): ligue **Abrir** ao lado do comando da pasta. Quando o código compila, o aplicativo roda um teste curto escrito pelo modelo, numa pasta à parte. Se o programa tem janelas, abre antes uma cópia dele, entra nas telas pelos botões da primeira (menos os de apagar, enviar e parecidos) e aponta erro, controle cortado ou fora da área (Windows Forms). Se o pedido mexeu em tela e o leitor de fotos está instalado, o modelo também vê as telas. É código escrito pelo modelo, rodando com as suas permissões.
 - **Lições**: quando um erro é consertado e tudo passa, o modelo anota uma regra curta para não repeti-lo. O peso sobe quando o erro volta ou a lição ajuda, e desce quando não ajuda; as mais pesadas vão no começo de cada pedido. Nas Configurações dá para corrigir, apagar e mudar o peso (0 desliga). Ficam só no seu computador.
@@ -42,7 +48,7 @@ Janela para conversar com o Neutrino-2 no próprio computador, no Windows e no L
 
 ## Configurações
 
-Abra pelo botão ao lado do lápis ou com Ctrl+vírgula. Cada opção vale na hora e traz uma dica com o mouse em cima. Tudo vem ligado, menos a ajuda de outra IA.
+Abra pelo botão ao lado do lápis ou com Ctrl+vírgula. Cada opção vale na hora e traz uma dica com o mouse em cima. Tudo vem ligado, menos o modo silencioso e a ajuda de outra IA.
 
 | Aba | Opção | O que faz |
 |---|---|---|
@@ -50,6 +56,7 @@ Abra pelo botão ao lado do lápis ou com Ctrl+vírgula. Cada opção vale na ho
 | Geral | Tema | As cores claras ou escuras da janela. Em Sistema, acompanha o computador |
 | Geral | Tamanho da tela | Aumenta ou diminui letras, botões e espaços, de 80% a 200%. Também com Ctrl + e Ctrl −; Ctrl 0 volta a 100% |
 | Geral | Memória da placa | **Velocidade**: escreve mais rápido, com o modelo auxiliar. **Contexto**: a maior conversa que couber. **Automático**: começa na velocidade e muda quando a conversa cresce. Só no nosso motor |
+| Geral | Modo silencioso | A placa gasta e esquenta menos. Na RTX 3060 Laptop, 87 W em vez de 129, escrevendo 12% mais devagar. Vale para todos os programas do computador (jogos e vídeos também), até você desligar ou fechar o Junior N. O sistema pede a permissão de administrador ao ligar. Começa desligado |
 | Geral | Compactar a conversa sozinho | Aos 70% do que cabe, o começo da conversa vira um resumo, e ela continua sem recomeçar |
 | Geral | Avisar quando terminar | Mostra uma notificação quando a resposta fica pronta e a janela não está na frente |
 | Geral | Avisar de versão nova ao abrir | Se saiu versão nova do aplicativo ou do motor, pergunta se pode atualizar |
@@ -59,7 +66,7 @@ Abra pelo botão ao lado do lápis ou com Ctrl+vírgula. Cada opção vale na ho
 | Internet | Sites confiáveis | Os únicos sites lidos ao pesquisar um erro |
 | Programar | Dividir em etapas | Um pedido grande vira uma lista de itens e até 8 etapas, feitas e conferidas uma por vez |
 | Programar | Corrigir erros sozinho | Roda o comando da pasta e conserta os erros, até 10 tentativas. Desligado, só mostra o erro |
-| Programar | Testar o programa | Com a opção Abrir da pasta, prova o código num teste curto ou roda o programa de console (.NET) |
+| Programar | Testar o programa | Com a opção Abrir da pasta, prova o código num teste curto ou roda o programa de console |
 | Programar | Usar as telas | Com a opção Abrir da pasta, preenche, clica e confere o resultado numa cópia com dados vazios |
 | Programar | Olhar as fotos das telas | Com o leitor de fotos, o modelo procura defeitos nas telas do programa |
 | Programar | Revisar item por item | No fim das etapas, confere cada item do pedido no código, e o que faltar volta para ser feito |
@@ -150,6 +157,12 @@ Para usar: `sudo apt install libwebkit2gtk-4.1-0`.
 | `Projeto.GitHub.cs` | Baixar um projeto do GitHub, mostrar o que falta enviar e enviar num ramo |
 | `Projeto.Pessoa.cs` | O que a pessoa faz na pasta: editar, escrever as regras e gravar no Git |
 | `Projeto.Console.cs` | Roda uma cópia de um programa de console e compara a saída |
+| `ProgramaDeConsole.cs` | Por onde começa o programa de console de cada linguagem e como rodá-lo |
+| `ApiDoProjeto.cs` | Liga a cópia de um servidor sem página, faz os pedidos e confere as respostas |
+| `PaginaMontada.cs` | Monta uma página em React e faz o papel do servidor de dados |
+| `DadosDeVerdade.cs` | Acha o projeto que gravaria num banco de verdade |
+| `ScriptsDoProjeto.cs` | Confere scripts sem executar, mostra a ajuda de um comando e os guias |
+| `modelos/Guias.txt` | Os guias curtos de cada tecnologia |
 | `Linguagens.cs` | A linguagem do projeto e o comando de costume |
 | `PaginaDoProjeto.cs` | Descobre como abrir a página do projeto, liga uma cópia, mede, fotografa e segue o roteiro |
 | `Navegador.cs` | O navegador escondido |

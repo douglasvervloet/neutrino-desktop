@@ -21,6 +21,7 @@ namespace NeutrinoUsaAsTelas
         private static int atual;
         private static bool terminou;
         private static string observacao = "";
+        private static string avisado = "";     // o que os avisos do último passo diziam
         private static string resposta;     // o que responder ao aviso do passo atual, se o roteiro disser
 
         [System.Runtime.CompilerServices.ModuleInitializer]
@@ -67,8 +68,17 @@ namespace NeutrinoUsaAsTelas
             }
             catch (Exception e)
             {
-                Falhar(e is Engano ? e.Message : e.ToString());
+                Falhar(e is Engano ? e.Message + DeOutroRoteiro() : e.ToString());
             }
+        }
+
+        // O modelo procurava o que tinha cadastrado no roteiro anterior e ia consertar um erro que não existe
+        private static string DeOutroRoteiro()
+        {
+            Separar(passos[atual], out string verbo, out string alvo, out string valor);
+            string texto = Limpo(valor == "" ? alvo : valor);
+            return (verbo == "ver" || verbo == "escolher") && !passos.Take(atual).Any(p => Limpo(p).Contains(texto))
+                ? ". Cada roteiro começa com os dados vazios: se isto foi cadastrado em outro roteiro, cadastre de novo neste, antes de procurar" : "";
         }
 
         private sealed class Engano : Exception { public Engano(string texto) : base(texto) { } }
@@ -130,6 +140,8 @@ namespace NeutrinoUsaAsTelas
                 case "ver":
                 case "não ver":
                     bool tem = Limpo(NaTela(TudoEscrito)).Contains(Limpo(alvo));
+                    if (alvo != "" && !tem && verbo == "ver" && Limpo(avisado).Contains(Limpo(alvo)))
+                        return "ok (estava no aviso)";
                     if (alvo != "" && tem != (verbo == "ver"))
                         throw new Engano(tem ? $"\"{alvo}\" ainda está na tela" : $"\"{alvo}\" não está na tela");
                     return "ok";
@@ -139,9 +151,19 @@ namespace NeutrinoUsaAsTelas
                         return Agir(() => Clicar(botao));
                     var item = NaTela(() => ItensDeMenu().FirstOrDefault(i => Limpo(i.Text) == Limpo(alvo)));
                     if (item == null)
-                        throw new Engano($"não há botão \"{alvo}\"");
+                    {
+                        // A pessoa também clica na linha da tabela
+                        var daLinha = ComALinha(alvo);
+                        if (daLinha == null)
+                            throw new Engano($"não há botão \"{alvo}\"");
+                        return Agir(() => Preencher(daLinha, alvo));
+                    }
                     return Agir(() => item.PerformClick());
                 default:
+                    // "escolher Sopa", sem dizer a lista: a linha que tem esse texto
+                    var comEssa = verbo == "escolher" && valor == "" ? ComALinha(alvo) : null;
+                    if (comEssa != null)
+                        return Agir(() => Preencher(comEssa, alvo));
                     var campo = NaTela(() => Achar(alvo, c => c is TextBoxBase || c is ComboBox || c is NumericUpDown || c is DateTimePicker || c is ListControl || c is ListView || c is DataGridView || c is CheckBox || c is RadioButton, false));
                     if (campo == null)
                         throw new Engano($"não há campo ou lista \"{alvo}\"");
@@ -205,22 +227,28 @@ namespace NeutrinoUsaAsTelas
                     var linha = tabela.Rows.Cast<DataGridViewRow>().FirstOrDefault(x => !x.IsNewRow && Limpo(Escrito(x)).Contains(Limpo(valor)));
                     if (linha == null) throw new Engano($"não há linha com \"{valor}\"");
                     var celula = linha.Cells.Cast<DataGridViewCell>().First(x => x.Visible);
-                    tabela.ClearSelection();
-                    tabela.CurrentCell = celula;
-                    // Só o que o clique de uma pessoa escolheria: sem FullRowSelect, a célula, e não a linha
-                    if (tabela.SelectionMode == DataGridViewSelectionMode.FullRowSelect) linha.Selected = true;
-                    else
-                    {
-                        celula.Selected = true;
+                    // O clique do Windows, e não CurrentCell: por ele, o programa recebia a linha anterior em SelectionChanged
+                    if (!celula.Displayed) tabela.FirstDisplayedScrollingRowIndex = linha.Index;
+                    var onde = tabela.GetCellDisplayRectangle(celula.ColumnIndex, celula.RowIndex, true);
+                    if (onde.IsEmpty) throw new Engano("a linha existe, mas a tabela não tem espaço para mostrá-la");
+                    var ponto = (IntPtr)(((onde.Top + onde.Height / 2) << 16) | (onde.Left + Math.Min(10, onde.Width / 2)));
+                    SendMessage(tabela.Handle, 0x200, IntPtr.Zero, ponto);     // mexer, apertar e soltar
+                    SendMessage(tabela.Handle, 0x201, (IntPtr)1, ponto);
+                    SendMessage(tabela.Handle, 0x202, IntPtr.Zero, ponto);
+                    // Sem FullRowSelect, o clique escolhe a célula, e não a linha
+                    if (tabela.SelectionMode != DataGridViewSelectionMode.FullRowSelect)
                         observacao = $" (o clique escolhe só a célula, e SelectedRows fica vazio: SelectionMode é {tabela.SelectionMode}, não FullRowSelect)";
-                    }
-                    Disparar(tabela, "OnCellClick", new DataGridViewCellEventArgs(celula.ColumnIndex, celula.RowIndex));
-                    Disparar(tabela, "OnCellMouseClick", new DataGridViewCellMouseEventArgs(celula.ColumnIndex, celula.RowIndex, 3, 3, new MouseEventArgs(MouseButtons.Left, 1, 3, 3, 0)));
-                    Disparar(tabela, "OnClick", EventArgs.Empty);
-                    Disparar(tabela, "OnMouseClick", new MouseEventArgs(MouseButtons.Left, 1, 3, 3, 0));
                     break;
             }
         }
+
+        private static Control ComALinha(string texto) => Limpo(texto) == "" ? null :
+            NaTela(() => Telas().Take(1).SelectMany(Todos).FirstOrDefault(c => c.Enabled && (c is ListBox || c is ListView || c is DataGridView) && Linhas(c).Any(l => Limpo(l).Contains(Limpo(texto)))));
+
+        private static IEnumerable<string> Linhas(Control c) =>
+            c is ListBox lista ? lista.Items.Cast<object>().Select(lista.GetItemText)
+            : c is ListView itens ? itens.Items.Cast<ListViewItem>().Select(x => string.Join(" ", x.SubItems.Cast<ListViewItem.ListViewSubItem>().Select(s => s.Text)))
+            : ((DataGridView)c).Rows.Cast<DataGridViewRow>().Where(x => !x.IsNewRow).Select(Escrito);
 
         private static int Posicao(IEnumerable<string> opcoes, string valor)
         {
@@ -344,6 +372,14 @@ namespace NeutrinoUsaAsTelas
 
         private static string Escrito(DataGridViewRow linha) => string.Join(" | ", linha.Cells.Cast<DataGridViewCell>().Where(c => c.Visible).Select(c => Convert.ToString(c.FormattedValue)));
 
+        // A lista recebeu os dados, mas nenhuma coluna sabe o que mostrar
+        private static string LinhasEmBranco(DataGridView tabela)
+        {
+            var linhas = tabela.Rows.Cast<DataGridViewRow>().Where(x => !x.IsNewRow).ToList();
+            if (linhas.Count == 0 || linhas.Any(x => Escrito(x).Replace("|", "").Trim() != "")) return "";
+            return "\n    AVISO: as linhas existem, mas aparecem em branco: as colunas não estão ligadas aos dados. Coluna criada à mão com DataSource precisa de DataPropertyName com o nome da propriedade (o Name não basta).";
+        }
+
         private static string Valor(Control c)
         {
             switch (c)
@@ -353,7 +389,7 @@ namespace NeutrinoUsaAsTelas
                 case NumericUpDown numero: return numero.Value.ToString();
                 case ListBox lista: return string.Join("; ", lista.Items.Cast<object>().Take(20).Select(lista.GetItemText));
                 case ListView lista: return string.Join("; ", lista.Items.Cast<ListViewItem>().Take(20).Select(x => string.Join(" | ", x.SubItems.Cast<ListViewItem.ListViewSubItem>().Select(s => s.Text))));
-                case DataGridView tabela: return $"{tabela.Rows.Count} linhas; colunas {string.Join(" | ", tabela.Columns.Cast<DataGridViewColumn>().Where(x => x.Visible).Select(x => x.HeaderText))}" + string.Concat(tabela.Rows.Cast<DataGridViewRow>().Take(20).Select(x => "\n    " + Escrito(x)));
+                case DataGridView tabela: return $"{tabela.Rows.Count} linhas; colunas {string.Join(" | ", tabela.Columns.Cast<DataGridViewColumn>().Where(x => x.Visible).Select(x => x.HeaderText))}" + string.Concat(tabela.Rows.Cast<DataGridViewRow>().Take(20).Select(x => "\n    " + Escrito(x))) + LinhasEmBranco(tabela);
                 default: return c.Text;
             }
         }
@@ -398,13 +434,14 @@ namespace NeutrinoUsaAsTelas
                 catch (Engano e) { erro = e; }
                 finally { acabou = true; }
             }));
-            string avisos = "";
+            string avisos = avisado = "";
             int quieto = 0;
             for (int i = 0; i < 150 && quieto < 3; i++)
             {
                 Thread.Sleep(80);
                 string aviso = ResponderAviso();
                 avisos += aviso;
+                avisado = avisos;
                 bool nova = false;
                 try { nova = !acabou && Application.OpenForms.Count > antes; } catch (Exception) { }
                 quieto = aviso == "" && (acabou || nova) ? quieto + 1 : 0;
@@ -472,6 +509,7 @@ namespace NeutrinoUsaAsTelas
         [DllImport("user32.dll")] private static extern bool GetWindowRect(IntPtr j, out Area a);
         [DllImport("user32.dll")] private static extern bool SetWindowPos(IntPtr j, IntPtr d, int x, int y, int l, int a, uint c);
         [DllImport("user32.dll", EntryPoint = "PostMessageW")] private static extern bool PostMessage(IntPtr j, uint m, IntPtr w, IntPtr l);
+        [DllImport("user32.dll")] private static extern IntPtr SendMessage(IntPtr janela, int mensagem, IntPtr w, IntPtr l);
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetWindowText(IntPtr j, StringBuilder t, int m);
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetClassName(IntPtr j, StringBuilder t, int m);
     }

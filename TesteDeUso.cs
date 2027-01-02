@@ -67,7 +67,7 @@ public static partial class TesteDeUso
         tudo.Add(new XElement(nome + "ItemGroup", arquivos.Select(f => new XElement(nome + "Compile", new XAttribute("Include", f)))));
 
         Directory.CreateDirectory(pasta);
-        projeto.Save(Path.Combine(pasta, "Teste.csproj"));
+        projeto.Save(Path.Combine(pasta, "Teste" + Path.GetExtension(csproj)));
     }
 
     // O modelo costuma escrever "using NomeDoProjeto;" mesmo quando as classes não têm namespace, e o teste não compilaria

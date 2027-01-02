@@ -25,7 +25,7 @@ public sealed class TelasDoPrograma(Process programa)
         ["sair", "fechar", "cancelar", "remover", "eliminar", "excluir", "apagar", "limpar", "enviar", "imprimir", "pagar", "comprar", "publicar",
          "exit", "quit", "close", "cancel", "remove", "delete", "clear", "send", "print", "pay", "buy", "publish"];
 
-    private readonly List<string> _problemas = [], _fotos = [];
+    private readonly List<string> _semRotulo = [], _problemas = [], _fotos = [];
     private readonly List<IReadOnlyList<ControleNaFoto>> _controles = [];
     private readonly Dictionary<string, string> _telas = [];       // botão → o que a tela dele tem escrito
 
@@ -33,6 +33,9 @@ public sealed class TelasDoPrograma(Process programa)
     public string Apertado { get; private set; } = "";
 
     public string Problemas => string.Join("\n", _problemas.Distinct());
+
+    /// <summary>Os campos sem nenhum texto ao lado, em cima ou como título do quadro. O texto de exemplo de dentro do campo não se vê daqui.</summary>
+    public string SemRotulo => string.Join("\n", _semRotulo.Distinct());
 
     /// <summary>As telas, para o modelo ver o que a medida não pega (um título sem sentido, por exemplo).</summary>
     public IReadOnlyList<string> Fotos => _fotos;
@@ -156,6 +159,35 @@ public sealed class TelasDoPrograma(Process programa)
         }
     }
 
+    private void MedirRotulos(string tela, IReadOnlyList<nint> filhos)
+    {
+        const int Longe = 260, Acima = 34;
+        List<(nint Janela, string Tipo, Area Onde)> todos = [];
+        foreach (nint filho in filhos)
+            if (Tipo(filho) is { } tipo && GetWindowRect(filho, out var r) && r.Direita > r.Esquerda && r.Baixo > r.Cima)
+                todos.Add((filho, tipo, r));
+        bool DePreencher((nint Janela, string Tipo, Area Onde) t) => t.Tipo is "campo" or "lista" or "lista de opções" && Tipo(GetParent(t.Janela)) != "lista de opções";
+        var campos = todos.Where(DePreencher).ToList();
+        // Cada texto é de um campo só: o primeiro à direita, na mesma linha; se não há, o primeiro embaixo. O rótulo do vizinho não serve
+        HashSet<nint> comTexto = [];
+        foreach (var t in todos.Where(t => t.Tipo == "texto" && Texto(t.Janela).Trim() != ""))
+        {
+            var lado = campos.Where(c => c.Onde.Esquerda >= t.Onde.Esquerda && c.Onde.Cima < t.Onde.Baixo && c.Onde.Baixo > t.Onde.Cima && c.Onde.Esquerda - t.Onde.Direita < Longe).OrderBy(c => c.Onde.Esquerda).FirstOrDefault();
+            var baixo = campos.Where(c => c.Onde.Cima >= t.Onde.Baixo - Folga && c.Onde.Cima - t.Onde.Baixo < Acima && c.Onde.Esquerda < t.Onde.Direita && c.Onde.Direita > t.Onde.Esquerda).OrderBy(c => c.Onde.Cima).ThenBy(c => Math.Abs(c.Onde.Esquerda - t.Onde.Esquerda)).FirstOrDefault();
+            comTexto.Add(lado.Janela != 0 ? lado.Janela : baixo.Janela);
+        }
+        foreach (var campo in campos.Where(c => c.Tipo != "lista"))
+        {
+            var c = campo.Onde;
+            bool temTexto = comTexto.Contains(campo.Janela);
+            // Um campo sozinho num quadro com título: o título diz o que é
+            nint quadro = GetParent(campo.Janela);
+            bool noQuadro = Tipo(quadro) == "quadro" && Texto(quadro) != "" && campos.Count(t => GetParent(t.Janela) == quadro) == 1;
+            if (!temTexto && !noQuadro)
+                _semRotulo.Add($"{tela}: {campo.Tipo} de {c.Direita - c.Esquerda}x{c.Baixo - c.Cima}{(Texto(campo.Janela) is { Length: > 0 and < 40 } escrito ? $", com \"{escrito}\"" : "")}");
+        }
+    }
+
     private void Medir(nint janela)
     {
         string tela = $"Tela \"{Texto(janela)}\"";
@@ -167,6 +199,7 @@ public sealed class TelasDoPrograma(Process programa)
             _problemas.Add($"Ao apertar \"{Apertado}\" apareceu um erro: {escrito[..Math.Min(escrito.Length, 1500)]}");
             return;
         }
+        MedirRotulos(tela, filhos);
         foreach (var grupo in filhos.GroupBy(GetParent))
         {
             if ((GetWindowLong(grupo.Key, -16) & ComRolagem) != 0)

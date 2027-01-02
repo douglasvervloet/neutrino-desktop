@@ -357,7 +357,8 @@
   <label title="A língua da tela e das respostas">Idioma<select id="ajusteIdioma"><option value="">Sistema</option><option value="pt-BR">Português</option><option value="en">English</option><option value="es">Español</option></select></label>
   <label title="As cores claras ou escuras da janela">Tema<select id="ajusteTema"><option value="">Sistema</option><option value="claro">Claro</option><option value="escuro">Escuro</option></select></label>
   <label title="Aumenta ou diminui letras, botões e espaços. Também com Ctrl + e Ctrl −; Ctrl 0 volta a 100%">Tamanho da tela<select id="ajusteTamanho"></select></label>
-  <label id="linhaMemoria" title="Velocidade: escreve mais rápido. Contexto: lembra conversas maiores. Automático: muda quando a conversa cresce">Memória da placa<select id="ajusteMemoria"><option value="">Automático</option><option value="velocidade">Velocidade</option><option value="contexto">Contexto</option></select></label></section>
+  <label id="linhaMemoria" title="Velocidade: escreve mais rápido. Contexto: lembra conversas maiores. Automático: muda quando a conversa cresce">Memória da placa<select id="ajusteMemoria"><option value="">Automático</option><option value="velocidade">Velocidade</option><option value="contexto">Contexto</option></select></label>
+  <label title="A placa esquenta menos e escreve um pouco mais devagar. Vale para todos os programas, até você fechar o Junior N. O sistema pede permissão">Modo silencioso<input type="checkbox" id="ajusteSilencioso"></label></section>
   <section data-aba="IAs" role="tabpanel" aria-label="Outras IAs">
     <label title="Se o mesmo erro volta 3 vezes, mostra a pergunta e só envia com o seu sim">Pedir ajuda a<select id="iaQual"><option value="">Nenhuma</option></select></label>
     <label title="Programa: usa a conta do que já está instalado. Chave: usa a API sem instalar nada e é cobrada por uso">Ligação<select id="iaForma"><option value="">Programa</option><option value="chave">Chave</option></select></label>
@@ -395,7 +396,7 @@ const RECURSOS = {
   Programar: {
     etapas: ['Dividir em etapas', 'Um pedido grande vira uma lista de itens e até 8 etapas, feitas e conferidas uma por vez'],
     corrigir: ['Corrigir erros sozinho', 'Roda o comando da pasta e conserta os erros, até 10 tentativas. Desligado, só mostra o erro'],
-    testar: ['Testar o programa', 'Com a opção Abrir da pasta, prova o código num teste curto ou roda o programa de console (.NET)'],
+    testar: ['Testar o programa', 'Com a opção Abrir da pasta, prova o código num teste curto ou roda o programa de console'],
     usarTelas: ['Usar as telas', 'Com a opção Abrir da pasta, preenche, clica e confere o resultado numa cópia com dados vazios'],
     olhar: ['Olhar as fotos das telas', 'Com o leitor de fotos, o modelo procura defeitos nas telas do programa'],
     revisar: ['Revisar item por item', 'No fim das etapas, confere cada item do pedido no código, e o que faltar volta para ser feito'],
@@ -602,7 +603,7 @@ function atualizarResposta(m) {
   medida.title = g ? `${QUANTOS(g.lidos)} lidos, ${QUANTOS(g.escritos)} escritos${g.guardados ? `, ${QUANTOS(g.guardados)} reaproveitados` : ''}${m.graus ? `; placa até ${m.graus} °C` : ''}` : '';
 }
 
-const PASSOS = { ajuda: ['faisca', 'Pediu ajuda ao'], orientar: ['lapis', 'Você disse:'], git: ['salvar', 'Gravou no Git:'], modelo_de_tela: ['lupa', 'Viu o modelo de tela:'], planejar: ['folha', 'Planejou'], revisar: ['lupa', 'Revisou'], avaliar: ['sim', 'Conferiu o item:'], etapa: ['folha', 'Etapa'], anotar: ['sim', 'Anotou:'], aprender: ['lapis', 'Anotou a lição:'], abriu: ['tocar', 'Abriu'], testar: ['tocar', 'Testou'], rodar: ['tocar', 'Rodou'], usar_telas: ['tocar', 'Usou'], voltar: ['folha', 'Voltou'], ver_tipo: ['lupa', 'Consultou'], pesquisar: ['globo', 'Pesquisou'], abrir: ['link', 'Abriu'], buscar: ['lupa', 'Procurou'], listar: ['lupa', 'Listou'], ler: ['folha', 'Leu'], escrever: ['lapis', 'Gravou'], trocar: ['lapis', 'Mudou'], conferir: ['tocar', 'Conferiu'] };
+const PASSOS = { repetiu: ['folha', 'Parou de repetir o texto:'], ajuda: ['faisca', 'Pediu ajuda ao'], orientar: ['lapis', 'Você disse:'], git: ['salvar', 'Gravou no Git:'], modelo_de_tela: ['lupa', 'Viu o modelo de tela:'], planejar: ['folha', 'Planejou'], revisar: ['lupa', 'Revisou'], avaliar: ['sim', 'Conferiu o item:'], etapa: ['folha', 'Etapa'], anotar: ['sim', 'Anotou:'], aprender: ['lapis', 'Anotou a lição:'], abriu: ['tocar', 'Abriu'], testar: ['tocar', 'Testou'], rodar: ['tocar', 'Rodou'], chamar_api: ['tocar', 'Chamou'], nao_abriu: ['folha', 'Não abriu:'], ver_guia: ['folha', 'Leu o guia:'], ver_comando: ['lupa', 'Consultou'], usar_telas: ['tocar', 'Usou'], voltar: ['folha', 'Voltou'], ver_tipo: ['lupa', 'Consultou'], pesquisar: ['globo', 'Pesquisou'], abrir: ['link', 'Abriu'], buscar: ['lupa', 'Procurou'], listar: ['lupa', 'Listou'], ler: ['folha', 'Leu'], escrever: ['lapis', 'Gravou'], trocar: ['lapis', 'Mudou'], apagar: ['nao', 'Apagou'], conferir: ['tocar', 'Conferiu'] };
 function mostrarPassos(m, agora) {
   const el = m.el.querySelector('.passos'), passos = m.passos || [];
   el.hidden = !passos.length && !m.tempo;
@@ -613,13 +614,23 @@ function mostrarPassos(m, agora) {
   if (agora && passos.length && mudou(passos.at(-1))) recarregarArquivo();
   el.innerHTML = passos.map(p => {
     const [desenho, nome] = PASSOS[p.nome] || ['nao', p.nome];
-    const provou = p.ok && ['conferir', 'testar', 'rodar', 'usar_telas'].includes(p.nome);
+    const provou = p.ok && ['conferir', 'testar', 'rodar', 'chamar_api', 'usar_telas'].includes(p.nome);
     return `<div class="passo${provou ? ' passou' : p.ok ? '' : ' falhou'}">${icone(provou ? 'sim' : p.ok ? desenho : 'nao')}<span class="corta"><span>${nome}</span> <span translate="no">${esc(p.oque)}</span><span>${p.ok ? provou ? ': passou' : '' : p.nome === 'conferir' ? ': falhou' : ': ' + esc(p.saida)}</span></span></div>`
       + (p.nome === 'conferir' && !p.ok ? `<pre>${esc(p.saida)}</pre>` : '');
   }).join('') + (!agora && mudados.length ? `<button class="ligado mudancas-ver"${desfeito ? ' disabled' : ''}>${icone('folha')}Ver mudanças</button> <button class="ligado desfazer"${desfeito ? ' disabled' : ''}>${icone('voltar')}${desfeito ? 'Desfeito' : 'Desfazer'}</button><div class="mudancas"></div>` : '') + relatorio(m, agora);
 }
-const mudou = p => p.ok && (p.nome === 'escrever' || p.nome === 'trocar');
-const arquivosMudados = m => [...new Set((m.passos || []).filter(mudou).map(p => p.oque.replace(/\\/g, '/').replace(/^\.\//, '')))];
+const mudou = p => p.ok && ['escrever', 'trocar', 'apagar'].includes(p.nome);
+const arquivosMudados = m => {
+  const mudados = new Set(), apagados = new Set();
+  for (const p of (m.passos || [])) {
+    if (p.nome === 'voltar') apagados.forEach(a => mudados.add(a));     // voltar ao ponto traz de volta o que foi apagado
+    if (!mudou(p)) continue;
+    const arquivo = p.oque.replace(/\\/g, '/').replace(/^\.\//, '');
+    mudados[p.nome === 'apagar' ? 'delete' : 'add'](arquivo);
+    if (p.nome === 'apagar') apagados.add(arquivo);
+  }
+  return [...mudados];
+};
 const foiDesfeito = (m, arquivo) => !!m.desfeito || (m.desfeitos || []).includes(arquivo);
 
 // As linhas que saíram e as que entraram, com 3 linhas iguais em volta: [sinal, linha, número]. O número é o do arquivo de agora; nas que saíram, o de antes
@@ -1007,6 +1018,19 @@ function somarTokens(uso) {
 }
 const QUANTOS = n => n.toLocaleString(regiao(), n < 10000 ? {} : { notation: 'compact', maximumFractionDigits: n < 1e6 ? 0 : 1 });
 
+// O modelo às vezes se prende e escreve os mesmos parágrafos até o limite. Só conta o ciclo exato, sem nada novo no meio: código tem trechos parecidos.
+// Devolve onde cortar, logo depois da primeira volta, ou 0 se não se repete
+const FIM_IGUAL = 200, VOLTAS_IGUAIS = 4, MAIOR_VOLTA = 3000;
+function ondeSeRepete(texto) {
+  const fim = texto.slice(-FIM_IGUAL);
+  if (new Set(fim.replace(/\s/g, '')).size < 8) return 0;     // linha de traços ou de espaços não conta
+  const volta = texto.length - FIM_IGUAL - texto.lastIndexOf(fim, texto.length - FIM_IGUAL - 1), tudo = Math.max(volta * VOLTAS_IGUAIS, FIM_IGUAL * VOLTAS_IGUAIS);
+  if (volta > MAIOR_VOLTA || tudo > texto.length || texto.slice(volta - tudo) !== texto.slice(-tudo, -volta)) return 0;
+  let inicio = texto.length - tudo;
+  while (inicio > 0 && texto[inicio - 1] === texto[inicio - 1 + volta]) inicio--;
+  return inicio + volta;
+}
+
 // Um pedido ao motor. Chama "tocar" a cada pedaço e devolve as ferramentas que o modelo quer usar
 async function pedir(mensagens, ferramentas, sinal, tocar, nivel = L.esforco) {
   const esforco = ESFORCOS[nivel], usos = [];
@@ -1021,6 +1045,7 @@ async function pedir(mensagens, ferramentas, sinal, tocar, nivel = L.esforco) {
   }
   const leitor = res.body.getReader(), letra = new TextDecoder();
   let resto = '', fim = '';
+  const escrito = { content: '', reasoning_content: '' }, visto = { content: 0, reasoning_content: 0 };
   for (let parte; !(parte = await leitor.read()).done;) {
     const linhas = (resto + letra.decode(parte.value, { stream: true })).split('\n');
     resto = linhas.pop();
@@ -1037,6 +1062,15 @@ async function pedir(mensagens, ferramentas, sinal, tocar, nivel = L.esforco) {
       }
       if (evento.usage) somarTokens(evento.usage);
       tocar(evento, escolha.delta || {});
+      for (const campo in escrito) {
+        escrito[campo] += escolha.delta && escolha.delta[campo] || '';
+        if (escrito[campo].length - visto[campo] < FIM_IGUAL) continue;
+        visto[campo] = escrito[campo].length;
+        const corte = ondeSeRepete(escrito[campo]);
+        if (!corte) continue;
+        await leitor.cancel();       // o motor para de escrever
+        return { usos: [], cortada: false, repetiu: true, inteiro: campo === 'content' ? escrito.content.slice(0, corte) : '' };
+      }
     }
   }
   return { usos, cortada: fim === 'length' };
@@ -1148,7 +1182,10 @@ async function receber(andamento, m) {
     const mensagens = valem(c, m).map(paraOModelo);
     if (c.pasta) await programar(c, m, mensagens, texto, sinal, tocar, desenhar);
     else if (c.internet && ligado('internet')) await pesquisar(c, m, mensagens, texto, sinal, tocar, desenhar);
-    else await pedir([...comSistema(c, texto), ...mensagens], null, sinal, tocar);
+    else {
+      const { repetiu, inteiro } = await pedir([...comSistema(c, texto), ...mensagens], null, sinal, tocar);
+      if (repetiu) m.content = (inteiro + '\n\n' + t('Parei aqui: o texto estava se repetindo.')).trim();
+    }
   } catch (e) {
     if (e.name !== 'AbortError') erro = e.message.slice(0, 200);
   }
@@ -1175,7 +1212,7 @@ function parar() {
 
 // ---------- programar numa pasta ----------
 
-const TENTATIVAS = 10, CASOS_GUARDADOS = 8, VEZES_NO_MESMO_ERRO = 3, PASSOS_NO_MAXIMO = 120, MUDANCAS_SEM_CONFERIR = 8, PASSOS_DEPOIS_DE_PRONTO = 12, PASSOS_SEM_MUDAR = 10, PASSOS_ATE_TRAVAR = 16, PASSOS_ATE_DESISTIR = 24, POSICOES_FIXAS = 4, ETAPAS_NO_MAXIMO = 8, VEZES_POR_ETAPA = 3, LETRAS_DA_NOTA = 900, REVISOES = 3, RECUSAS_DO_PLANO = 3, TEMPO_DO_PLANO = 90 * 60000, PESQUISAS_DE_ERRO = 3, AJUDAS_POR_PEDIDO = 3, VEZES_SEM_AJUDAR = 3, CONFERENCIA_RAPIDA = 10000;
+const TENTATIVAS = 10, CASOS_GUARDADOS = 8, SEQUENCIAS_GUARDADAS = 4, VEZES_NO_MESMO_ERRO = 3, PASSOS_NO_MAXIMO = 120, MUDANCAS_SEM_CONFERIR = 8, PASSOS_DEPOIS_DE_PRONTO = 12, PASSOS_SEM_MUDAR = 10, PASSOS_ATE_TRAVAR = 16, PASSOS_ATE_DESISTIR = 24, CONSERTOS_ATE_AVISAR = 5, CONSERTOS_ATE_DESISTIR = 9, POSICOES_FIXAS = 4, ETAPAS_NO_MAXIMO = 8, VEZES_POR_ETAPA = 3, LETRAS_DA_NOTA = 900, REVISOES = 3, RECUSAS_DO_PLANO = 3, TEMPO_DO_PLANO = 90 * 60000, PESQUISAS_DE_ERRO = 3, AJUDAS_POR_PEDIDO = 3, VEZES_SEM_AJUDAR = 3, CONFERENCIA_RAPIDA = 10000;
 const ferramenta = (name, description, campos, obrigatorios) => ({ type: 'function', function: { name, description, parameters: { type: 'object', properties: campos, required: obrigatorios } } });
 const TEXTO = d => ({ type: 'string', description: d });
 const FERRAMENTAS = [
@@ -1183,6 +1220,7 @@ const FERRAMENTAS = [
   ferramenta('trocar', 'Troca um trecho de um arquivo que já existe', { caminho: TEXTO('caminho do arquivo'), antigo: TEXTO('trecho exato que está no arquivo, uma única vez'), texto: TEXTO('o que entra no lugar') }, ['caminho', 'antigo', 'texto']),
   ferramenta('trocar_em_todos', 'Troca um nome ou trecho em todos os lugares do projeto de uma vez. Use quando o mesmo erro aparece em vários lugares', { antigo: TEXTO('o texto errado, exato'), texto: TEXTO('o que entra no lugar'), caminho: TEXTO('só nesta pasta ou arquivo') }, ['antigo', 'texto']),
   ferramenta('escrever', 'Cria um arquivo ou troca o conteúdo inteiro dele', { caminho: TEXTO('caminho do arquivo'), texto: TEXTO('conteúdo completo') }, ['caminho', 'texto']),
+  ferramenta('apagar', 'Apaga um arquivo que você criou por engano neste pedido. Os que já existiam não podem ser apagados', { caminho: TEXTO('caminho do arquivo') }, ['caminho']),
   ferramenta('buscar', 'Procura um texto nos arquivos do projeto e diz em que arquivo e linha está', { texto: TEXTO('o que procurar, sem diferenciar maiúsculas: um nome de classe, de função ou uma palavra'), caminho: TEXTO('só nesta pasta ou arquivo') }, ['texto']),
   ferramenta('listar', 'Lista os arquivos do projeto ou de uma pasta dele', { caminho: TEXTO('só esta pasta') }, [])
 ];
@@ -1198,16 +1236,23 @@ const RODAR = ferramenta('rodar', 'Roda o programa de console do projeto como a 
   entrada: TEXTO('o que a pessoa digitaria, uma resposta por linha, se o programa faz perguntas'),
   esperado: TEXTO('a saída inteira e exata que o pedido exige, calculada por você a partir do pedido, sem olhar o código'),
   codigo: { type: 'integer', description: 'o código de término que o pedido exige' } }, ['argumentos']);
+const CHAMAR_API = ferramenta('chamar_api', 'Liga uma cópia do servidor do projeto, com os dados vazios, faz os pedidos um depois do outro e confere cada resposta', { pedidos: { type: 'array', description: 'na ordem; os dados gravados por um valem para os seguintes, mas não para a próxima vez', items: { type: 'object', properties: { metodo: TEXTO('GET, POST, PUT, PATCH ou DELETE'), caminho: TEXTO('começa com /, como /clientes/1; {1.id} põe o campo id da resposta do 1º pedido, e vale também no corpo e nos cabeçalhos'), corpo: { type: 'object', description: 'o JSON enviado' }, cabecalhos: { type: 'array', items: { type: 'string' }, description: 'como "Authorization: Bearer {1.token}"' }, status: { type: 'integer', description: 'o status que o pedido exige' }, contem: { type: 'array', items: { type: 'string' }, description: 'textos que a resposta precisa ter' } }, required: ['metodo', 'caminho', 'status'] } } }, ['pedidos']);
+const O_QUE_CHAMAR = 'criar, ler de volta, listar, mudar e eliminar; um dado errado, que deve dar 400; e um id que não existe, que deve dar 404';
+const PEDIR_API = `O código compila e o servidor liga. Falta provar que funciona: use chamar_api com uma sequência que cubra o que a API já tem: ${O_QUE_CHAMAR}. Tire os status e os valores do pedido da pessoa, não do código. Se sair diferente, veja quem errou e conserte o projeto quando o erro for dele. Depois diga em poucas linhas o que mudou.`;
+const COMPLETAR_API = `O código compila e o servidor liga. O que você chamou cobre tudo isto: ${O_QUE_CHAMAR}? Se falta algo que a API tem, use chamar_api. Depois diga em poucas linhas o que mudou.`;
+const VER_GUIA = ferramenta('ver_guia', 'Mostra um guia curto com a sintaxe e os enganos comuns. Use uma vez antes de escrever nessa tecnologia', { nome: TEXTO('sqlserver, oracle, postgresql, powershell, bash, bat, aspnet (API em C#), asp (o antigo, em VBScript), vbnet ou react') }, ['nome']);
+const VER_COMANDO = ferramenta('ver_comando', 'Mostra a ajuda de um comando instalado neste computador (cmdlet do PowerShell, comando do cmd ou do Linux), sem executá-lo', { nome: TEXTO('só o nome, como Get-ChildItem, robocopy ou find'), filtro: TEXTO('só as partes que falam disto') }, ['nome']);
+const DE_SCRIPT = ['PowerShell', 'bash', 'bat', 'ASP clássico', 'SQL', 'Geral'];
 const MODELO_DE_TELA = ferramenta('modelo_de_tela', 'Mostra o código pronto de uma tela em Windows Forms que se arruma sozinha, sem posições fixas', { nome: TEXTO('menu (botões que abrem telas), cadastro (campos, quadro e botões) ou lista (filtro, tabela e detalhes)') }, ['nome']);
 const MODELO_DE_PAGINA = ferramenta('modelo_de_tela', 'Mostra o código pronto de uma página da web que se ajusta do computador ao celular', { nome: TEXTO('menu (links para outras páginas), cadastro (formulário que grava) ou lista (procura, filtro e tabela)') }, ['nome']);
 const REGRA_DAS_PAGINAS = 'Para criar ou refazer uma página, veja antes o modelo_de_tela mais parecido e adapte ao estilo que o projeto já tem. Arrume com grid e flex, sem position absolute nem largura fixa; cada campo com o seu label; nada de biblioteca baixada da internet, a não ser que o projeto já use. '
   + 'Um servidor deve usar a porta da variável de ambiente PORT quando ela existir. ';
-const USAR_PAGINA = ferramenta('usar_telas', 'Abre a página do projeto num navegador com os dados vazios, usa como uma pessoa e devolve o que apareceu em cada passo e no fim', { passos: { type: 'array', items: { type: 'string' }, description: 'um por linha: "clicar BOTÃO" ou "clicar BOTÃO em LINHA" quando cada linha tem o seu, "escrever CAMPO = VALOR", "escolher LISTA = OPÇÃO", "responder Sim" ou "responder Não" logo depois do passo que abre um aviso do navegador, "recarregar", "ir /endereço", "ver TEXTO" e "não ver TEXTO". Campo e botão pelo texto que aparece na página. Exemplo: "escrever Nome = Ana", "clicar Salvar", "ver Ana"' } }, ['passos']);
+const USAR_PAGINA = ferramenta('usar_telas', 'Abre a página do projeto num navegador com os dados vazios, usa como uma pessoa e devolve o que apareceu em cada passo e no fim', { passos: { type: 'array', items: { type: 'string' }, description: 'um por linha: "clicar BOTÃO" ou "clicar BOTÃO em LINHA" quando cada linha tem o seu, "escrever CAMPO = VALOR", "escolher LISTA = OPÇÃO", "responder Sim" ou "responder Não" logo depois do passo que abre um aviso do navegador, "recarregar", "ir /endereço", "ver TEXTO" e "não ver TEXTO". Em React, o servidor de dados não está ligado: comece com uma linha por resposta dele, como "quando GET /api/clientes responder 200 [{"id":1,"nome":"Ana"}]"; repetida, vale a seguinte a cada pedido. Campo e botão pelo texto que aparece na página. Exemplo: "escrever Nome = Ana", "clicar Salvar", "ver Ana"' } }, ['passos']);
 const PEDIR_USO_DA_PAGINA = 'O código passou e a página abre. Falta usá-la como a pessoa: use usar_telas com um roteiro que preencha tudo e guarde, recarregue e confira com ver que o dado continua lá; depois mude algo e confira; elimine e confira com não ver; e tente um valor errado. Faça só o que a página já tem. '
   + 'Se falhar, veja se o engano é do roteiro ou da página, e conserte a página quando for dela. Depois diga em poucas linhas o que mudou. Se não há o que usar, só responda.';
 const REGRA_DAS_TELAS = 'Para criar ou refazer uma tela, veja antes o modelo_de_tela mais parecido e adapte. Monte com TableLayoutPanel, FlowLayoutPanel e Dock; não use Location nem conta de posição. ';
 // Só com telas em Windows Forms: faz na cópia do programa o que a pessoa faria
-const USAR_TELAS = ferramenta('usar_telas', 'Usa as telas do programa como uma pessoa, numa cópia com os dados vazios, e devolve o que apareceu em cada passo e na tela do fim', { passos: { type: 'array', items: { type: 'string' }, description: 'um por linha: "clicar BOTÃO", "escrever CAMPO = VALOR", "escolher LISTA = VALOR" (também para uma linha de tabela), "responder Sim" logo depois do passo que abre uma pergunta, "fechar" (a tela da frente), "ver TEXTO" e "não ver TEXTO". Campo e botão pelo texto que aparece na tela. Exemplo: "escrever Nome = Ana", "clicar Salvar", "ver Ana"' } }, ['passos']);
+const USAR_TELAS = ferramenta('usar_telas', 'Usa as telas do programa como uma pessoa, numa cópia com os dados vazios, e devolve o que apareceu em cada passo e na tela do fim', { passos: { type: 'array', items: { type: 'string' }, description: 'um por linha: "clicar BOTÃO", "escrever CAMPO = VALOR", "escolher LISTA = VALOR" (também para uma linha de tabela), "responder Sim" logo depois do passo que abre uma pergunta, "fechar" (a tela da frente), "ver TEXTO" (na tela ou no aviso do passo de antes) e "não ver TEXTO". Campo e botão pelo texto que aparece na tela. Exemplo: "escrever Nome = Ana", "clicar Salvar", "ver Ana"' } }, ['passos']);
 const PEDIR_USO = 'Falta usar as telas como a pessoa: use usar_telas com um roteiro que comece na primeira tela, preencha tudo e guarde, feche, entre de novo onde o dado deve aparecer e confira com ver; depois mude algo, guarde e confira; e elimine e confira com não ver. Faça só o que as telas já têm. '
   + 'Se falhar, veja se o engano é do roteiro ou do programa, e conserte o programa quando for dele. Se ainda não há o que usar nas telas, só responda.';
 const VER_FOTOS = 'Abri o programa e fotografei as telas. Veja se algo está errado para quem usa: título de coluna sem sentido, quadro vazio, texto cortado, parte que foi pedida e não aparece. Confira no código antes de mudar: a foto pode enganar.';
@@ -1303,10 +1348,10 @@ async function fazerEtapas(c, m, mensagens, instrucoes, sinal, tocar, desenhar, 
     desenhar();
     await mandar('/api/projeto/ponto', { pasta: c.pasta.caminho, pedido: m.pedido }, sinal);
     for (let vez = 1; !etapa.feita; vez++) {
-      const antes = m.passos.filter(mudou).length;
+      const antes = m.passos.filter(mudou).length, inicio = m.passos.length;
       try {
         await fazerEtapa(c, m, [...mensagens.slice(0, -1), { role: 'user', content: daEtapa(m, i) }], instrucoes, sinal, tocar, desenhar, true);
-        if (m.passos.filter(mudou).length === antes && !etapa.nota) throw new Error('Nada foi gravado.');      // na segunda vez aceita: pode já estar pronto
+        if (m.passos.filter(mudou).length === antes && !etapa.nota && !m.passos.slice(inicio).some(p => p.ok && ['testar', 'rodar', 'chamar_api', 'usar_telas'].includes(p.nome))) throw new Error('Nada foi gravado.');      // pode já estar pronto: aceita com um teste que passou ou na segunda vez
         etapa.feita = true;
         for (const n of etapa.itens) m.itens[n].situacao = 'feito';
         etapa.nota = m.content.trim().slice(0, LETRAS_DA_NOTA);
@@ -1407,6 +1452,12 @@ async function revisar(c, m, mensagens, instrucoes, sinal, tocar, desenhar) {
       desenhar();
       return r;
     }
+    if (nome === 'chamar_api') {
+      const lista = Array.isArray(dados.pedidos) ? dados.pedidos : [], r = await mandar('/api/projeto/chamar_api', { pasta: c.pasta.caminho, pedido: m.pedido, texto: JSON.stringify(lista) }, sinal);
+      m.passos.push({ nome, oque: `a API (${lista.length} pedidos)`, ok: r.ok, saida: r.ok ? '' : r.texto });
+      desenhar();
+      return r;
+    }
     if (nome === 'testar' || nome === 'usar_telas') {
       const r = await mandar('/api/projeto/' + nome, { pasta: c.pasta.caminho, pedido: m.pedido, texto: nome === 'testar' ? String(dados.codigo || '') : roteiro(dados) }, sinal);
       m.passos.push({ nome, oque: nome === 'testar' ? 'o uso das classes' : 'o programa', ok: r.ok, saida: r.ok ? '' : r.texto });
@@ -1430,11 +1481,11 @@ async function revisar(c, m, mensagens, instrucoes, sinal, tocar, desenhar) {
     return { ok: true, texto: faltam() };
   };
   const pedido = comPedido(m, '\n\nO programa já foi feito. Revise estes itens:\n' + [...aVer].map(i => `${i + 1}. ${m.itens[i].texto}`).join('\n'));
-  const [tela, tipo] = (await mandar('/api/projeto/tipo', { pasta: c.pasta.caminho, pedido: m.pedido }, sinal)).texto.split('|');
-  const podeTestar = c.pasta.abrir && tipo === '.NET', pagina = c.pasta.abrir && tela === 'pagina';
+  const [tela, tipo, emCsharp, banco] = (await mandar('/api/projeto/tipo', { pasta: c.pasta.caminho, pedido: m.pedido }, sinal)).texto.split('|');
+  const abre = c.pasta.abrir && !banco, podeTestar = abre && emCsharp, pagina = abre && tela === 'pagina';
   let cobrancas = 0;
   try {
-    await usarFerramentas([...comSistema(c, REGRAS_DO_REVISOR, instrucoes, 'Arquivos do projeto:\n' + arquivos.texto), ...mensagens.slice(0, -1), { role: 'user', content: pedido }], [...DE_LEITURA, ...(podeTestar && ligado('testar') ? [TESTAR] : []), ...(tela === 'console' ? podeTestar && ligado('testar') ? [RODAR] : [] : !ligado('usarTelas') ? [] : pagina ? [USAR_PAGINA] : podeTestar ? [USAR_TELAS] : []), AVALIAR], m, sinal, tocar, executar,
+    await usarFerramentas([...comSistema(c, REGRAS_DO_REVISOR, instrucoes, 'Arquivos do projeto:\n' + arquivos.texto), ...mensagens.slice(0, -1), { role: 'user', content: pedido }], [...DE_LEITURA, ...(podeTestar && ligado('testar') ? [TESTAR] : []), ...(tela === 'console' ? abre && ligado('testar') ? [RODAR] : [] : tela === 'api' ? abre && ligado('testar') ? [CHAMAR_API] : [] : !ligado('usarTelas') ? [] : pagina ? [USAR_PAGINA] : podeTestar ? [USAR_TELAS] : []), AVALIAR], m, sinal, tocar, executar,
       async () => ++cobrancas > 3 ? '' : faltam() + '. Use avaliar para cada um.');
   } catch (e) { if (e !== PRONTO) { if (e.name === 'AbortError') throw e; m.passos.push({ nome: 'revisar', oque: 'parou antes do fim', ok: false, saida: e.message }); } }
   desenhar();
@@ -1455,15 +1506,19 @@ async function fazerEtapa(c, m, mensagens, instrucoes, sinal, tocar, desenhar, d
   const arquivos = await mandar('/api/projeto/mapa', { pasta: c.pasta.caminho, pedido: m.pedido }, sinal);
   if (!arquivos.ok) throw new Error(arquivos.texto);
   const doProjeto = (nome, texto = '') => mandar('/api/projeto/' + nome, { pasta: c.pasta.caminho, pedido: m.pedido, texto }, sinal);
-  const [tela, tipo] = (await doProjeto('tipo')).texto.split('|'), dotnet = tipo === '.NET';
+  const [tela, tipo, emCsharp, banco] = (await doProjeto('tipo')).texto.split('|'), dotnet = tipo === '.NET';
+  let abre = c.pasta.abrir && !banco;      // desliga se o projeto passar a usar um banco num servidor
+  if (banco && !m.passos.some(p => p.nome === 'nao_abriu')) { m.passos.push({ nome: 'nao_abriu', oque: `usa um banco num servidor (${banco})`, ok: true, saida: '' }); desenhar(); }
   // Numa pasta ainda vazia, o pedido é que diz se vai ser da web
   const tipoDeTela = tela || (!dotnet && PEDE_PAGINA.test(JSON.stringify(mensagens.at(-1).content).slice(0, 20000)) ? 'pagina' : '');
-  const deConsole = tipoDeTela === 'console', janelas = tipoDeTela === 'janelas', pagina = tipoDeTela === 'pagina';
+  let deConsole = tipoDeTela === 'console', deApi = tipoDeTela === 'api';
+  // Numa pasta vazia, só depois se sabe se é de console; a ferramenta vai desde o começo, porque a lista não muda no meio
+  const podeRodar = testa && abre && (deConsole || !tipoDeTela && tipo === 'Geral'), podeChamar = testa && abre && (deApi || !tela && tipo === 'Geral'), janelas = tipoDeTela === 'janelas', pagina = tipoDeTela === 'pagina';
   const licoes = ligado('licoes') && (await (await fetch('/api/licoes/' + tipo, { signal: sinal })).json()).texto;
   const conversa = [...comSistema(c, REGRAS(corrige && comando, tipo, tipoDeTela), licoes && 'Erros que você já cometeu em outros projetos e como evitar:\n' + licoes, instrucoes, 'Arquivos do projeto:\n' + arquivos.texto), ...mensagens];
   const erros = [], consertos = [];      // o que deu errado neste pedido e o que mudou depois do primeiro erro
   // Junta ao erro as lições que já existem para ele. Uma que some da conferência seguinte ajudou; uma que continua três vezes, não
-  const mostradas = { conferir: new Map(), abrir: new Map(), testar: new Map(), rodar: new Map(), usar: new Map() }, avaliadas = new Set();
+  const mostradas = { conferir: new Map(), abrir: new Map(), testar: new Map(), rodar: new Map(), chamar: new Map(), usar: new Map() }, avaliadas = new Set();
   const errou = async (r, onde) => {
     if (!r.ok) erros.push(r.texto);
     if (!ligado('licoes')) return;
@@ -1482,16 +1537,27 @@ async function fazerEtapa(c, m, mensagens, instrucoes, sinal, tocar, desenhar, d
     }
     if (dele.length) r.texto += '\n\nVocê já errou isto antes. O que aprendeu:\n' + dele.map(l => '- ' + l.texto).join('\n');
   };
+  // A pasta estava vazia quando o pedido começou: depois de gravar, dá para saber como conferir
+  const descobrirComando = async () => {
+    if (!comando && mudancasFeitas() && c.pasta.conferir !== false) c.pasta.comando = comando = (await doProjeto('comando')).texto;
+    return comando;
+  };
   const lidos = new Map();     // quantas vezes leu cada trecho desde a última mudança
   // Com tudo passando, ele pode testar e reler sem fim: depois de alguns passos sem mudar nada, só falta a resposta
-  let parados = 0;
+  let parados = 0, repetidas = 0;     // passos sem mudar nada, e conferências iguais seguidas
   const basta = () => pediu && parados >= PASSOS_DEPOIS_DE_PRONTO;
   const executar = async (nome, dados) => {
-    parados = ['trocar', 'trocar_em_todos', 'escrever'].includes(nome) ? 0 : parados + 1;
-    if (nome === 'conferir') return rodar();
+    parados = ['trocar', 'trocar_em_todos', 'escrever', 'apagar'].includes(nome) ? 0 : parados + 1;
+    if (nome === 'conferir') {
+      if (!await descobrirComando()) return { ok: false, texto: 'ainda não há o que conferir nesta pasta' };
+      repetidas = !ultima.ok && ultima.mudancas === mudancasFeitas() ? repetidas + 1 : 0;
+      return repetidas > 1 ? { ok: false, texto: 'não conferi de novo: nenhum arquivo mudou desde a última conferência, e o erro é o mesmo. Mude o que causa o erro. Se criou um arquivo por engano, use apagar' } : rodar();
+    }
     if (nome === 'testar') return testar(String(dados.codigo || ''));
     if (nome === 'usar_telas') return usarTelas(roteiro(dados));
     if (nome === 'rodar') return rodarCaso(doCaso(dados));
+    if (nome === 'chamar_api') return chamarApi(dados.pedidos);
+    if (nome === 'ver_guia' || nome === 'ver_comando') return fazer(nome, { texto: String(dados.nome || ''), antigo: String(dados.filtro || '') }, [dados.nome, dados.filtro].filter(Boolean).join(': '));
     if (nome === 'modelo_de_tela') return fazer(nome, { texto: String(dados.nome || '') }, String(dados.nome || ''));
     const caminho = String(dados.caminho || ''), texto = String(dados.texto ?? '');
     if (nome === 'ver_tipo') return fazer(nome, { texto: String(dados.nome || ''), antigo: String(dados.filtro || '') }, [dados.nome, dados.filtro].filter(Boolean).join(': '));
@@ -1505,7 +1571,7 @@ async function fazerEtapa(c, m, mensagens, instrucoes, sinal, tocar, desenhar, d
       return r;
     }
     const r = await usarUma(nome, dados, caminho, texto);
-    if (r.ok && (nome === 'trocar' || nome === 'escrever')) lidos.clear();
+    if (mudou({ ok: r.ok, nome })) lidos.clear();
     if (r.ok && nome === 'trocar' && erros.length) consertos.push(`${caminho}\nantes: ${String(dados.antigo).slice(0, 400)}\ndepois: ${texto.slice(0, 400)}`);
     if (r.ok && nome === 'trocar' && corrige && comando && mudancasFeitas() - ultima.mudancas >= MUDANCAS_SEM_CONFERIR) r.texto += '\n\n(Muitas mudanças sem conferir: use conferir agora.)';
     if (r.ok && nome === 'escrever') r.texto += await conferirArquivo(caminho);
@@ -1550,6 +1616,7 @@ async function fazerEtapa(c, m, mensagens, instrucoes, sinal, tocar, desenhar, d
     if (r.texto.startsWith('Falta instalar')) throw new Error(r.texto + '. Instale ou desligue a conferência.');
     ultima = { mudancas: mudancasFeitas(), ok: r.ok };
     await errou(r, 'conferir');
+    if (r.texto.includes('MSB1011')) r.texto += '\n\n(Há mais de um projeto na pasta. Se criou um deles por engano, use apagar.)';
     if (r.ok) erroAnterior = ''; else r.texto += await pesquisarErro(r);
     return r;
   };
@@ -1577,8 +1644,22 @@ async function fazerEtapa(c, m, mensagens, instrucoes, sinal, tocar, desenhar, d
     casosCertos.delete(chave);
     if (r.ok) casosCertos.set(chave, caso);
     if (casosCertos.size > CASOS_GUARDADOS) casosCertos.delete(casosCertos.keys().next().value);
-    casoErrado = r.ok ? null : caso;
+    casoErrado = r.ok || /^(scripts não são executados|este projeto é um servidor|não achei um programa de console|o projeto usa um banco num servidor)/.test(r.texto) ? null : caso;      // rodar não serve aqui: não há caso a consertar
     if (casosCertos.size === 1 && r.ok) casosDe = mudancasFeitas();
+    return r;
+  };
+  // Cada sequência de pedidos roda de novo quando o código muda
+  const chamadas = new Map();
+  let chamadaErrada = null;
+  const chamarApi = async pedidos => {
+    const lista = Array.isArray(pedidos) ? pedidos : [], texto = JSON.stringify(lista), chave = lista.map(p => `${p?.metodo} ${p?.caminho}`).join();
+    const r = await fazer('chamar_api', { texto }, `a API (${lista.length} pedidos)`);
+    if (r.texto.includes('O servidor escreveu:')) await errou(r, 'chamar');
+    chamadas.delete(chave);
+    if (r.ok) chamadas.set(chave, { lista, de: mudancasFeitas() });
+    chamadaErrada = r.ok || /^(o projeto não liga um servidor|o projeto usa um banco num servidor)/.test(r.texto) ? null : lista;
+    if (chamadas.size > SEQUENCIAS_GUARDADAS) chamadas.delete(chamadas.keys().next().value);
+    if (r.ok && pediu) r.texto += '\n\n(Passou. Se cobre o que foi pedido, termine agora: diga em poucas linhas o que mudou.)';
     return r;
   };
   const usarTelas = async passos => {
@@ -1619,9 +1700,9 @@ async function fazerEtapa(c, m, mensagens, instrucoes, sinal, tocar, desenhar, d
     return recado;
   };
   // Depois de compilar: abre o programa, olha as telas e prova o uso. O último teste roda de novo a cada mudança
-  let fotos = [];
+  let fotos = [], semServidor = '';
   const provar = async mudancas => {
-    if (!c.pasta.abrir || !mudancas) return '';
+    if (!abre || !mudancas) return '';
     if (mudancas !== aberto) {
       aberto = mudancas;
       const r = await mandar('/api/projeto/abrir', { pasta: c.pasta.caminho, pedido: m.pedido }, sinal);
@@ -1631,15 +1712,24 @@ async function fazerEtapa(c, m, mensagens, instrucoes, sinal, tocar, desenhar, d
         desenhar();
         return tentarDeNovo(`${pagina ? 'Abri a página' : 'O código compila, mas abri o programa'} e achei problemas. Corrija.\n\n${r.texto}`);
       }
+      if (r.texto.startsWith('o projeto usa um banco num servidor')) {
+        abre = false;
+        uso = teste = null;      // o que já foi tentado não prende o pedido
+        m.passos.push({ nome: 'nao_abriu', oque: 'usa um banco num servidor', ok: true, saida: '' });
+        desenhar();
+        return '';
+      }
       temTelas = (r.fotos || []).length > 0;
       if (temTelas) m.fotos = r.fotos.map((url, i) => ({ url, controles: (r.controles || [])[i] || [] }));
       fotos = L.fotos && ligado('olhar') && r.fotos || [];      // sem o leitor de fotos, o motor recusaria o pedido
+      semServidor = r.texto;
     }
     // Uma vez por pedido: mostra as telas e pede o teste, se ele ainda não fez
     if (!pediu) {
+      if ((podeRodar || podeChamar) && !deConsole && !deApi) { const [agora] = (await doProjeto('tipo')).texto.split('|'); deConsole = agora === 'console'; deApi = agora === 'api'; }
       pediu = true;
       parados = 0;
-      const pedidos = [doPlano && VERIFICAR_ETAPA, fotos.length && VER_FOTOS, !testa ? '' : deConsole ? (casosCertos.size ? COMPLETAR_RODAR : PEDIR_RODAR) : dotnet && (teste ? COMPLETAR_TESTE : PEDIR_TESTE + await assinaturas())].filter(Boolean).join('\n\n');
+      const pedidos = [doPlano && VERIFICAR_ETAPA, fotos.length && VER_FOTOS, !testa ? '' : deConsole && podeRodar ? (casosCertos.size ? COMPLETAR_RODAR : PEDIR_RODAR) : deApi && podeChamar ? (chamadas.size ? COMPLETAR_API : PEDIR_API) : emCsharp && (teste ? COMPLETAR_TESTE : PEDIR_TESTE + await assinaturas())].filter(Boolean).join('\n\n');
       if (pedidos) return fotos.length ? [...fotos.map(url => ({ type: 'image_url', image_url: { url } })), { type: 'text', text: pedidos }] : pedidos;
     }
     if (teste) {
@@ -1649,6 +1739,11 @@ async function fazerEtapa(c, m, mensagens, instrucoes, sinal, tocar, desenhar, d
     if (casoErrado) {
       const r = await rodarCaso(casoErrado);
       if (!r.ok) return tentarDeNovo('Um caso de rodar ainda sai errado. Conserte o programa, ou a saída esperada se o engano for dela, e use rodar de novo.\n\n' + r.texto);
+    }
+    // A última que falhou e as que passaram antes da última mudança
+    for (const lista of [chamadaErrada, ...[...chamadas.values()].filter(x => x.de !== mudancas).map(x => x.lista)].filter(Boolean)) {
+      const r = await chamarApi(lista);
+      if (!r.ok) return tentarDeNovo('Uma sequência de chamar_api sai errada. Conserte o projeto, ou o que ela espera se o engano for dela, e use chamar_api de novo.\n\n' + r.texto);
     }
     if (casosCertos.size && casosDe !== mudancas) {
       casosDe = mudancas;
@@ -1661,7 +1756,7 @@ async function fazerEtapa(c, m, mensagens, instrucoes, sinal, tocar, desenhar, d
     if (usaTelas && (dotnet || pagina) && temTelas && !uso && !pediuUso) {
       pediuUso = true;
       parados = 0;
-      return pagina ? PEDIR_USO_DA_PAGINA : PEDIR_USO;
+      return pagina ? PEDIR_USO_DA_PAGINA + (semServidor && '\n\n' + semServidor) : PEDIR_USO;
     }
     if (!uso) return '';
     const r = uso.mudancas === mudancas ? null : await usarTelas(uso.passos);
@@ -1669,9 +1764,7 @@ async function fazerEtapa(c, m, mensagens, instrucoes, sinal, tocar, desenhar, d
   };
   const conferir = async () => {
     const mudancas = mudancasFeitas();
-    // A pasta estava vazia quando o pedido começou: agora dá para saber como conferir
-    if (!comando && mudancas && c.pasta.conferir !== false) c.pasta.comando = comando = (await doProjeto('comando')).texto;
-    if (!comando) return pagina ? provar(mudancas) : '';
+    if (!await descobrirComando()) return pagina || podeRodar || podeChamar ? provar(mudancas) : '';
     if (mudancas === ultima.mudancas && !ultima.ok) throw new Error('Parou sem conseguir corrigir o erro.');
     const conferencia = mudancas === ultima.mudancas ? ultima : await rodar();
     if (conferencia.ok) {
@@ -1680,22 +1773,33 @@ async function fazerEtapa(c, m, mensagens, instrucoes, sinal, tocar, desenhar, d
     return tentarDeNovo(`O comando "${comando}" falhou. Corrija.\n\n${conferencia.texto}`);
   };
   // Com um erro difícil, ele pode testar e reler sem fim, sem consertar nem conferir se já consertou
+  // Ou mudar o mesmo pedaço dezenas de vezes sem a prova passar. Nas provas antigas, quem se recuperou chegou a 7 seguidas
+  const semPassar = {};
+  const semAvanco = (nome, r) => {
+    if (!['conferir', 'testar', 'rodar', 'chamar_api', 'usar_telas'].includes(nome)) return '';
+    const antes = semPassar[nome] || { vezes: 0, mudancas: -1 }, agora = mudancasFeitas();
+    semPassar[nome] = { vezes: r.ok ? 0 : antes.vezes + (agora !== antes.mudancas), mudancas: agora };
+    const { vezes } = semPassar[nome];
+    if (vezes >= CONSERTOS_ATE_DESISTIR) throw new Error('Consertou muitas vezes sem avançar.');
+    return r.ok || vezes < CONSERTOS_ATE_AVISAR || agora === antes.mudancas ? '' : `\n\n(Já são ${vezes} consertos seguidos e ${nome} ainda falha. Pare de remendar: leia o erro de novo, diga a causa em uma frase e refaça essa parte do jeito mais simples que atenda ao pedido.)`;
+  };
   const executarSemGirar = async (nome, dados) => {
     // As ferramentas não saem da lista, porque mudar o começo da conversa faria o motor ler tudo de novo
-    if ((comando || pagina) && !pediu && parados >= PASSOS_ATE_TRAVAR && ['ler', 'buscar', 'listar', 'ver_tipo', 'testar', 'rodar', 'usar_telas', 'modelo_de_tela'].includes(nome)) {
+    if ((comando || pagina) && !pediu && parados >= PASSOS_ATE_TRAVAR && ['conferir', 'ler', 'buscar', 'listar', 'ver_tipo', 'ver_guia', 'ver_comando', 'testar', 'rodar', 'chamar_api', 'usar_telas', 'modelo_de_tela'].includes(nome)) {
       if (++parados > PASSOS_ATE_DESISTIR) throw new Error('Ficou lendo e testando sem mudar nada.');
       return { ok: false, texto: `bloqueado: você está há ${parados} passos sem mudar nenhum arquivo. Mude um arquivo com trocar ou escrever, ou termine a resposta` };
     }
     const r = await executar(nome, dados);
+    r.texto += semAvanco(nome, r);
     if (r.ok && janelas && nome === 'escrever' && (String(dados.texto).match(/\bLocation\s*=|\.SetBounds\(/g) || []).length >= POSICOES_FIXAS)
       r.texto += '\n\n(Esta tela usa posições fixas, que costumam deixar campos cobertos ou cortados. Veja modelo_de_tela e refaça com painéis antes de continuar.)';
     const comDouble = r.ok && dotnet && ['escrever', 'trocar'].includes(nome) && /\.cs$/i.test(dados.caminho) && String(dados.texto ?? '').match(COM_DOUBLE);
     if (comDouble) r.texto += `\n\n("${comDouble[0]}": nota e dinheiro pedem decimal, porque double arredonda errado. Troque aqui e em quem usa.)`;
     if ((comando || pagina) && !pediu && parados && parados % PASSOS_SEM_MUDAR === 0)
-      r.texto += `\n\n(Você está há ${parados} passos sem mudar nenhum arquivo. Se já consertou, ${c.pasta.abrir ? 'termine a resposta agora: o projeto será conferido e aberto para ver se o erro sumiu' : corrige && comando ? 'use conferir agora' : 'termine a resposta agora'}. Se não, escolha o conserto mais provável e faça; se ele já falhou, troque por um jeito mais simples de fazer a mesma coisa.)`;
+      r.texto += `\n\n(Você está há ${parados} passos sem mudar nenhum arquivo. Se já consertou, ${abre ? 'termine a resposta agora: o projeto será conferido e aberto para ver se o erro sumiu' : corrige && comando ? 'use conferir agora' : 'termine a resposta agora'}. Se não, escolha o conserto mais provável e faça; se ele já falhou, troque por um jeito mais simples de fazer a mesma coisa.)`;
     return r;
   };
-  await usarFerramentas(conversa, [...FERRAMENTAS, ...(dotnet ? [VER_TIPO] : []), ...(janelas ? [MODELO_DE_TELA] : pagina ? [MODELO_DE_PAGINA] : []), ...(comando && corrige ? [CONFERIR] : []), ...(testa && dotnet && comando && c.pasta.abrir ? [TESTAR] : []), ...(!c.pasta.abrir ? [] : pagina ? usaTelas ? [USAR_PAGINA] : [] : !dotnet || !comando ? [] : deConsole ? testa ? [RODAR] : [] : usaTelas ? [USAR_TELAS] : [])], m, sinal, tocar, executarSemGirar, conferir, basta);
+  await usarFerramentas(conversa, [...FERRAMENTAS, VER_GUIA, ...(DE_SCRIPT.includes(tipo) ? [VER_COMANDO] : []), ...(dotnet ? [VER_TIPO] : []), ...(janelas ? [MODELO_DE_TELA] : pagina ? [MODELO_DE_PAGINA] : []), ...(corrige && c.pasta.conferir !== false ? [CONFERIR] : []), ...(testa && emCsharp && comando && abre ? [TESTAR] : []), ...(podeChamar ? [CHAMAR_API] : []), ...(!abre ? [] : pagina ? usaTelas ? [USAR_PAGINA] : [] : podeRodar ? [RODAR] : !dotnet || !comando || deConsole || deApi ? [] : usaTelas ? [USAR_TELAS] : [])], m, sinal, tocar, executarSemGirar, conferir, basta);
   if (uso && !uso.ok) throw new Error('O último uso das telas falhou. Confira antes de usar.');
   if (teste && !teste.ok) throw new Error('O último teste de uso falhou. Confira antes de usar.');
   // Só chega aqui com tudo passando: os erros do caminho foram consertados
@@ -1718,12 +1822,45 @@ async function aprender(tipo, erros, consertos, m, sinal) {
   }
 }
 
+// Às vezes o modelo escreve o pedido da ferramenta no fim da resposta em vez de chamá-la: {"name": "ler", "arguments": {...}}.
+// Só vale se a resposta acaba nele e a ferramenta existe; no meio do texto pode ser um exemplo
+let chamadasNoTexto = 0;
+function ferramentaNoTexto(texto, ferramentas) {
+  const fim = texto.replace(/(\s|```|<\/?tool_call>)+$/, '');
+  if (!fim.endsWith('}')) return null;
+  for (const achado of fim.matchAll(/\{\s*"(name|tool|function)"\s*:/g)) {
+    let j;
+    try { j = JSON.parse(fim.slice(achado.index)); } catch (e) { continue; }
+    const { [achado[1]]: nome, arguments: dados, parameters, ...soltos } = j, f = ferramentas.find(f => f.function.name === nome);
+    if (!f) continue;
+    const campos = dados ?? parameters ?? soltos;
+    return { uso: { id: 'texto-' + ++chamadasNoTexto, type: 'function', function: { name: nome, arguments: typeof campos === 'string' ? campos : JSON.stringify(campos) } }, antes: fim.slice(0, achado.index).replace(/(\s|```\w*|<tool_call>)+$/, '') };
+  }
+  return null;
+}
+
+const REPETICOES = 2;
+const SEM_REPETIR = 'Você estava escrevendo o mesmo trecho sem parar, e foi interrompido. Não compare mais opções: escolha agora a mais simples, mesmo que não seja a ideal, e faça com uma ferramenta. Se já terminou, responda em poucas linhas.';
 // O modelo usa as ferramentas quantas vezes precisar, até responder
 async function usarFerramentas(conversa, ferramentas, m, sinal, tocar, executar, aoTerminar, basta = () => false) {
+  let repeticoes = 0;
   for (let i = 0; i < PASSOS_NO_MAXIMO; i++) {
     conversa.push(...recadosDaPessoa(m));
     m.content = m.reasoning = '';
-    const { usos, cortada } = await pedir(conversa, ferramentas, sinal, tocar);
+    const { usos, cortada, repetiu, inteiro } = await pedir(conversa, ferramentas, sinal, tocar);
+    if (repetiu) {
+      m.passos.push({ nome: 'repetiu', oque: 'cortado', ok: true, saida: '' });
+      if (++repeticoes > REPETICOES) throw new Error('Ficou repetindo o mesmo texto.');
+      conversa.push({ role: 'assistant', content: inteiro || '(raciocínio interrompido)' }, { role: 'user', content: SEM_REPETIR });
+      continue;
+    }
+    if (!usos.length && !cortada && ferramentas) {
+      const escrita = ferramentaNoTexto(m.content, ferramentas);
+      if (escrita) {
+        usos.push(escrita.uso);
+        m.content = escrita.antes;
+      }
+    }
     if (!usos.length) {
       if (cortada) throw new Error('A resposta ficou comprida demais. Peça uma parte de cada vez.');
       const temRecado = () => L.resposta && L.resposta.mensagem === m && (L.resposta.recados || []).length;
@@ -1757,7 +1894,7 @@ async function usarFerramentas(conversa, ferramentas, m, sinal, tocar, executar,
 const JA_FEITO = 'Passos anteriores, já feitos (os arquivos estão gravados; leia de novo o que precisar):';
 function enxugar(conversa) {
   const grupos = conversa.filter(x => x.tool_calls);
-  const ultimas = ['conferir', 'testar', 'rodar', 'usar_telas'].map(nome => grupos.findLast(x => x.tool_calls.some(uso => uso.function.name === nome)));     // dizem o que falta: ficam
+  const ultimas = ['conferir', 'testar', 'rodar', 'chamar_api', 'usar_telas'].map(nome => grupos.findLast(x => x.tool_calls.some(uso => uso.function.name === nome)));     // dizem o que falta: ficam
   const saem = grupos.slice(0, -4).filter(x => !ultimas.includes(x));
   if (!saem.length) return;
   const ids = new Set(saem.flatMap(x => x.tool_calls.map(uso => uso.id)));
@@ -2144,9 +2281,10 @@ async function abrirAjustes() {
     $('ajusteTamanho').value = j.tamanho;
     $('ajusteIdioma').value = j.idioma;
     $('linhaMemoria').hidden = j.memoria === null;
+    $('ajusteSilencioso').checked = (await (await fetch('/api/silencioso')).json()).ligado;
     $('ajusteMemoria').value = j.memoria || '';
     L.desligados = j.desligados;
-    for (const campo of $('ajustes').querySelectorAll('input')) campo.checked = ligado(campo.name);
+    for (const campo of $('ajustes').querySelectorAll('input[name]')) campo.checked = ligado(campo.name);
     await lerIas();
     $('iaTeste').textContent = '';
     $('ajustes').showModal();
@@ -2228,8 +2366,14 @@ $('ajustes').querySelector('nav').onkeydown = e => {
   irParaAba(nova);
   $('ajustes').querySelector(`[data-ir=${nova}]`).focus();
 };
+$('ajusteSilencioso').onchange = async e => {
+  const caixa = e.target;
+  caixa.disabled = true;
+  try { recado((await mandar('/api/silencioso/' + caixa.checked)).motivo, true); } catch (x) { recado(x.message, true); }
+  try { caixa.checked = (await (await fetch('/api/silencioso')).json()).ligado; } finally { caixa.disabled = false; }
+};
 $('ajustes').addEventListener('change', e => {
-  if (e.target.type !== 'checkbox') return;
+  if (e.target.type !== 'checkbox' || !e.target.name) return;
   L.desligados = L.desligados.filter(x => x !== e.target.name).concat(e.target.checked ? [] : e.target.name);
   mandar('/api/ajustes', { desligados: L.desligados }).catch(e => recado(e.message, true));
   mostrarInternet();

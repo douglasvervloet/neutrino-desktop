@@ -19,6 +19,10 @@ public sealed class PastaDeProjeto
     /// <summary>Abrir o programa quando o comando passar. Roda o código que o modelo escreveu: só quando a pessoa liga.</summary>
     public bool Abrir { get; set; }
 
+    /// <summary>A pasta que a pessoa escolheu, quando Caminho é a do projeto que fica dentro dela.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string Inteira { get => field ?? Caminho; init; }
+
     /// <summary>Mostrar o plano à pessoa antes de começar.</summary>
     public bool VerPlano { get; set; }
 
@@ -44,7 +48,7 @@ public sealed record ArquivoMudado(string Caminho, bool Novo, string Antes, stri
 /// </summary>
 public sealed partial class Projeto(Configuracao config)
 {
-    private const int MaximoDeArquivos = 5000, ArquivosPorNome = 120, AchadosPorBusca = 40, MaiorNaBusca = 1 << 20, LinhasPorLeitura = 400, LetrasPorLeitura = 16000, LetrasDaSaida = 6000;
+    private const int MaximoDeArquivos = 5000, MaximoDePastas = 60, ArquivosPorNome = 120, AchadosPorBusca = 40, MaiorNaBusca = 1 << 20, LinhasPorLeitura = 400, LetrasPorLeitura = 16000, LetrasDaSaida = 6000;
     private static readonly TimeSpan PrazoDoComando = TimeSpan.FromMinutes(3), TempoAberto = TimeSpan.FromSeconds(8), TempoDasTelas = TimeSpan.FromSeconds(40), TempoDoTeste = TimeSpan.FromMinutes(1);
     private static readonly string[] Ignoradas = [".git", ".vs", ".idea", ".venv", "venv", "node_modules", "bin", "obj", "__pycache__", "dist", "target", "vendor", ".gradle", ".next", ".dart_tool"];
     internal static bool Ignorada(string nome) => Ignoradas.Contains(nome.ToLowerInvariant());
@@ -98,6 +102,11 @@ public sealed partial class Projeto(Configuracao config)
             return new(false, "pedido inválido");
         try
         {
+            // O que roda o programa fica de fora quando ele gravaria num banco de verdade
+            if (nome is "abrir" or "testar" or "rodar" or "usar_telas" or "chamar_api" && pasta.Abrir && DadosDeVerdade.Onde(pasta.Caminho, Arquivos(new DirectoryInfo(pasta.Caminho))) is { } banco)
+                return new(nome == "abrir", $"o projeto usa um banco num servidor ({banco}), e o teste gravaria nos dados de verdade; siga sem rodar o programa");
+            if (nome is "tipo" or "abrir" or "testar" or "rodar" or "usar_telas" or "chamar_api" or "modelo_de_tela" or "ver_tipo" && OndeRoda(pasta.Caminho) is var dentro && dentro != pasta.Caminho)
+                pasta = new PastaDeProjeto { Caminho = dentro, Inteira = pasta.Caminho, Comando = pasta.Comando, Conferir = pasta.Conferir, Abrir = pasta.Abrir };
             return nome switch
             {
                 "listar" => Listar(pasta.Caminho, acao.Caminho),
@@ -106,6 +115,9 @@ public sealed partial class Projeto(Configuracao config)
                 "escrever" => Escrever(pasta.Caminho, acao, acao.Texto),
                 "mapa" => await Task.Run(() => Mapa(pasta.Caminho), cancelado),
                 "ver_tipo" => await VerTipoAsync(pasta, acao.Texto, acao.Antigo, cancelado),
+                "ver_comando" => await ScriptsDoProjeto.VerComandoAsync(pasta.Caminho, acao.Texto, acao.Antigo, cancelado),
+                "ver_guia" => ScriptsDoProjeto.VerGuia(acao.Texto),
+                "apagar" => Apagar(pasta.Caminho, acao.Pedido, acao.Caminho),
                 "trocar" => Trocar(pasta.Caminho, acao),
                 "trocar_em_todos" => TrocarEmTodos(pasta.Caminho, acao, cancelado),
                 "conferir" => await ConferirAsync(pasta, acao.Caminho, cancelado),
@@ -113,7 +125,8 @@ public sealed partial class Projeto(Configuracao config)
                 "testar" => await TestarAsync(pasta, acao, cancelado),
                 "rodar" => await RodarCasosAsync(pasta, acao, cancelado),
                 "usar_telas" => await UsarTelasAsync(pasta, acao, cancelado),
-                "tipo" => new(true, $"{Tipo(pasta.Caminho)}|{Linguagens.Achar(pasta.Caminho)}"),
+                "chamar_api" => !pasta.Abrir ? new(false, "a opção Abrir está desligada") : await NaCopiaAsync(acao.Pedido, copia => ApiDoProjeto.ChamarAsync(pasta.Caminho, Arquivos(new DirectoryInfo(pasta.Caminho)), copia, acao.Texto, cancelado)),
+                "tipo" => new(true, $"{Tipo(pasta.Caminho)}|{Linguagens.Achar(pasta.Caminho)}|{(ProjetoUnico(pasta.Caminho) is null ? "" : "C#")}|{(pasta.Abrir ? DadosDeVerdade.Onde(pasta.Inteira, Arquivos(new DirectoryInfo(pasta.Inteira))) : null)}"),
                 "modelo_de_tela" => ModeloDeTela(pasta.Caminho, acao.Texto),
                 "assinaturas" => new(true, Assinaturas(pasta.Caminho)),
                 "ponto" => MarcarPonto(pasta.Caminho, acao.Pedido),
@@ -176,7 +189,7 @@ public sealed partial class Projeto(Configuracao config)
     {
         // Projeto novo: o dotnet só diz quais são as bibliotecas depois do primeiro comando. Só roda o que a pessoa já autorizou
         if (!NomesDasBibliotecas.Preparado(pasta.Caminho) && pasta.Conferir && pasta.Comando.StartsWith("dotnet "))
-            await ConferirAsync(pasta, "", cancelado);
+            await ConferirAsync(new PastaDeProjeto { Caminho = pasta.Inteira, Comando = pasta.Comando, Conferir = true }, "", cancelado);
         if (!NomesDasBibliotecas.Preparado(pasta.Caminho))
             return new(false, "o projeto ainda não foi compilado nenhuma vez");
         string texto = await Task.Run(() => NomesDasBibliotecas.Mostrar(pasta.Caminho, nome, filtro), cancelado);
@@ -370,7 +383,7 @@ public sealed partial class Projeto(Configuracao config)
         string pasta = acao.Caminho is "" or "." ? raiz : Resolver(raiz, acao.Caminho);
         IEnumerable<FileInfo> arquivos = File.Exists(pasta) ? [new FileInfo(pasta)] : Directory.Exists(pasta) ? Arquivos(new DirectoryInfo(pasta)) : [];
         int dentro = novo.IndexOf(antigo, StringComparison.Ordinal);
-        var mudados = new List<string>();
+        List<string> mudados = [], daPessoa = [];
         int total = 0;
         foreach (var arquivo in arquivos.Where(a => a.Length is > 0 and < MaiorNaBusca).Take(MaximoDeArquivos).ToList())
         {
@@ -398,38 +411,88 @@ public sealed partial class Projeto(Configuracao config)
             if (trocas == 0)
                 continue;
             string relativo = Relativo(raiz, arquivo.FullName);
-            Escrever(raiz, acao with { Caminho = relativo }, depois);
+            if (!Escrever(raiz, acao with { Caminho = relativo }, depois).Ok)
+            {
+                daPessoa.Add(relativo);
+                continue;
+            }
             mudados.Add(relativo);
             total += trocas;
         }
-        return total == 0 ? new(false, "o texto antigo não está em nenhum arquivo") : new(true, $"{total} trocas em {string.Join(", ", mudados)}", Arquivos: mudados);
+        string ficaram = daPessoa.Count == 0 ? "" : $"{string.Join(", ", daPessoa)}: {MudouAPessoa}";
+        return total > 0 ? new(true, $"{total} trocas em {string.Join(", ", mudados)}{(ficaram == "" ? "" : ". ")}{ficaram}", Arquivos: mudados)
+            : new(false, ficaram != "" ? ficaram : "o texto antigo não está em nenhum arquivo");
 
         static bool Letra(char c) => char.IsLetterOrDigit(c) || c == '_';
     }
+
+    private const string MudouAPessoa = "a pessoa mudou este arquivo durante o pedido, e ele fica como está. Não mexa mais nele: siga com o resto e diga, na resposta, o que falta mudar nele";
 
     // Mantém o fim de linha e a marca de UTF-8 que o arquivo já tinha
     private static ResultadoDaAcao Escrever(string raiz, AcaoNoProjeto acao, string texto)
     {
         string arquivo = Resolver(raiz, acao.Caminho);
+        if (Path.GetFileName(arquivo).ToLowerInvariant() is ".cs" or ".vb" or ".csproj" or ".vbproj" or ".fsproj" or ".sln" or ".slnx")
+            return new(false, $"falta o nome do arquivo antes de {Path.GetFileName(arquivo)}");
         bool existe = File.Exists(arquivo);
         byte[] depois = Conteudo(arquivo, existe, texto);
-        Guardar(raiz, acao.Pedido, arquivo, existe, depois);
-        Directory.CreateDirectory(Path.GetDirectoryName(arquivo)!);
-        File.WriteAllBytes(arquivo, depois);
+        string copia = Path.Combine(Copias, acao.Pedido), relativo = Relativo(raiz, arquivo);
+        var mudancas = LerMudancas(copia);
+        if (existe && mudancas.TryGetValue(relativo, out var ultima) && Resumo(File.ReadAllBytes(arquivo)) != ultima.Depois)
+            return new(false, MudouAPessoa);
+        var antes = mudancas.GetValueOrDefault(relativo);
+        Guardar(copia, mudancas, relativo, arquivo, existe, depois);
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(arquivo)!);
+            File.WriteAllBytes(arquivo, depois);
+        }
+        catch
+        {
+            // Não gravou: a lista volta ao que era, senão a próxima tentativa acharia que foi a pessoa
+            if (antes is null)
+                mudancas.Remove(relativo);
+            else
+                mudancas[relativo] = antes;
+            Configuracao.Gravar(Path.Combine(copia, "mudancas.json"), JsonSerializer.Serialize(mudancas));
+            throw;
+        }
         return new(true, "gravado");
+    }
+
+    // Só o que este pedido criou e ninguém mexeu depois: os arquivos da pessoa nunca são apagados
+    private static ResultadoDaAcao Apagar(string raiz, string pedido, string caminho)
+    {
+        string arquivo = Resolver(raiz, caminho), copia = Path.Combine(Copias, pedido), relativo = Relativo(raiz, arquivo);
+        var mudancas = LerMudancas(copia);
+        if (!mudancas.TryGetValue(relativo, out var mudanca) || !mudanca.Novo)
+            return new(false, "só dá para apagar um arquivo que você criou neste pedido");
+        if (!File.Exists(arquivo) || Resumo(File.ReadAllBytes(arquivo)) != mudanca.Depois)
+            return new(false, "o arquivo mudou depois que você o gravou, e fica como está");
+        File.Delete(arquivo);
+        mudancas.Remove(relativo);
+        Configuracao.Gravar(Path.Combine(copia, "mudancas.json"), JsonSerializer.Serialize(mudancas));
+        return new(true, "apagado");
     }
 
     private static byte[] Conteudo(string arquivo, bool existe, string texto)
     {
-        bool marca = false;
+        bool marca = false, tinhaAcento = false;
         texto = texto.ReplaceLineEndings("\n");
         if (existe)
         {
             byte[] antes = File.ReadAllBytes(arquivo);
             marca = antes.AsSpan().StartsWith(Encoding.UTF8.Preamble);
+            tinhaAcento = antes.Any(b => b > 127);
             if (Utf8.GetString(antes).Contains("\r\n"))
                 texto = texto.Replace("\n", "\r\n");
         }
+        // Estes só funcionam com o fim de linha do seu sistema e sem a marca; o PowerShell 5.1 precisa dela para ler os acentos
+        string final = Path.GetExtension(arquivo).ToLowerInvariant();
+        if (final is ".bat" or ".cmd" or ".sh" or ".bash")
+            (marca, texto) = (false, texto.ReplaceLineEndings(final is ".bat" or ".cmd" ? "\r\n" : "\n"));
+        else if (final is ".ps1" or ".psm1" && !tinhaAcento && OperatingSystem.IsWindows())
+            marca = texto.Any(l => l > 127);
         return [.. marca ? Encoding.UTF8.Preamble.ToArray() : [], .. Utf8.GetBytes(texto)];
     }
 
@@ -467,19 +530,20 @@ public sealed partial class Projeto(Configuracao config)
     }
 
     // A cópia é a de antes do pedido: só a primeira mudança em cada arquivo guarda o original
-    private static void Guardar(string raiz, string pedido, string arquivo, bool existe, byte[] depois)
+    private static void Guardar(string copia, Dictionary<string, Mudanca> mudancas, string relativo, string arquivo, bool existe, byte[] depois)
     {
-        string copia = Path.Combine(Copias, pedido), relativo = Relativo(raiz, arquivo);
-        var mudancas = LerMudancas(copia);
         bool primeira = !mudancas.TryGetValue(relativo, out var anterior);
         if (primeira && existe)
         {
+            string doPonto = Path.Combine(copia, "ponto", relativo);
+            if (File.Exists(doPonto))
+                File.Delete(doPonto);
             string guardado = Path.Combine(copia, "antes", relativo);
             Directory.CreateDirectory(Path.GetDirectoryName(guardado)!);
             File.Copy(arquivo, guardado, overwrite: true);
         }
-        Directory.CreateDirectory(copia);
         mudancas[relativo] = new(primeira ? !existe : anterior!.Novo, Resumo(depois));
+        Directory.CreateDirectory(copia);
         Configuracao.Gravar(Path.Combine(copia, "mudancas.json"), JsonSerializer.Serialize(mudancas));
     }
 
@@ -516,7 +580,7 @@ public sealed partial class Projeto(Configuracao config)
     {
         string copia = Path.Combine(Copias, pedido);
         var mudancas = LerMudancas(copia);
-        var escolhidas = mudancas.Where(m => caminho == "" || m.Key == caminho).ToList();
+        var escolhidas = mudancas.Where(m => caminho == "" || m.Key.Equals(caminho, Comparacao)).ToList();
         if (escolhidas.Count == 0)
             return new(false, "Não há o que desfazer");
         var mantidos = new List<string>();
@@ -575,6 +639,17 @@ public sealed partial class Projeto(Configuracao config)
             else
                 File.Copy(Path.Combine(copia, "antes", relativo), arquivo, overwrite: true);
             mudancas.Remove(relativo);
+        }
+        // O que existia no ponto e foi apagado depois volta também
+        string ponto = Path.Combine(copia, "ponto");
+        foreach (string guardado in Directory.Exists(ponto) ? Directory.GetFiles(ponto, "*", SearchOption.AllDirectories) : [])
+        {
+            string relativo = Relativo(ponto, guardado), arquivo = Resolver(raiz, relativo);
+            if (mudancas.ContainsKey(relativo) || File.Exists(arquivo))
+                continue;
+            Directory.CreateDirectory(Path.GetDirectoryName(arquivo)!);
+            File.Copy(guardado, arquivo);
+            mudancas[relativo] = new(true, Resumo(File.ReadAllBytes(arquivo)));
         }
         if (Directory.Exists(copia))
             GravarMudancas(copia, mudancas);
@@ -653,8 +728,10 @@ public sealed partial class Projeto(Configuracao config)
     // Só os de janela; os outros esperariam alguém digitar
     private static async Task<ResultadoDaAcao> AbrirAsync(PastaDeProjeto pasta, string pedido, CancellationToken cancelado)
     {
+        if (pasta.Abrir && Tipo(pasta.Caminho) == "api")
+            return await NaCopiaAsync(pedido, copia => ApiDoProjeto.OlharAsync(pasta.Caminho, Arquivos(new DirectoryInfo(pasta.Caminho)), copia, cancelado));
         if (pasta.Abrir && Tipo(pasta.Caminho) == "pagina")
-            return await NaPaginaAsync(pedido, copia => PaginaDoProjeto.OlharAsync(pasta.Caminho, Arquivos(new DirectoryInfo(pasta.Caminho)), copia, MexeuEmTela(pasta.Caminho, pedido), cancelado));
+            return await NaCopiaAsync(pedido, copia => PaginaDoProjeto.OlharAsync(pasta.Caminho, Arquivos(new DirectoryInfo(pasta.Caminho)), copia, MexeuEmTela(pasta.Inteira, pedido), cancelado));
         if (!pasta.Abrir || ProjetoUnico(pasta.Caminho) is not { } projeto || !ProgramaDeJanela().IsMatch(LerTexto(projeto)))
             return new(true, "");
         string bin = Path.Combine(pasta.Caminho, "bin");
@@ -677,7 +754,15 @@ public sealed partial class Projeto(Configuracao config)
             if (!aberto && codigo == 0 && !Arquivos(new DirectoryInfo(pasta.Caminho)).Any(a => a.Extension == ".cs" && CodigoDeTela().IsMatch(File.ReadAllText(a.FullName))))
                 return new(true, "");
             string problemas = telas?.Problemas ?? "";
-            bool comFotos = MexeuEmTela(pasta.Caminho, pedido);
+            string mudos = telas?.SemRotulo ?? "";
+            // O texto de exemplo dentro do campo também serve, mas não se vê de fora. Lista de opções não tem
+            if (mudos != "" && Arquivos(new DirectoryInfo(pasta.Caminho)).Any(a => a.Length < MaiorNaBusca && a.Extension is ".cs" or ".vb" && LerTexto(a.FullName).Contains("PlaceholderText")))
+                mudos = string.Join('\n', mudos.Split('\n').Where(l => l.Contains(": lista de opções")));
+            if (mudos != "")
+                problemas = $"{problemas}\nCampo sem rótulo: a pessoa não sabe o que preencher. Ponha um texto ao lado ou em cima de:\n{mudos}".Trim();
+            if (BotoesSemClique(pasta.Caminho) is not "" and var mortos)
+                problemas = $"{problemas}\nBotão que não faz nada ao clicar (falta ligar o Click):\n{mortos}".Trim();
+            bool comFotos = MexeuEmTela(pasta.Inteira, pedido);
             return !aberto ? Caiu(texto, telas?.Apertado ?? "") : new(problemas == "", problemas, Fotos: comFotos ? telas?.Fotos : null, Controles: comFotos ? telas?.Controles : null);
         }
         finally
@@ -694,22 +779,46 @@ public sealed partial class Projeto(Configuracao config)
 
     // As fotos gastam o contexto do modelo: só quando o pedido mudou alguma tela
     private static bool MexeuEmTela(string raiz, string pedido) =>
-        VerMudancas(raiz, pedido).Mudancas!.Any(m => Path.GetExtension(m.Caminho).ToLowerInvariant() is ".xaml" or ".axaml" or ".resx" or ".html" or ".css" or ".js" or ".cshtml" or ".razor" or ".jinja" or ".ejs" || CodigoDeTela().IsMatch(m.Agora) || m.Agora.Contains("<html", Comparacao));
+        VerMudancas(raiz, pedido).Mudancas!.Any(m => Path.GetExtension(m.Caminho).ToLowerInvariant() is ".xaml" or ".axaml" or ".resx" or ".html" or ".css" or ".js" or ".jsx" or ".tsx" or ".vue" or ".cshtml" or ".razor" or ".jinja" or ".ejs" || CodigoDeTela().IsMatch(m.Agora) || m.Agora.Contains("<html", Comparacao));
 
     // O teste roda numa pasta à parte: o banco e os arquivos que ele criar não se misturam com os da pessoa
-    private static Task<ResultadoDaAcao> TestarAsync(PastaDeProjeto pasta, AcaoNoProjeto acao, CancellationToken cancelado) =>
-        RodarCopiaAsync(pasta, acao, TesteDeUso.Montar, "O teste não compila", "O teste passou de 1 minuto e foi encerrado: ele não pode abrir telas nem esperar alguém", cancelado);
+    private static async Task<ResultadoDaAcao> TestarAsync(PastaDeProjeto pasta, AcaoNoProjeto acao, CancellationToken cancelado)
+    {
+        var feito = await RodarCopiaAsync(pasta, acao, TesteDeUso.Montar, "O teste não compila", "O teste passou de 1 minuto e foi encerrado: ele não pode abrir telas nem esperar alguém", cancelado);
+        return feito.Ok || !feito.Texto.Contains("no such table") ? feito
+            : feito with { Texto = feito.Texto + "\n\nO teste começa com o banco vazio, sem tabelas: chame primeiro o método que cria as tabelas, como o programa faz ao abrir" };
+    }
 
     [GeneratedRegex(@"<UseWindowsForms>\s*true", RegexOptions.IgnoreCase)]
     private static partial Regex ComWindowsForms();
 
+    // Numa solução, o programa fica numa pasta de dentro. Entre vários: o de janelas, a API, a página e o de console; o de testes não conta
+    private static string OndeRoda(string raiz)
+    {
+        if (Tipo(raiz) != "")
+            return raiz;
+        string[] ordem = ["janelas", "api", "pagina", "console"];
+        return PastasDeDentro(raiz, 2).Take(MaximoDePastas).Select(p => (Pasta: p, Ordem: Array.IndexOf(ordem, Tipo(p)))).Where(p => p.Ordem >= 0).OrderBy(p => p.Ordem).Select(p => p.Pasta).FirstOrDefault() ?? raiz;
+    }
+
+    private static IEnumerable<string> PastasDeDentro(string pasta, int niveis)
+    {
+        var dentro = new DirectoryInfo(pasta).EnumerateDirectories().Where(d => d.LinkTarget is null && !d.Name.StartsWith('.') && !Ignorada(d.Name) && !d.Name.Contains("test", StringComparison.OrdinalIgnoreCase)).OrderBy(d => d.Name).Select(d => d.FullName).ToList();
+        return niveis == 1 ? dentro : dentro.Concat(dentro.SelectMany(d => PastasDeDentro(d, niveis - 1)));
+    }
+
     // Cada tipo de projeto tem as suas ferramentas de tela
     private static string Tipo(string raiz) =>
         ProjetoUnico(raiz) is { } projeto && ComWindowsForms().IsMatch(LerTexto(projeto)) ? "janelas"
+        : ApiDoProjeto.Serve(raiz, Arquivos(new DirectoryInfo(raiz))) ? "api"
         : PaginaDoProjeto.Achar(raiz) is not null ? "pagina"
-        : ProjetoUnico(raiz) is { } outro && ProgramaDeConsole().IsMatch(LerTexto(outro)) ? "console" : "";
+        : ConsoleDoNet(raiz) is not null || JuniorN.ProgramaDeConsole.Achar(raiz, Arquivos(new DirectoryInfo(raiz))) is not null ? "console" : "";
 
-    private static async Task<ResultadoDaAcao> NaPaginaAsync(string pedido, Func<string, Task<ResultadoDaAcao>> fazer)
+    // Em C# ou em VB .NET
+    private static string? ConsoleDoNet(string raiz) =>
+        Directory.GetFiles(raiz, "*.??proj").Where(p => Path.GetExtension(p) is ".csproj" or ".vbproj").ToArray() is [var um] && ProgramaDeConsole().IsMatch(LerTexto(um)) ? um : null;
+
+    private static async Task<ResultadoDaAcao> NaCopiaAsync(string pedido, Func<string, Task<ResultadoDaAcao>> fazer)
     {
         string copia = Path.Combine(Testes, pedido + "-pagina");
         try
@@ -756,14 +865,14 @@ public sealed partial class Projeto(Configuracao config)
     private static async Task<ResultadoDaAcao> UsarTelasAsync(PastaDeProjeto pasta, AcaoNoProjeto acao, CancellationToken cancelado)
     {
         string tipo = Tipo(pasta.Caminho);
-        if (tipo is "" or "console" || tipo == "janelas" && !OperatingSystem.IsWindows())
+        if (tipo is "" or "console" or "api" || tipo == "janelas" && !OperatingSystem.IsWindows())
             return new(true, "só funciona com páginas da web e, no Windows, com telas em Windows Forms; siga sem isto");
         if (!pasta.Abrir)
             return new(false, "a opção Abrir está desligada");
         if (!PassoQueConfere().IsMatch(acao.Texto))
             return new(false, "nenhum passo confere o resultado: inclua \"ver TEXTO\" com o que deve aparecer na tela");
         if (tipo == "pagina")
-            return await NaPaginaAsync(acao.Pedido, copia => PaginaDoProjeto.UsarAsync(pasta.Caminho, Arquivos(new DirectoryInfo(pasta.Caminho)), copia, acao.Texto, cancelado));
+            return await NaCopiaAsync(acao.Pedido, copia => PaginaDoProjeto.UsarAsync(pasta.Caminho, Arquivos(new DirectoryInfo(pasta.Caminho)), copia, acao.Texto, cancelado));
         return await RodarCopiaAsync(pasta, acao, TesteDeUso.MontarComRoteiro, "O programa não compila", "O roteiro passou de 1 minuto e foi encerrado", cancelado);
     }
 
@@ -781,7 +890,7 @@ public sealed partial class Projeto(Configuracao config)
             montar(teste, projeto, fontes, acao.Texto);
             var (compilou, demorou, texto) = await RodarAsync(teste, "dotnet build --nologo -v q", PrazoDoComando, cancelado);
             if (compilou != 0 || demorou)
-                return new(false, naoCompila + ":\n" + SaidaDoComando.Resumir(SemAPasta(texto), onde => LinhaDoErro(teste, onde)));
+                return new(false, naoCompila + ":\n" + SaidaDoComando.Resumir(SemAPasta(texto), onde => LinhaDoErro(teste, onde)) + ChaveTorta(pasta.Caminho, SemAPasta(texto)));
             (int codigo, demorou, texto) = await RodarAsync(teste, "dotnet run --no-build", TempoDoTeste, cancelado);
             texto = SemAPasta(texto);
             texto = texto.Length > LetrasDaSaida ? texto[..LetrasDaSaida] : texto;
@@ -832,18 +941,91 @@ public sealed partial class Projeto(Configuracao config)
         .Where(a => Tem(a.Linhas, "DataGridView") && Tem(a.Linhas, "RowHeadersVisible = false") && Tem(a.Linhas, ".SelectedRows") && !Tem(a.Linhas, "FullRowSelect"))
         .Select(a => $"{Relativo(raiz, a.Arquivo.FullName)}:{Array.FindIndex(a.Linhas, l => l.Contains(".SelectedRows")) + 1}"));
 
+    [GeneratedRegex(@"\bButton\s+(?<nome>\w+)\s*=\s*new\b[^;]*;")]
+    private static partial Regex BotaoCriado();
+
+    // O botão que aparece na tela e não faz nada: compila, e a pessoa clica à toa
+    private static string BotoesSemClique(string raiz)
+    {
+        var codigos = Arquivos(new DirectoryInfo(raiz)).Where(a => a.Extension == ".cs" && a.Length < MaiorNaBusca).Select(a => (a.FullName, Texto: LerTexto(a.FullName))).ToList();
+        string tudo = string.Join('\n', codigos.Select(a => a.Texto));
+        return string.Join('\n', codigos.SelectMany(a => BotaoCriado().Matches(a.Texto)
+            .Where(b => !b.Value.Contains("DialogResult") && !Regex.IsMatch(a.Texto.Contains("partial class") ? tudo : a.Texto, $@"\b{b.Groups["nome"].Value}\.(Click|MouseClick|DialogResult)\b|return {b.Groups["nome"].Value};|(AcceptButton|CancelButton) = {b.Groups["nome"].Value}\b"))
+            .Select(b => $"{Relativo(raiz, a.FullName)}:{a.Texto[..b.Index].Count(l => l == '\n') + 1}: {b.Groups["nome"].Value}")));
+    }
+
+    [GeneratedRegex(@"\b(?<tabela>\w+)\.Columns\.Add\(")]
+    private static partial Regex ColunaCriada();
+
+    [GeneratedRegex(@"(@\$?|\$@)""(?:""""|[^""\n])*""|\$?""(?:[^""\\\n]|\\.)*""")]
+    private static partial Regex Frase();
+
+    // Com um valor a mais, a linha anda uma casa e o código da tela pega a coluna errada, sem erro nenhum
+    private static string LinhasComValorDemais(string raiz) => string.Join('\n', Arquivos(new DirectoryInfo(raiz)).Where(a => a.Extension == ".cs" && a.Length < MaiorNaBusca).SelectMany(a =>
+    {
+        // Sem as frases, que têm vírgulas. Com colunas postas de outro jeito, em laço ou noutro arquivo da tela, não dá para contar
+        string texto = Frase().Replace(LerTexto(a.FullName), "0");
+        return texto.Contains("partial class") ? [] : ColunaCriada().Matches(texto).GroupBy(c => c.Groups["tabela"].Value)
+            .Where(t => !Regex.IsMatch(texto, $@"\b{t.Key}\.Columns\.AddRange|\b(for|foreach)\s*\([^\n]*\)\s*\{{?\s*(\w+\.)?{t.Key}\.Columns\.Add")).SelectMany(t => Regex.Matches(texto, $@"\b{t.Key}\.Rows\.Add\((?<valores>[^()\n]*)\);")
+            .Where(l => l.Groups["valores"].Value.Split(',').Length > t.Count())
+            .Select(l => $"{Relativo(raiz, a.FullName)}:{texto[..l.Index].Count(x => x == '\n') + 1}: {l.Groups["valores"].Value.Split(',').Length} valores para {t.Count()} colunas"));
+    }));
+
+    // Com DataSource, o DataGridView cria as próprias colunas ao lado das que o código pôs
+    private static string ColunasEmDobro(string raiz) => string.Join('\n', Arquivos(new DirectoryInfo(raiz)).Where(a => a.Extension == ".cs" && a.Length < MaiorNaBusca).SelectMany(a =>
+    {
+        string texto = LerTexto(a.FullName);
+        return Regex.Matches(texto, @"\bDataGridView\s+(?<t>\w+)|\b(?<t>\w+)\s*=\s*new DataGridView\b").Select(t => t.Groups["t"].Value).Distinct()
+            .Where(t => Regex.IsMatch(texto, $@"\b{t}\.Columns\.Add") && Regex.IsMatch(texto, $@"\b{t}\.DataSource\s*=\s*(?!null\b)") && !texto.Contains("AutoGenerateColumns = false"))
+            .Select(t => $"{Relativo(raiz, a.FullName)}: {t}");
+    }));
+
+    [GeneratedRegex(@"\bstatic\s+(async\s+)?[\w<>.]+\s+Main\s*\(")]
+    private static partial Regex ComMain();
+
+    // Sem OutputType o .NET gera uma biblioteca, e o Main nunca roda
+    private static bool SemPrograma(string raiz) =>
+        ProjetoUnico(raiz) is { } projeto && LerTexto(projeto) is var texto && !texto.Contains("<OutputType>", StringComparison.OrdinalIgnoreCase) && texto.Contains("Sdk=\"Microsoft.NET.Sdk\"", StringComparison.OrdinalIgnoreCase)
+        && Arquivos(new DirectoryInfo(raiz)).Any(a => a.Extension == ".cs" && a.Length < MaiorNaBusca && ComMain().IsMatch(LerTexto(a.FullName)));
+
     private static bool Tem(string[] linhas, string texto) => linhas.Any(l => l.Contains(texto));
+
+    // No arquivo do primeiro erro
+    private static string ChaveTorta(string raiz, string texto)
+    {
+        var lugar = texto.Split('\n').Select(l => LugarDoErro().Match(l)).FirstOrDefault(l => l.Success);
+        string arquivo = lugar is null ? "" : Path.GetFullPath(lugar.Groups["arquivo"].Value.Trim(), raiz);
+        return arquivo.EndsWith(".cs") && File.Exists(arquivo) && SaidaDoComando.ChaveTorta(texto, LerTexto(arquivo)) is not "" and var dica ? $"\n\n{dica}" : "";
+    }
 
     private async Task<ResultadoDaAcao> ConferirAsync(PastaDeProjeto pasta, string soEste, CancellationToken cancelado)
     {
         if (pasta.Comando == "" || !pasta.Conferir)
             return new(false, "a conferência está desligada");
+        if (pasta.Comando == ScriptsDoProjeto.Comando)
+        {
+            string temporaria = Path.Combine(Testes, "scripts-" + Guid.NewGuid().ToString("N"));
+            try
+            {
+                return await ScriptsDoProjeto.ConferirAsync(pasta.Caminho, Arquivos(new DirectoryInfo(pasta.Caminho)), temporaria, cancelado);
+            }
+            finally
+            {
+                ApagarTeste(temporaria);
+            }
+        }
         var (codigo, venceu, texto) = await RodarAsync(pasta.Caminho, pasta.Comando, PrazoDoComando, cancelado);
         string trecho = "", pesquisa = "";
+        if (codigo == 0 && SemPrograma(pasta.Caminho))
+            return new(false, $"Compila, mas não gera um programa: o Main nunca roda. Ponha <OutputType>Exe</OutputType> no PropertyGroup de {Relativo(pasta.Caminho, ProjetoUnico(pasta.Caminho)!)} (WinExe se ele só abre janelas).");
         if (codigo == 0 && FormatosErrados(pasta.Caminho) is not "" and var formatos)
             return new(false, $"Compila, mas o número sai errado na tela: \":.2\" não é formato do C#. Use \":N2\" (ou \":F2\").\n{formatos}");
         if (codigo == 0 && TabelasSemEscolha(pasta.Caminho) is not "" and var tabelas)
             return new(false, $"Compila, mas a pessoa não consegue escolher uma linha da tabela: o clique escolhe só a célula, e SelectedRows fica vazio. Ponha SelectionMode = DataGridViewSelectionMode.FullRowSelect no DataGridView.\n{tabelas}");
+        if (codigo == 0 && ColunasEmDobro(pasta.Caminho) is not "" and var dobro)
+            return new(false, $"Compila, mas a tabela mostra as colunas em dobro: com DataSource ela cria as próprias, além das que você pôs com Columns.Add. Ponha AutoGenerateColumns = false e DataPropertyName em cada coluna, ou preencha com Rows.Add em vez de DataSource.\n{dobro}");
+        if (codigo == 0 && LinhasComValorDemais(pasta.Caminho) is not "" and var demais)
+            return new(false, $"Compila, mas a linha da tabela leva mais valores do que há colunas, e cada valor cai na coluna errada. Passe um valor por coluna, na mesma ordem.\n{demais}");
         if (codigo != 0)
         {
             if (Linguagens.FaltaInstalar(pasta.Caminho, pasta.Comando) is not "" and var programa)
@@ -856,7 +1038,7 @@ public sealed partial class Projeto(Configuracao config)
             }
             pesquisa = SaidaDoComando.Pesquisa(texto, nome => DoProjeto(pasta.Caminho, nome));
             texto = SaidaDoComando.Resumir(texto, onde => LinhaDoErro(pasta.Caminho, onde));
-            trecho = TrechoDoErro(pasta.Caminho, texto);
+            trecho = ChaveTorta(pasta.Caminho, texto) + TrechoDoErro(pasta.Caminho, texto);
             string nomes = NomesDasBibliotecas.Sugerir(pasta.Caminho, texto);
             if (nomes != "")
                 trecho += $"\n\nNomes que existem nas bibliotecas deste projeto:\n{nomes}";
